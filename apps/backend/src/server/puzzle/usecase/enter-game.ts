@@ -1,6 +1,6 @@
-import { enterGame } from "#/server/puzzle/game.ts";
+import { enterGame } from "#/server/puzzle/lib/game.ts";
 
-import type { Room } from "#/server/puzzle/room.ts";
+import type { Room } from "#/server/puzzle/lib/room.ts";
 
 export class EnterGameUsecase {
   private readonly room: Room;

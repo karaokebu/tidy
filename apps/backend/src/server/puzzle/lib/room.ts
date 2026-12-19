@@ -1,4 +1,4 @@
-import type { Game, Pinch, Roster } from "#/server/puzzle/game.ts";
+import type { Game, Pinch, Roster } from "#/server/puzzle/lib/game.ts";
 
 export type OwnerRole = "admin" | "publisher";
 

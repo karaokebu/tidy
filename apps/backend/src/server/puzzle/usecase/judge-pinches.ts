@@ -1,6 +1,6 @@
-import { judgePinches } from "#/server/puzzle/game.ts";
+import { judgePinches } from "#/server/puzzle/lib/game.ts";
 
-import type { Room } from "#/server/puzzle/room.ts";
+import type { Room } from "#/server/puzzle/lib/room.ts";
 
 export class JudgePinchesUsecase {
   private readonly room: Room;

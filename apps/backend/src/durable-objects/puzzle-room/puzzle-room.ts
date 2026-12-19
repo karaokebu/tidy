@@ -30,23 +30,23 @@ import {
   writeRoster,
 } from "#/durable-objects/puzzle-room/storage.ts";
 import { planMessage } from "#/durable-objects/puzzle-room/stream-plan.ts";
-import { ClaimOwnerUsecase } from "#/server/puzzle/claim-owner.ts";
-import { EnterGameUsecase } from "#/server/puzzle/enter-game.ts";
-import { publicState, type Game } from "#/server/puzzle/game.ts";
-import { JoinTileUsecase } from "#/server/puzzle/join-tile.ts";
-import { JudgePinchesUsecase } from "#/server/puzzle/judge-pinches.ts";
-import { LeaveTileUsecase } from "#/server/puzzle/leave-tile.ts";
-import { MarkTileReadyUsecase } from "#/server/puzzle/mark-tile-ready.ts";
-import { RecordPinchUsecase } from "#/server/puzzle/record-pinch.ts";
-import { createRelayCats, relayUrl } from "#/server/puzzle/relay.ts";
-import { RemoveTileUsecase } from "#/server/puzzle/remove-tile.ts";
-import { ResetGameUsecase } from "#/server/puzzle/reset-game.ts";
-import { ScheduleCloseUsecase } from "#/server/puzzle/schedule-close.ts";
-import { SetStreamLiveUsecase } from "#/server/puzzle/set-stream-live.ts";
-import { StartGameUsecase } from "#/server/puzzle/start-game.ts";
-import { UpdateTileDeviceUsecase } from "#/server/puzzle/update-tile-device.ts";
+import { publicState, type Game } from "#/server/puzzle/lib/game.ts";
+import { ClaimOwnerUsecase } from "#/server/puzzle/usecase/claim-owner.ts";
+import { EnterGameUsecase } from "#/server/puzzle/usecase/enter-game.ts";
+import { IssueRelayAccessUsecase } from "#/server/puzzle/usecase/issue-relay-access.ts";
+import { JoinTileUsecase } from "#/server/puzzle/usecase/join-tile.ts";
+import { JudgePinchesUsecase } from "#/server/puzzle/usecase/judge-pinches.ts";
+import { LeaveTileUsecase } from "#/server/puzzle/usecase/leave-tile.ts";
+import { MarkTileReadyUsecase } from "#/server/puzzle/usecase/mark-tile-ready.ts";
+import { RecordPinchUsecase } from "#/server/puzzle/usecase/record-pinch.ts";
+import { RemoveTileUsecase } from "#/server/puzzle/usecase/remove-tile.ts";
+import { ResetGameUsecase } from "#/server/puzzle/usecase/reset-game.ts";
+import { ScheduleCloseUsecase } from "#/server/puzzle/usecase/schedule-close.ts";
+import { SetStreamLiveUsecase } from "#/server/puzzle/usecase/set-stream-live.ts";
+import { StartGameUsecase } from "#/server/puzzle/usecase/start-game.ts";
+import { UpdateTileDeviceUsecase } from "#/server/puzzle/usecase/update-tile-device.ts";
 
-import type { Room } from "#/server/puzzle/room.ts";
+import type { Room } from "#/server/puzzle/lib/room.ts";
 
 type PuzzleRoomEnv = {
   MOQ_CAT_SIGNING_KEY?: string;
@@ -56,10 +56,12 @@ type PuzzleRoomEnv = {
 };
 
 export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
-  private readonly relayCats = createRelayCats(() => ({
+  private readonly relayAccess = new IssueRelayAccessUsecase(() => ({
     audience: this.env.MOQ_RELAY_ID,
     pem: this.env.MOQ_CAT_SIGNING_KEY,
+    publishToken: this.env.MOQ_RELAY_PUBLISH_TOKEN,
     roomId: this.ctx.id.name,
+    subscribeToken: this.env.MOQ_RELAY_SUBSCRIBE_TOKEN,
   }));
 
   public override fetch(request: Request): Response {
@@ -309,12 +311,7 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
 
   private sendPlan(ws: WebSocket, plan = readPlan(this.ctx.storage.kv)) {
     const { kv } = this.ctx.storage;
-    planMessage(readAttachment(ws), plan, {
-      cats: this.relayCats,
-      kv,
-      publishUrl: relayUrl(this.env.MOQ_RELAY_PUBLISH_TOKEN),
-      subscribeUrl: relayUrl(this.env.MOQ_RELAY_SUBSCRIBE_TOKEN),
-    })
+    planMessage(readAttachment(ws), plan, { kv, relayAccess: this.relayAccess })
       .then((message) => {
         if (message && plan.layoutVersion === readPlan(kv).layoutVersion) {
           send(ws, message);

@@ -1,4 +1,4 @@
-import type { Room } from "#/server/puzzle/room.ts";
+import type { Room } from "#/server/puzzle/lib/room.ts";
 
 export class SetStreamLiveUsecase {
   private readonly room: Room;

@@ -1,6 +1,6 @@
-import { joinRoster } from "#/server/puzzle/game.ts";
+import { joinRoster } from "#/server/puzzle/lib/game.ts";
 
-import type { Room } from "#/server/puzzle/room.ts";
+import type { Room } from "#/server/puzzle/lib/room.ts";
 
 import type { PuzzleClientMessage } from "websocket-contract";
 

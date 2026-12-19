@@ -11,7 +11,7 @@ description: backend (Hono) に /api 配下のルートを追加し、zod + zVal
 
 - `apps/backend/src/index.ts`: Hono アプリ本体 (`basePath("/api")`)。`export type AppType` と `export default app`
 - `apps/backend/src/routes/<name>/index.ts`: リソースごとのサブアプリ (`puzzles/index.ts` など)。`index.ts` で `.route("/songs", songsRoute)` とつなぐ。**ここには入力の検証とレスポンスの組み立てだけを書き、処理は `server/<domain>/` の関数や Durable Object を呼ぶ**。リクエストの zod スキーマ (`xxxRequest`。param と header のように対象が分かれるときは `xxxRequestHeader` など) とレスポンスの型 (`XxxResponse`) は横の `schema.ts` に置き、`c.json(body satisfies XxxResponse)` で当てる (`satisfies` なら RPC の型推論は崩れない)
-- `apps/backend/src/server/<domain>/*.ts`: ドメインごとの処理。1 つの操作を 1 つの usecase クラス (`XxxUsecase`。コンストラクタで保存先を表す型を受け取り、`execute()` だけを公開する) にして 1 ファイルに書く。状態のスキーマと状態遷移の純粋関数は `puzzle/game.ts` のように別のファイルに置き、usecase から呼ぶ。Durable Object は `apps/backend/src/durable-objects/` に置き、usecase を呼ぶ (`apps/backend/README.md` 参照)
+- `apps/backend/src/server/<domain>/usecase/*.ts`: ドメインごとの処理。1 つの操作を 1 つの usecase クラス (`XxxUsecase`。コンストラクタで保存先を表す型を受け取り、`execute()` だけを公開する) にして 1 ファイルに書く。`usecase/` には usecase だけを置き、usecase ではないもの (状態のスキーマと状態遷移の純粋関数 `puzzle/lib/game.ts`、usecase が受け取る型 `puzzle/lib/room.ts` など) は `server/<domain>/lib/` に置いて usecase から呼ぶ。Durable Object は `apps/backend/src/durable-objects/` に置き、usecase を呼ぶ (`apps/backend/README.md` 参照)
 - `apps/frontend/src/shared/api/`: RPC クライアントを入れる `apiContext` (React Router の context) と、その型 `ApiClient`。frontend は backend を **`import type { AppType }` でしか参照できない** (Oxlint で強制)
 - `apps/worker/src/worker.ts`: `/api/*` を backend に、それ以外を React Router に渡す。backend を直接呼ぶ RPC クライアントを `RouterContextProvider` の `apiContext` に入れて渡す (ネットワークを経由しない)
 
@@ -19,7 +19,9 @@ description: backend (Hono) に /api 配下のルートを追加し、zod + zVal
 
 - ルートは **必ずメソッドチェーン** で定義する。`app.get(...)` を別の文で書くと `AppType` に型が乗らず、RPC の型推論が効かない
 - 入力は `@hono/zod-validator` の `zValidator(target, schema)` で検証し、ハンドラでは `c.req.valid(target)` で受け取る (`target` は `"query" | "json" | "param" | "form" | "header"`)
-- レスポンスは `c.json(...)` で返す (`c.text` だと RPC 側で型が付かない)。ステータスを変える場合は `c.json(body, 404)` のように明示すると、クライアントで `res.status` ごとに型が分かれる
+- 成功のレスポンスは `c.json(...)` で返す (`c.text` だと RPC 側で型が付かない)。200 以外の成功は `c.json(body, 201)` のようにステータスを明示する
+- **エラーはハンドラで返さず、`throw new HTTPException(404, { message: "Song not found" })` のように投げる。** Hono の既定のエラーハンドラーが、そのステータスと `message` のテキストで返す。`HTTPException` 以外の例外は 500 の `Internal Server Error` になり、中身はログにだけ出る。`onError` / `notFound` は自前で書かない
+- 投げたエラーのステータスと本文は RPC の型に載らない。frontend は `res.ok` で分け、エラーの本文は読まない
 
 ```ts
 // routes/songs/schema.ts
@@ -27,14 +29,13 @@ export const getSongRequest = songSchema.pick({ id: true });
 export const createSongRequest = songInputSchema;
 export type GetSongResponse = Song;
 export type CreateSongResponse = Song;
-export type SongNotFoundResponse = { error: "Song not found" };
 
 // routes/songs/index.ts
 export const songsRoute = new Hono()
   .get("/:id", zValidator("param", getSongRequest), (c) => {
     const found = findSong(c.req.valid("param").id);
     if (!found) {
-      return c.json({ error: "Song not found" } satisfies SongNotFoundResponse, 404);
+      throw new HTTPException(404, { message: "Song not found" });
     }
     return c.json(found satisfies GetSongResponse);
   })

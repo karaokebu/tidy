@@ -1,6 +1,6 @@
-import { isPlaced } from "#/server/puzzle/game.ts";
+import { isPlaced } from "#/server/puzzle/lib/game.ts";
 
-import type { Room } from "#/server/puzzle/room.ts";
+import type { Room } from "#/server/puzzle/lib/room.ts";
 
 import type { TileDevice } from "websocket-contract";
 
