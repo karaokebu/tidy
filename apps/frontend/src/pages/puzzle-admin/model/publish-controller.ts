@@ -1,11 +1,4 @@
-import {
-  CENTERED,
-  EMPTY_STREAM_PLAN,
-  STREAM_TIMING,
-  type StreamPlan,
-  type TileCrop,
-  type Vec,
-} from "tiling-puzzle";
+import { EMPTY_STREAM_PLAN, STREAM_TIMING, type StreamPlan, type TileCrop } from "tiling-puzzle";
 import {
   CLOSE_CODE,
   parsePuzzleServerMessage,
@@ -45,7 +38,6 @@ export type PublishSnapshot = {
   effect: VideoEffect;
   sound: boolean | null;
   crops: readonly TileCrop[];
-  anchor: Vec;
 };
 
 const FRAME_RATE = 60;
@@ -68,7 +60,6 @@ export const createPublishController = (roomId: string) => {
   let announce: ((live: boolean) => void) | null = null;
   let startAt = 0;
   const store = createStore<PublishSnapshot>({
-    anchor: CENTERED,
     crops: [],
     effect: "none",
     kind: null,
@@ -94,7 +85,7 @@ export const createPublishController = (roomId: string) => {
   };
 
   const follow = (current: Session, plan: StreamPlan) => {
-    current.encoders.prepare(plan, store.getSnapshot().anchor).catch((error: unknown) => {
+    current.encoders.prepare(plan).catch((error: unknown) => {
       console.error("Failed to prepare the new crop plan", error);
       if (session === current) {
         stop("failed", "Couldn't switch the layout");
@@ -242,7 +233,6 @@ export const createPublishController = (roomId: string) => {
         stop: cleanup.run,
       };
       update({
-        anchor: CENTERED,
         crops: [],
         kind: source.kind,
         paused: false,
@@ -284,12 +274,6 @@ export const createPublishController = (roomId: string) => {
       };
     },
     getSnapshot: store.getSnapshot,
-    moveCrops: (anchor: Vec) => {
-      update({ anchor });
-      if (session) {
-        follow(session, store.getSnapshot().plan ?? EMPTY_STREAM_PLAN);
-      }
-    },
     rotateEffect: () => {
       const next = VIDEO_EFFECTS.indexOf(store.getSnapshot().effect) + 1;
       update({ effect: VIDEO_EFFECTS[next % VIDEO_EFFECTS.length] });

@@ -1,4 +1,4 @@
-import { planCrops, type StreamPlan, type TileCrop, type Vec } from "tiling-puzzle";
+import { planCrops, type StreamPlan, type TileCrop } from "tiling-puzzle";
 
 import type { DecoderSetup } from "#/shared/lib/moq/index.ts";
 
@@ -139,8 +139,8 @@ export const createTileEncoders = ({
         encoder.encode({ capturedAt, image, keyFrame: keyFrame || switching !== null });
       }
     },
-    prepare: async ({ switchAt, tiles }: StreamPlan, anchor: Vec) => {
-      const layout: Layout = { crops: planCrops(source, tiles, anchor), encoders: null, switchAt };
+    prepare: async ({ switchAt, tiles }: StreamPlan) => {
+      const layout: Layout = { crops: planCrops(source, tiles), encoders: null, switchAt };
       closeEncoders(pending);
       pending = layout;
       const opened = await Promise.allSettled(
