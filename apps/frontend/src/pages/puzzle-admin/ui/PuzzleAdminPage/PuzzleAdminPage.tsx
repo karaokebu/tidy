@@ -405,7 +405,7 @@ export const PuzzleAdminPage = ({
                         className={styles.shuffleCompact}
                         pending={starting}
                         disabled={!canStart}
-                        aria-label="Shuffle"
+                        tooltip="Shuffle"
                       >
                         <ShuffleIcon weight="bold" aria-hidden="true" />
                       </Button>
