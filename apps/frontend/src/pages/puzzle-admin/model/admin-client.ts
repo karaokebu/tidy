@@ -49,10 +49,14 @@ const shrinkImage = async (file: File) => {
   }
 };
 
+export const readOrCreateSecret = (key: string) => {
+  const secret = z.uuid().safeParse(localStorage.getItem(key)).data ?? crypto.randomUUID();
+  localStorage.setItem(key, secret);
+  return secret;
+};
+
 export const createAdminClient = (roomId: string) => {
-  const secretKey = `karaokebu:puzzle-admin:${roomId}`;
-  const secret = localStorage.getItem(secretKey) ?? crypto.randomUUID();
-  localStorage.setItem(secretKey, secret);
+  const secret = readOrCreateSecret(`karaokebu:puzzle-admin:${roomId}`);
   let socket: RealtimeSocket<PuzzleClientMessage> | null = null;
   const store = createStore<AdminSnapshot>({
     state: null,

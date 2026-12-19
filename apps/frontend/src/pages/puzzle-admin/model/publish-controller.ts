@@ -8,6 +8,7 @@ import {
 import { z } from "zod";
 
 import { socketUrl } from "#/entities/puzzle/index.ts";
+import { readOrCreateSecret } from "#/pages/puzzle-admin/model/admin-client.ts";
 import { mixForPosition, openAudioCapture } from "#/pages/puzzle-admin/model/audio-capture.ts";
 import {
   createEffectStage,
@@ -16,7 +17,11 @@ import {
 } from "#/pages/puzzle-admin/model/effects.ts";
 import { openStreamPublisher } from "#/pages/puzzle-admin/model/stream-publisher.ts";
 import { createTileEncoders, type TileEncoders } from "#/pages/puzzle-admin/model/tile-encoders.ts";
-import { openVideoCapture, type VideoCapture } from "#/pages/puzzle-admin/model/video-capture.ts";
+import {
+  openCamera,
+  openFile,
+  type VideoCapture,
+} from "#/pages/puzzle-admin/model/video-capture.ts";
 import { createCleanup } from "#/shared/lib/cleanup.ts";
 import {
   createRealtimeSocket,
@@ -52,9 +57,7 @@ type Session = {
 };
 
 export const createPublishController = (roomId: string) => {
-  const secretKey = `karaokebu:puzzle-publisher:${roomId}`;
-  const secret = localStorage.getItem(secretKey) ?? crypto.randomUUID();
-  localStorage.setItem(secretKey, secret);
+  const secret = readOrCreateSecret(`karaokebu:puzzle-publisher:${roomId}`);
   const clock = createServerClock();
   let session: Session | null = null;
   let announce: ((live: boolean) => void) | null = null;
@@ -142,7 +145,9 @@ export const createPublishController = (roomId: string) => {
     const cleanup = createCleanup("the publisher");
     const isCurrent = () => session?.stop === cleanup.run;
     try {
-      const capture = await openVideoCapture(source, FRAME_RATE);
+      const capture = await (source.kind === "file"
+        ? openFile(source.file)
+        : openCamera(FRAME_RATE));
       cleanup.add(capture.stop);
 
       const publisher = await openStreamPublisher({

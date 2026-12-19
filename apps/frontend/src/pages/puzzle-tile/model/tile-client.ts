@@ -2,6 +2,7 @@ import { ownPinches, pinchEdge, type Vec } from "tiling-puzzle";
 import {
   CLOSE_CODE,
   parsePuzzleServerMessage,
+  PUZZLE_LIMITS,
   type PuzzleClientMessage,
   type PuzzleServerMessage,
   type PuzzleState,
@@ -103,14 +104,14 @@ const fullscreenState = (): TileSnapshot["fullscreen"] => {
   return document.fullscreenElement ? "on" : "off";
 };
 
-const clampMm = (value: number) => Math.min(Math.max(value, 10), 600);
+const clampMm = (mm: number) => Math.min(Math.max(mm, PUZZLE_LIMITS.mm.min), PUZZLE_LIMITS.mm.max);
 
 const deviceFor = (detection: Detection): TileDevice => {
   const view = physicalViewSize(currentScreen(detection.size.mmPerPx));
   const viewWidthMm = clampMm(view.width * detection.size.mmPerPx);
   const viewHeightMm = clampMm(view.height * detection.size.mmPerPx);
   return {
-    label: displayNameOf(detection.size.label).slice(0, 40),
+    label: displayNameOf(detection.size.label).slice(0, PUZZLE_LIMITS.labelLength),
     resolution: {
       height: Math.round(screen.height * window.devicePixelRatio),
       width: Math.round(screen.width * window.devicePixelRatio),

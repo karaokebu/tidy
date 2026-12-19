@@ -1,6 +1,7 @@
 import { data, useSearchParams, type ShouldRevalidateFunctionArgs } from "react-router";
 import { roomIdSchema } from "websocket-contract";
 
+import { SAMPLE_IMAGES } from "#/entities/puzzle/index.ts";
 import {
   createAdminClient,
   createPublishController,
@@ -46,12 +47,15 @@ export const HydrateFallback = () => <LoadingScreen message="Getting the host sc
 
 const PuzzleAdmin = ({ loaderData, params }: Route.ComponentProps) => {
   const [search] = useSearchParams();
+  const image = search.get("image");
   return (
     <PuzzleAdminPage
       {...loaderData}
       chosenMode={MEDIA_MODES.find((mode) => mode === params.mode) ?? null}
       gathering={params.step === "gather"}
-      image={search.get("image")}
+      image={
+        image === "upload" || SAMPLE_IMAGES.some((sample) => sample.id === image) ? image : null
+      }
     />
   );
 };

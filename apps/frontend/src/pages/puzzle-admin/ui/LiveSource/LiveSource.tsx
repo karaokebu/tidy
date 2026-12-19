@@ -43,6 +43,14 @@ export const LiveSource = ({
   const [revealed, setRevealed] = useState(false);
   const cropsShown = crops === "shown" || (crops === "toggle" && revealed);
   const live = publishing.status === "live";
+  const cropsToggle = crops === "toggle" && (
+    <CropsToggle
+      shown={revealed}
+      onToggle={() => {
+        setRevealed(!revealed);
+      }}
+    />
+  );
 
   return (
     <div className={live ? styles.live : styles.root}>
@@ -54,14 +62,7 @@ export const LiveSource = ({
             label={source === "camera" ? "Camera preview" : "Video preview"}
             crops={cropsShown}
           >
-            {crops === "toggle" && (
-              <CropsToggle
-                shown={revealed}
-                onToggle={() => {
-                  setRevealed(!revealed);
-                }}
-              />
-            )}
+            {cropsToggle}
             <button
               type="button"
               className={styles.expand}
@@ -83,14 +84,7 @@ export const LiveSource = ({
             changeVideoId={changeVideoId}
             actions={dialogActions}
           >
-            {crops === "toggle" && (
-              <CropsToggle
-                shown={revealed}
-                onToggle={() => {
-                  setRevealed(!revealed);
-                }}
-              />
-            )}
+            {cropsToggle}
           </StageDialog>
         </>
       )}
