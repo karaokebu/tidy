@@ -7,8 +7,6 @@ export type StreamPlan = { layoutVersion: number; switchAt: number; tiles: CropT
 
 export const EMPTY_STREAM_PLAN: StreamPlan = { layoutVersion: 0, switchAt: 0, tiles: [] };
 
-export const tileTrack = (tileId: string) => `tile/${tileId}`;
-
 export const nextStreamPlan = (
   previous: StreamPlan,
   {
@@ -32,7 +30,7 @@ export const nextStreamPlan = (
             placement,
             resolution: device.resolution,
             spec: device.spec,
-            track: tileTrack(placement.id),
+            track: `tile/${placement.id}`,
           },
         ]
       : [];

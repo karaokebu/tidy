@@ -17,7 +17,7 @@ describe("POST /discord/interactions", () => {
         .toString("hex"),
     };
     const body = JSON.stringify({ token: "interaction-token", type: 1 });
-    const timestamp = "1797690000";
+    const timestamp = String(Math.floor(Date.now() / 1000));
     const send = async (signature: string) => {
       const res = await app.request(
         "/discord/interactions",

@@ -49,12 +49,14 @@ const wakeSound = () => {
   }
 };
 
+const WAKE_EVENTS = ["pointerdown", "touchend", "click"];
+
 export const openAudioPlayout = (now: () => number) => {
   let pending: AudioChunk[] = [];
   let previousEnd: number | null = null;
   const playing = new Set<AudioBufferSourceNode>();
   preferMediaPlayback();
-  for (const type of ["pointerdown", "touchend", "click"]) {
+  for (const type of WAKE_EVENTS) {
     window.addEventListener(type, wakeSound, { capture: true });
   }
 
@@ -94,7 +96,7 @@ export const openAudioPlayout = (now: () => number) => {
   return {
     close: () => {
       clearInterval(timer);
-      for (const type of ["pointerdown", "touchend", "click"]) {
+      for (const type of WAKE_EVENTS) {
         window.removeEventListener(type, wakeSound, { capture: true });
       }
       for (const node of playing) {

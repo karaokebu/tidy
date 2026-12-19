@@ -4,7 +4,7 @@ export const alertSchema = z.object({
   conditionName: z.string().max(200).nullish(),
   durationText: z.string().max(100).nullish(),
   issueId: z.string().min(1).max(200),
-  issueUrl: z.url().max(2000),
+  issueUrl: z.url({ protocol: /^https$/u }).max(2000),
   priority: z.string().max(50).nullish(),
   state: z.string().min(1).max(50),
   title: z.string().min(1).max(500),

@@ -1,11 +1,3 @@
-.dialog {
-  composes: dialog from "#/shared/ui/GlassDialog/GlassDialog.module.css";
-}
-
-.title {
-  composes: title from "#/shared/ui/GlassDialog/GlassDialog.module.css";
-}
-
 .message {
   margin: 0;
 }
@@ -21,8 +13,4 @@
 
 .input {
   composes: choiceInput from "#/pages/puzzle-admin/ui/PictureChoices/PictureChoices.module.css";
-}
-
-.close {
-  composes: close from "#/shared/ui/GlassDialog/GlassDialog.module.css";
 }

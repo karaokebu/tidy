@@ -1,6 +1,16 @@
 import { WorkerEntrypoint } from "cloudflare:workers";
+import { z } from "zod";
+
+import { parseJson } from "#/json.ts";
+
+export const EGRESS_HOSTS = ["api.newrelic.com", "api.cloudflare.com", "github.com"];
 
 const READ_METHODS = new Set(["GET", "HEAD"]);
+
+const graphqlBody = z.object({
+  query: z.string(),
+  variables: z.record(z.string(), z.unknown()).optional(),
+});
 
 export const egressRule = ({
   body,
@@ -14,7 +24,11 @@ export const egressRule = ({
   pathname: string;
 }): "cloudflare" | "deny" | "newrelic" | "plain" => {
   if (hostname === "api.newrelic.com") {
-    return method === "POST" && pathname === "/graphql" && !/\bmutation\b/iu.test(body)
+    const query = graphqlBody.safeParse(parseJson(body)).data?.query;
+    return method === "POST" &&
+      pathname === "/graphql" &&
+      query !== undefined &&
+      !/\b(?:mutation|subscription)\b/iu.test(query)
       ? "newrelic"
       : "deny";
   }
@@ -23,7 +37,7 @@ export const egressRule = ({
       method === "POST" && /\/observability\/telemetry\/(?:query|keys|values)$/u.test(pathname);
     return READ_METHODS.has(method) || query ? "cloudflare" : "deny";
   }
-  if (hostname === "github.com") {
+  if (hostname === "github.com" && /^\/karaokebu\/tidy(?:\.git)?(?:\/|$)/u.test(pathname)) {
     const clone = method === "POST" && pathname.endsWith("/git-upload-pack");
     return READ_METHODS.has(method) || clone ? "plain" : "deny";
   }
@@ -33,10 +47,18 @@ export const egressRule = ({
 export class Egress extends WorkerEntrypoint<Env> {
   public override async fetch(request: Request): Promise<Response> {
     const { hostname, pathname, protocol } = new URL(request.url);
-    const body = READ_METHODS.has(request.method) ? "" : await request.clone().text();
+    const readsBody =
+      hostname === "api.newrelic.com" &&
+      Number(request.headers.get("Content-Length") ?? Infinity) <= 100_000;
+    const body = readsBody ? await request.clone().text() : "";
     const rule =
       protocol === "https:"
-        ? egressRule({ body, hostname, method: request.method, pathname })
+        ? egressRule({
+            body,
+            hostname,
+            method: request.method,
+            pathname,
+          })
         : "deny";
     if (rule === "deny") {
       return new Response("この通信は許可されていません (読み取りの操作だけが通ります)", {

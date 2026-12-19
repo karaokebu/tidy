@@ -1,6 +1,9 @@
+import { hc } from "hono/client";
 import { roomIdSchema } from "websocket-contract";
 
 import { createStore } from "#/shared/lib/store.ts";
+
+import type { AppType } from "backend";
 
 export type JoinScannerSnapshot = {
   camera: "idle" | "starting" | "scanning" | "unavailable";
@@ -14,6 +17,30 @@ export const roomIdFromJoinText = (text: string) => {
     : trimmed.replaceAll(/\s/g, "");
   const roomId = roomIdSchema.safeParse(candidate);
   return roomId.success ? roomId.data : null;
+};
+
+const closeDialog = async (dialog: HTMLDialogElement | null) => {
+  if (!dialog?.open) {
+    return;
+  }
+  dialog.close();
+  await Promise.allSettled(
+    dialog.getAnimations().map(async ({ finished }) => {
+      await finished;
+    }),
+  );
+};
+
+export const confirmRoomCode = async (code: string, pad: HTMLDialogElement | null) => {
+  const roomId = roomIdFromJoinText(code);
+  const res =
+    roomId === null
+      ? null
+      : await hc<AppType>(window.location.origin)
+          .api.puzzles[":roomId"].$get({ param: { roomId } })
+          .catch(() => null);
+  await closeDialog(pad);
+  return res?.ok === true ? roomId : null;
 };
 
 export const createJoinScanner = () => {

@@ -1,5 +1,3 @@
-type CaptureSource = { kind: "camera" } | { kind: "file"; file: File };
-
 export type VideoCapture = {
   size: { width: number; height: number };
   image: CanvasImageSource;
@@ -8,7 +6,7 @@ export type VideoCapture = {
   playback: { toggle: () => Promise<void>; paused: () => boolean; rewind: () => void };
 };
 
-const openCamera = async (frameRate: number): Promise<VideoCapture> => {
+export const openCamera = async (frameRate: number): Promise<VideoCapture> => {
   const video = document.createElement("video");
   video.muted = true;
   video.playsInline = true;
@@ -52,7 +50,7 @@ const openCamera = async (frameRate: number): Promise<VideoCapture> => {
   };
 };
 
-const openFile = async (file: File): Promise<VideoCapture> => {
+export const openFile = async (file: File): Promise<VideoCapture> => {
   const video = document.createElement("video");
   video.muted = true;
   video.loop = true;
@@ -86,12 +84,4 @@ const openFile = async (file: File): Promise<VideoCapture> => {
       URL.revokeObjectURL(video.src);
     },
   };
-};
-
-export const openVideoCapture = async (
-  source: CaptureSource,
-  frameRate: number,
-): Promise<VideoCapture> => {
-  const capture = await (source.kind === "file" ? openFile(source.file) : openCamera(frameRate));
-  return capture;
 };

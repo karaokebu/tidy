@@ -9,8 +9,6 @@ export { FluidBackdrop } from "#/shared/ui/FluidBackdrop/index.ts";
 export { Logo } from "#/shared/ui/Logo/index.ts";
 export { LoadingScreen } from "#/shared/ui/LoadingScreen/index.ts";
 export { LiveStatus } from "#/shared/ui/LiveStatus/index.ts";
-export { RollingNumber } from "#/shared/ui/RollingNumber/index.ts";
-export { QrCode } from "#/shared/ui/QrCode/index.ts";
 export { Screen } from "#/shared/ui/Screen/index.ts";
 export { Spinner } from "#/shared/ui/Spinner/index.ts";
 export { VisuallyHidden } from "#/shared/ui/VisuallyHidden/index.ts";

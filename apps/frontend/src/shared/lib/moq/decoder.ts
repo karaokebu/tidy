@@ -4,9 +4,6 @@ import { insertPending, PLAYOUT, selectShown, takeDecodable } from "#/shared/lib
 
 import type { DecoderSetup, StreamFrame } from "#/shared/lib/moq/stream-frame.ts";
 
-const sameSetup = (a: DecoderSetup | null, b: DecoderSetup) =>
-  a?.codec === b.codec && a.codedWidth === b.codedWidth && a.codedHeight === b.codedHeight;
-
 export const openFrameDecoder = (now: () => number, onError: (error: unknown) => void) => {
   let pending: StreamFrame[] = [];
   let decoded: VideoFrame[] = [];
@@ -31,7 +28,14 @@ export const openFrameDecoder = (now: () => number, onError: (error: unknown) =>
   const playoutTime = () => now() - STREAM_TIMING.playoutDelayMs;
 
   const submit = ({ capturedAt, data, setup: frameSetup }: StreamFrame) => {
-    if (frameSetup && !sameSetup(setup, frameSetup)) {
+    if (
+      frameSetup &&
+      !(
+        setup?.codec === frameSetup.codec &&
+        setup.codedWidth === frameSetup.codedWidth &&
+        setup.codedHeight === frameSetup.codedHeight
+      )
+    ) {
       decoder.configure({
         ...frameSetup,
         hardwareAcceleration: "prefer-hardware",

@@ -1,8 +1,6 @@
-import { useId } from "react";
+import { ArrowSquareOutIcon, CompassIcon } from "@phosphor-icons/react";
 
-import { ArrowSquareOutIcon, CompassIcon, XIcon } from "@phosphor-icons/react";
-
-import { Button, DrawnArrow } from "#/shared/ui/index.ts";
+import { DrawnArrow, GlassDialog } from "#/shared/ui/index.ts";
 import {
   externalBrowserHref,
   type InAppBrowser,
@@ -15,38 +13,25 @@ type OpenInBrowserDialogProps = {
 };
 
 export const OpenInBrowserDialog = ({ browser, url }: OpenInBrowserDialogProps) => {
-  const titleId = useId();
   const href = externalBrowserHref(browser, url);
+  const safari = browser.os === "ios" && browser.app !== "line";
 
   return (
-    <dialog
-      ref={(dialog) => {
-        if (dialog && dialog.dataset.shown === undefined) {
-          dialog.dataset.shown = "";
-          dialog.showModal();
-        }
-      }}
-      aria-labelledby={titleId}
-      className={styles.dialog}
+    <GlassDialog
+      openOnMount
+      title="Open in your browser"
+      titleClassName={browser.app === "x" ? styles.pointerTitle : undefined}
     >
-      <h2 id={titleId} className={browser.app === "x" ? styles.pointerTitle : styles.title}>
-        Open in your browser
-      </h2>
       {href !== null && (
         <a className={styles.open} href={href}>
-          {browser.os === "ios" && browser.app !== "line" ? (
+          {safari ? (
             <CompassIcon weight="bold" aria-hidden="true" />
           ) : (
             <ArrowSquareOutIcon weight="bold" aria-hidden="true" />
           )}
-          {browser.os === "ios" && browser.app !== "line" ? "Open in Safari" : "Open"}
+          {safari ? "Open in Safari" : "Open"}
         </a>
       )}
-      <form method="dialog">
-        <Button type="submit" className={styles.close} aria-label="Close">
-          <XIcon weight="bold" aria-hidden="true" />
-        </Button>
-      </form>
       {browser.app === "x" && (
         <DrawnArrow
           className={styles.pointer}
@@ -54,6 +39,6 @@ export const OpenInBrowserDialog = ({ browser, url }: OpenInBrowserDialogProps) 
           head="M26 109 12 110l4-13.5"
         />
       )}
-    </dialog>
+    </GlassDialog>
   );
 };

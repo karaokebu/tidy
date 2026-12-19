@@ -1,4 +1,11 @@
 import { hc } from "hono/client";
+import {
+  CLOSE_CODE,
+  parsePuzzleServerMessage,
+  type ImageChoice,
+  type PuzzleClientMessage,
+  type PuzzleServerMessage,
+} from "websocket-contract";
 
 import auroraThumb from "#/entities/puzzle/assets/aurora-thumb.webp";
 import aurora from "#/entities/puzzle/assets/aurora.webp";
@@ -12,9 +19,9 @@ import peaksThumb from "#/entities/puzzle/assets/peaks-thumb.webp";
 import peaks from "#/entities/puzzle/assets/peaks.webp";
 import starsThumb from "#/entities/puzzle/assets/stars-thumb.webp";
 import stars from "#/entities/puzzle/assets/stars.webp";
+import { createRealtimeSocket, type ConnectionStatus } from "#/shared/lib/realtime.ts";
 
 import type { AppType } from "backend";
-import type { ImageChoice } from "websocket-contract";
 
 export const SAMPLE_IMAGES = [
   { id: "lake", label: "Lake and boat", thumb: lakeThumb, url: lake },
@@ -24,9 +31,6 @@ export const SAMPLE_IMAGES = [
   { id: "forest", label: "Forest path", thumb: forestThumb, url: forest },
   { id: "peaks", label: "Mountain lake", thumb: peaksThumb, url: peaks },
 ] as const;
-
-export const socketUrl = (roomId: string) =>
-  hc<AppType>(window.location.origin).api.puzzles[":roomId"].ws.$url({ param: { roomId } });
 
 export const uploadUrl = (roomId: string) =>
   hc<AppType>(window.location.origin).api.puzzles[":roomId"].image.$url({ param: { roomId } });
@@ -49,3 +53,19 @@ export const loadImage = async (url: string) => {
   await image.decode();
   return image;
 };
+
+export const openPuzzleSocket = (
+  roomId: string,
+  handlers: {
+    onOpen: () => void;
+    onMessage: (message: PuzzleServerMessage) => void;
+    onStatus: (status: ConnectionStatus) => void;
+  },
+) =>
+  createRealtimeSocket<PuzzleServerMessage, PuzzleClientMessage>({
+    closeCodes: CLOSE_CODE,
+    ...handlers,
+    parse: parsePuzzleServerMessage,
+    url: () =>
+      hc<AppType>(window.location.origin).api.puzzles[":roomId"].ws.$url({ param: { roomId } }),
+  });

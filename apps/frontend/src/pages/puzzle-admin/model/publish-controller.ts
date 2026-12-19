@@ -1,13 +1,8 @@
 import { EMPTY_STREAM_PLAN, STREAM_TIMING, type StreamPlan, type TileCrop } from "tiling-puzzle";
-import {
-  CLOSE_CODE,
-  parsePuzzleServerMessage,
-  type PuzzleClientMessage,
-  type PuzzleServerMessage,
-} from "websocket-contract";
 import { z } from "zod";
 
-import { socketUrl } from "#/entities/puzzle/index.ts";
+import { openPuzzleSocket } from "#/entities/puzzle/index.ts";
+import { readOrCreateSecret } from "#/pages/puzzle-admin/model/admin-client.ts";
 import { mixForPosition, openAudioCapture } from "#/pages/puzzle-admin/model/audio-capture.ts";
 import {
   createEffectStage,
@@ -16,14 +11,16 @@ import {
 } from "#/pages/puzzle-admin/model/effects.ts";
 import { openStreamPublisher } from "#/pages/puzzle-admin/model/stream-publisher.ts";
 import { createTileEncoders, type TileEncoders } from "#/pages/puzzle-admin/model/tile-encoders.ts";
-import { openVideoCapture, type VideoCapture } from "#/pages/puzzle-admin/model/video-capture.ts";
-import { createCleanup } from "#/shared/lib/cleanup.ts";
 import {
-  createRealtimeSocket,
-  createServerClock,
-  type ConnectionStatus,
-} from "#/shared/lib/realtime.ts";
+  openCamera,
+  openFile,
+  type VideoCapture,
+} from "#/pages/puzzle-admin/model/video-capture.ts";
+import { createCleanup } from "#/shared/lib/cleanup.ts";
+import { createServerClock, type ConnectionStatus } from "#/shared/lib/realtime.ts";
 import { createStore } from "#/shared/lib/store.ts";
+
+import type { PuzzleServerMessage } from "websocket-contract";
 
 export type PublishSnapshot = {
   status: "idle" | "starting" | "live" | "failed";
@@ -52,9 +49,7 @@ type Session = {
 };
 
 export const createPublishController = (roomId: string) => {
-  const secretKey = `karaokebu:puzzle-publisher:${roomId}`;
-  const secret = localStorage.getItem(secretKey) ?? crypto.randomUUID();
-  localStorage.setItem(secretKey, secret);
+  const secret = readOrCreateSecret(`karaokebu:puzzle-publisher:${roomId}`);
   const clock = createServerClock();
   let session: Session | null = null;
   let announce: ((live: boolean) => void) | null = null;
@@ -142,7 +137,9 @@ export const createPublishController = (roomId: string) => {
     const cleanup = createCleanup("the publisher");
     const isCurrent = () => session?.stop === cleanup.run;
     try {
-      const capture = await openVideoCapture(source, FRAME_RATE);
+      const capture = await (source.kind === "file"
+        ? openFile(source.file)
+        : openCamera(FRAME_RATE));
       cleanup.add(capture.stop);
 
       const publisher = await openStreamPublisher({
@@ -283,8 +280,7 @@ export const createPublishController = (roomId: string) => {
     },
     start,
     subscribe: store.subscribeWith(() => {
-      const puzzleSocket = createRealtimeSocket<PuzzleServerMessage, PuzzleClientMessage>({
-        closeCodes: CLOSE_CODE,
+      const puzzleSocket = openPuzzleSocket(roomId, {
         onMessage: handleMessage,
         onOpen: () => {
           puzzleSocket.send({ role: "publisher", secret, type: "hello" });
@@ -293,8 +289,6 @@ export const createPublishController = (roomId: string) => {
         onStatus: (room) => {
           update({ room });
         },
-        parse: parsePuzzleServerMessage,
-        url: () => socketUrl(roomId),
       });
       announce = (live) => {
         puzzleSocket.send({ live, type: "stream" });
