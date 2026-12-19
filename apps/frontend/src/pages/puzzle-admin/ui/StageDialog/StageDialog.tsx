@@ -4,12 +4,12 @@ import {
   ArrowsInSimpleIcon,
   CameraIcon,
   CameraSlashIcon,
-  FilmStripIcon,
   MagicWandIcon,
   PauseIcon,
   PlayIcon,
   SpeakerHighIcon,
   SpeakerSlashIcon,
+  SwapIcon,
 } from "@phosphor-icons/react";
 
 import { morphStageDialog } from "#/pages/puzzle-admin/model/stage-dialog.ts";
@@ -136,7 +136,7 @@ export const StageDialog = ({
                 document.querySelector<HTMLElement>(`#${CSS.escape(changeVideoId)}`)?.click();
               }}
             >
-              <FilmStripIcon weight="bold" aria-hidden="true" />
+              <SwapIcon weight="bold" aria-hidden="true" />
             </Button>
           )}
           {actions}
