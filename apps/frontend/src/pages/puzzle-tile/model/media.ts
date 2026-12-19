@@ -4,6 +4,7 @@ import {
   openFrameDecoder,
   openStreamSubscriber,
   type FrameDecoder,
+  type FrameDecoderStats,
   type StreamSubscriber,
 } from "#/shared/lib/moq/index.ts";
 
@@ -16,6 +17,7 @@ export type MediaFrame = {
 
 export type PuzzleMedia = {
   frame: (elapsedMs: number) => MediaFrame | null;
+  stats: () => FrameDecoderStats | null;
   dispose: () => void;
 };
 
@@ -31,7 +33,7 @@ export const openStillMedia = async (url: string): Promise<PuzzleMedia> => {
     source: image,
     width: image.naturalWidth,
   };
-  return { dispose: () => {}, frame: () => frame };
+  return { dispose: () => {}, frame: () => frame, stats: () => null };
 };
 
 export const openLiveMedia = (
@@ -122,5 +124,6 @@ export const openLiveMedia = (
         width: latest.displayWidth,
       };
     },
+    stats: () => decoder?.stats() ?? null,
   };
 };
