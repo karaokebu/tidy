@@ -1,0 +1,24 @@
+{
+  "compilerOptions": {
+    "target": "ESNext",
+    "module": "Preserve",
+    "moduleResolution": "Bundler",
+    "strict": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+    "resolveJsonModule": true,
+    "skipLibCheck": true,
+    "types": ["node"],
+    "lib": ["ESNext"]
+  },
+  "include": [
+    "src",
+    "scripts",
+    "cloudflare.config.ts",
+    "vite.config.ts",
+    "vitest.config.ts",
+    ".cloudflare/types"
+  ]
+}

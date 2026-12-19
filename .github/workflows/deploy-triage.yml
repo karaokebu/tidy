@@ -1,0 +1,37 @@
+name: Deploy (triage)
+
+# main へのマージでアラート調査用の Worker (karaokebu-triage) を更新する
+on:
+  push:
+    branches: [main]
+    paths:
+      - apps/triage/**
+      - pnpm-lock.yaml
+      - .github/workflows/deploy-triage.yml
+      - .github/actions/setup/**
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-triage
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  CF_SEND_TELEMETRY: "false"
+
+jobs:
+  deploy:
+    name: Deploy the triage Worker
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: $/.github/actions/setup
+      - working-directory: apps/triage
+        run: pnpm exec cf build
+      - working-directory: apps/triage
+        run: pnpm exec cf deploy --prebuilt
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

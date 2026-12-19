@@ -373,6 +373,12 @@
           }
         ]
       }
+    },
+    {
+      "files": ["apps/triage/scripts/**", "**/*.test.ts"],
+      "rules": {
+        "import/no-nodejs-modules": "off"
+      }
     }
   ]
 }

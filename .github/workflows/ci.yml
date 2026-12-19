@@ -25,6 +25,7 @@ jobs:
       # type-aware lint に Env 型 (.cloudflare/types) とルートの型 (.react-router) が必要
       - run: pnpm --filter worker exec cf workers types
       - run: pnpm --filter worker exec react-router typegen
+      - run: pnpm --filter triage exec cf workers types
       - run: pnpm lint
       - run: pnpm lint:style
       - run: pnpm format
@@ -41,6 +42,7 @@ jobs:
       - run: pnpm --filter backend typecheck
       - run: pnpm --filter frontend typecheck
       - run: pnpm --filter worker typecheck
+      - run: pnpm --filter triage typecheck
 
   test:
     name: Test
@@ -52,6 +54,7 @@ jobs:
       - run: pnpm --filter tiling-puzzle test
       - run: pnpm --filter websocket-contract test
       - run: pnpm --filter backend test
+      - run: pnpm --filter triage test
 
   build:
     name: Build
@@ -62,3 +65,5 @@ jobs:
       - run: pnpm --filter worker build
       # 認証情報なしでデプロイ内容だけ検証する
       - run: pnpm --filter worker exec cf deploy --prebuilt --dry-run
+      - run: pnpm --filter triage build
+      - run: pnpm --filter triage exec cf deploy --prebuilt --dry-run

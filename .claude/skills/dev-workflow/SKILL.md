@@ -14,6 +14,7 @@ description: karaokebu モノレポ (pnpm workspace / 1 つの Cloudflare Worker
 | `apps/worker/`   | Worker 本体。`src/worker.ts` (振り分けと、DO クラスの re-export・`ctx.exports` を backend の env として渡すことだけ。処理は持たない)、`cloudflare.config.ts`、`vite.config.ts` (`@cloudflare/vite-plugin` + `@react-router/dev/vite`)、`react-router.config.ts` (`appDirectory` は `../frontend/src/app`)。`cf` CLI で dev / build / deploy。wrangler は使わない |
 | `apps/backend/`  | Hono アプリ (`basePath("/api")`) と Durable Object (`src/server/puzzle/infrastructure/room/`)。DO は env の `PUZZLE_ROOM` から呼ぶ。単体ではデプロイしない                                                                                                                                                                                                       |
 | `apps/frontend/` | React Router (Framework モード) + Feature-Sliced Design。構成と規約は `apps/frontend/README.md`。単体ではビルドしない                                                                                                                                                                                                                                            |
+| `apps/triage/`   | アラート調査用の別の Worker (`karaokebu-triage`)。New Relic のアラートを Discord に投稿し、スレッドごとの Durable Object がコンテナでコマンドを実行しながら調査して、結果をスレッドに流す。構成と最初の設定は `apps/triage/README.md`                                                                                                                            |
 | `packages/*`     | 共有パッケージ置き場 (例: `packages/shared/`)。追加したら `"name"` を付けて `workspace:*` で参照                                                                                                                                                                                                                                                                 |
 
 依存の向きは `worker → backend` と `worker → frontend` のみ。frontend → backend は `import type { AppType } from "backend"` だけ許可し、それ以外は Oxlint (`no-restricted-imports`) でエラーになる。
@@ -69,6 +70,7 @@ pnpm --filter worker dev    # http://localhost:5173 (画面と /api/* の両方)
 | PR プレビュー | `karaokebu-dev` のプレビュー (`pr-<番号>`) | PR ごと (`preview.yml`)                           |
 
 - `.github/workflows/ci.yml`: PR と main への push で lint・format・knip・typecheck・build・`cf deploy --prebuilt --dry-run`
+- `.github/workflows/deploy-triage.yml`: `apps/triage/**` が変わった main へのマージで `karaokebu-triage` をデプロイする
 - `.github/workflows/preview.yml`: `cf previews deploy --preview-name pr-<番号>` でプレビューを出し、URL を PR にコメントする (push のたびに更新)。マージした PR のプレビューは残し、マージせずに閉じたときだけ `cf previews delete` で削除する。フォークからの PR では動かない
 - Worker 名は `apps/worker/cloudflare.config.ts` で環境変数 `KARAOKEBU_ENV` から決まる。`production` のときだけ本番 (`deploy-prod.yml` が設定)、未設定なら dev。`preview` (`preview.yml` が設定) は dev と同じ Worker のプレビューで、ログとトレースを取らない。`cf` は React Router を検出して `react-router build` に委譲し、この経路は `--mode` に対応していないため `--mode` は使わない。デプロイは手元からは行わず CI に任せる
 - 本番リリース: main へのマージで dev と同時に更新される。やり直すときは Actions から `Deploy (prod)` を手動実行する

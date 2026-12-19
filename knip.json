@@ -11,6 +11,9 @@
     "apps/worker": {
       "entry": ["cloudflare.config.ts", "src/worker.ts"],
       "ignoreDependencies": ["@react-router/node", "isbot"]
+    },
+    "apps/triage": {
+      "entry": ["cloudflare.config.ts", "src/worker.ts", "scripts/*.ts"]
     }
   }
 }
