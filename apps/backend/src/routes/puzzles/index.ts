@@ -1,13 +1,13 @@
+import { zValidator } from "@hono/zod-validator";
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 
-import { validate } from "#/lib/errors.ts";
 import { type GetRoomResponse, roomRequest } from "#/routes/puzzles/schema.ts";
 
 import type { AppBindings } from "#/lib/bindings.ts";
 
 export const puzzlesRoute = new Hono<{ Bindings: AppBindings }>()
-  .get("/:roomId", validate("param", roomRequest), async (c) => {
+  .get("/:roomId", zValidator("param", roomRequest), async (c) => {
     const { roomId } = c.req.valid("param");
     const res = await c.env.PUZZLE_ROOM.getByName(roomId).fetch(c.req.raw);
     if (!res.ok) {
@@ -16,7 +16,7 @@ export const puzzlesRoute = new Hono<{ Bindings: AppBindings }>()
     return c.json({ roomId } satisfies GetRoomResponse);
   })
 
-  .get("/:roomId/ws", validate("param", roomRequest), async (c) => {
+  .get("/:roomId/ws", zValidator("param", roomRequest), async (c) => {
     if (c.req.header("Upgrade")?.toLowerCase() !== "websocket") {
       throw new HTTPException(426, { message: "Expected WebSocket upgrade" });
     }

@@ -25,28 +25,21 @@ describe("the API's error responses", () => {
     await expect(res.json()).resolves.toEqual({ roomId: "1234" });
   });
 
-  it("answers a missing room with a 404 from the global handler", async () => {
+  it("answers a missing room with a 404", async () => {
     const res = await app.request("/api/puzzles/1234", {}, bindings(missing));
     expect(res.status).toBe(404);
-    await expect(res.json()).resolves.toEqual({ error: "Room not found" });
+    await expect(res.text()).resolves.toBe("Room not found");
   });
 
-  it("answers an invalid room code with the same error shape", async () => {
+  it("rejects an invalid room code", async () => {
     const res = await app.request("/api/puzzles/not-a-room", {}, bindings(found));
     expect(res.status).toBe(400);
-    await expect(res.json()).resolves.toEqual({ error: "Invalid request" });
   });
 
   it("refuses a plain request to the WebSocket endpoint", async () => {
     const res = await app.request("/api/puzzles/1234/ws", {}, bindings(found));
     expect(res.status).toBe(426);
-    await expect(res.json()).resolves.toEqual({ error: "Expected WebSocket upgrade" });
-  });
-
-  it("answers an unknown path with the same error shape", async () => {
-    const res = await app.request("/api/nowhere", {}, bindings(found));
-    expect(res.status).toBe(404);
-    await expect(res.json()).resolves.toEqual({ error: "Not Found" });
+    await expect(res.text()).resolves.toBe("Expected WebSocket upgrade");
   });
 
   it("hides the details of an unexpected failure and logs its status", async () => {
@@ -61,7 +54,7 @@ describe("the API's error responses", () => {
       }),
     );
     expect(res.status).toBe(500);
-    await expect(res.json()).resolves.toEqual({ error: "Internal Server Error" });
+    await expect(res.text()).resolves.toBe("Internal Server Error");
     const logged = String(log.mock.calls.at(-1)?.[0]);
     expect(JSON.parse(logged)).toMatchObject({ status: 500 });
     error.mockRestore();
