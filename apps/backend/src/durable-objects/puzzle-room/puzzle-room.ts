@@ -1,53 +1,48 @@
 import { DurableObject } from "cloudflare:workers";
-import { EMPTY_STREAM_PLAN, nextStreamPlan, type StreamPlan } from "tiling-puzzle";
+import { nextStreamPlan } from "tiling-puzzle";
 import {
   CLOSE_CODE,
   parsePuzzleClientMessage,
   PUZZLE_LIMITS,
   type PuzzleClientMessage,
-  type PuzzleServerMessage,
-  streamPlanSchema,
 } from "websocket-contract";
-import { z } from "zod";
 
 import {
+  closeTileSockets,
+  connectedTileIds,
+  openSockets,
+  readAttachment,
+  send,
+  type Attachment,
+} from "#/durable-objects/puzzle-room/sockets.ts";
+import {
+  readCloseAt,
+  readGame,
+  readOwnerSecret,
+  readPinches,
+  readPlan,
+  readRoster,
+  writeCloseAt,
+  writeGame,
+  writeOwnerSecret,
+  writePinches,
+  writePlan,
+  writeRoster,
+} from "#/durable-objects/puzzle-room/storage.ts";
+import { planMessage } from "#/durable-objects/puzzle-room/stream-plan.ts";
+import {
   enterGame,
-  gameSchema,
   isPlaced,
   joinRoster,
   judgePinches,
   LOBBY,
-  pinchesSchema,
   publicState,
-  rosterSchema,
   startGame,
   withoutTile,
   type Game,
-  type Pinch,
-  type Roster,
 } from "#/server/puzzle/game.ts";
 import { readImage, readImageMeta, writeImage } from "#/server/puzzle/image-store.ts";
 import { createRelayCats, relayUrl } from "#/server/puzzle/relay.ts";
-
-const attachmentSchema = z.discriminatedUnion("role", [
-  z.object({ role: z.literal("none") }),
-  z.object({ role: z.literal("admin") }),
-  z.object({ role: z.literal("publisher") }),
-  z.object({ id: z.uuid(), role: z.literal("tile") }),
-]);
-
-type Attachment = z.infer<typeof attachmentSchema>;
-
-const readAttachment = (ws: WebSocket): Attachment =>
-  attachmentSchema.safeParse(ws.deserializeAttachment()).data ?? { role: "none" };
-
-const send = (ws: WebSocket, message: PuzzleServerMessage) => {
-  try {
-    ws.send(JSON.stringify(message));
-  } catch (error) {
-    console.warn("Failed to send to a puzzle socket", error);
-  }
-};
 
 type PuzzleRoomEnv = {
   MOQ_CAT_SIGNING_KEY?: string;
@@ -64,13 +59,14 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
   }));
 
   public override async fetch(request: Request): Promise<Response> {
+    const { kv } = this.ctx.storage;
     const { pathname } = new URL(request.url);
     if (pathname.endsWith("/image")) {
       if (request.method !== "GET") {
         const uploaded = await this.uploadImage(request);
         return uploaded;
       }
-      const blob = readImage(this.ctx.storage.kv);
+      const blob = readImage(kv);
       return blob
         ? new Response(blob, {
             headers: { "Cache-Control": "private, max-age=3600", "Content-Type": blob.type },
@@ -79,7 +75,7 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
     }
     if (!pathname.endsWith("/ws")) {
       return new Response(null, {
-        status: this.ctx.storage.kv.get("adminSecret") === undefined ? 404 : 204,
+        status: readOwnerSecret(kv, "admin") === undefined ? 404 : 204,
       });
     }
     if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") {
@@ -118,21 +114,22 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
   }
 
   public override async alarm() {
-    const closeAt = this.closeAt();
+    const { kv } = this.ctx.storage;
+    const closeAt = readCloseAt(kv);
     if (closeAt !== undefined && Date.now() >= closeAt) {
-      for (const ws of this.openSockets()) {
+      for (const ws of openSockets(this.ctx)) {
         ws.serializeAttachment({ role: "none" } satisfies Attachment);
         ws.close(CLOSE_CODE.closed, "the host left");
       }
       await this.ctx.storage.deleteAll();
       return;
     }
-    const strokes = this.pinches();
-    this.savePinches([]);
+    const strokes = readPinches(kv);
+    writePinches(kv, []);
     const judged = judgePinches({
-      game: this.game(),
+      game: readGame(kv),
       now: Date.now(),
-      roster: this.roster(),
+      roster: readRoster(kv),
       strokes,
     });
     if (judged) {
@@ -146,7 +143,7 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
 
   private async uploadImage(request: Request) {
     const { kv } = this.ctx.storage;
-    const owner = kv.get<string>("adminSecret");
+    const owner = readOwnerSecret(kv, "admin");
     if (owner === undefined || request.headers.get("X-Puzzle-Secret") !== owner) {
       return new Response("Forbidden", { status: 403 });
     }
@@ -178,11 +175,11 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
         return;
       }
       case "device": {
-        if (attachment.role === "tile" && !isPlaced(this.game(), attachment.id)) {
+        if (attachment.role === "tile" && !isPlaced(readGame(kv), attachment.id)) {
           const { device } = message;
-          kv.put(
-            "roster",
-            this.roster().map((t) =>
+          writeRoster(
+            kv,
+            readRoster(kv).map((t) =>
               t.id === attachment.id ? { device, id: t.id, ready: t.ready, secret: t.secret } : t,
             ),
           );
@@ -192,18 +189,18 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
       }
       case "start": {
         if (attachment.role === "admin") {
-          const connected = this.connectedTileIds();
-          const tiles = this.roster().filter((t) => connected.has(t.id));
+          const connected = connectedTileIds(this.ctx);
+          const tiles = readRoster(kv).filter((t) => connected.has(t.id));
           const started = startGame({
             imageVersion: readImageMeta(kv)?.version,
             now: Date.now(),
-            previous: this.game(),
+            previous: readGame(kv),
             start: message,
             tiles,
           });
           if (started) {
-            kv.put("roster", tiles);
-            this.savePinches([]);
+            writeRoster(kv, tiles);
+            writePinches(kv, []);
             this.saveGame(started);
             this.broadcast();
           }
@@ -212,12 +209,12 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
       }
       case "reset": {
         if (attachment.role === "admin") {
-          const connected = this.connectedTileIds();
-          kv.put(
-            "roster",
-            this.roster().filter((t) => connected.has(t.id)),
+          const connected = connectedTileIds(this.ctx);
+          writeRoster(
+            kv,
+            readRoster(kv).filter((t) => connected.has(t.id)),
           );
-          this.savePinches([]);
+          writePinches(kv, []);
           this.saveGame(LOBBY);
           this.broadcast();
         }
@@ -225,18 +222,18 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
       }
       case "enter": {
         if (attachment.role === "tile") {
-          const game = this.game();
+          const game = readGame(kv);
           const entered = enterGame({
-            connected: this.connectedTileIds(),
+            connected: connectedTileIds(this.ctx),
             game,
             id: attachment.id,
             now: Date.now(),
-            roster: this.roster(),
+            roster: readRoster(kv),
           });
           if (entered) {
-            kv.put("roster", entered.roster);
+            writeRoster(kv, entered.roster);
             if (game.phase === "solved") {
-              this.savePinches([]);
+              writePinches(kv, []);
             }
             this.saveGame(entered.game);
             this.broadcast();
@@ -246,9 +243,9 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
       }
       case "ready": {
         if (attachment.role === "tile") {
-          kv.put(
-            "roster",
-            this.roster().map((t) =>
+          writeRoster(
+            kv,
+            readRoster(kv).map((t) =>
               t.id === attachment.id
                 ? { device: t.device, id: t.id, ready: true, secret: t.secret }
                 : t,
@@ -265,15 +262,16 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
         return;
       }
       case "pinch": {
-        const game = this.game();
+        const game = readGame(kv);
         if (
           attachment.role === "tile" &&
           game.phase === "playing" &&
           game.puzzle &&
           Date.now() >= game.puzzle.startedAt
         ) {
-          this.savePinches(
-            [...this.pinches(), { deviceId: attachment.id, ...message.stroke }].slice(
+          writePinches(
+            kv,
+            [...readPinches(kv), { deviceId: attachment.id, ...message.stroke }].slice(
               -PUZZLE_LIMITS.pinchesPerJudgement,
             ),
           );
@@ -283,7 +281,7 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
       }
       case "stream": {
         if (attachment.role === "publisher") {
-          this.saveGame({ ...this.game(), streamStopped: !message.live });
+          this.saveGame({ ...readGame(kv), streamStopped: !message.live });
           this.broadcast();
         }
         return;
@@ -295,46 +293,30 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
   }
 
   private removeTile(id: string) {
-    const game = this.game();
-    const roster = this.roster().filter((t) => t.id !== id);
-    this.ctx.storage.kv.put("roster", roster);
-    this.closeTileSockets(id, { code: CLOSE_CODE.removed, reason: "removed by the admin" });
+    const { kv } = this.ctx.storage;
+    const game = readGame(kv);
+    const roster = readRoster(kv).filter((t) => t.id !== id);
+    writeRoster(kv, roster);
+    closeTileSockets(this.ctx, id, { code: CLOSE_CODE.removed, reason: "removed by the admin" });
     if (game.puzzle && isPlaced(game, id)) {
-      this.savePinches([]);
+      writePinches(kv, []);
       this.saveGame(withoutTile(game, game.puzzle, { id, roster }));
     }
     this.broadcast();
   }
 
-  private closeAt() {
-    return z.number().safeParse(this.ctx.storage.kv.get("closeAt")).data;
-  }
-
   private setAlarmAt(at: number) {
-    this.ctx.storage.setAlarm(Math.min(at, this.closeAt() ?? at)).catch((error: unknown) => {
-      console.error("Failed to set the room alarm", error);
-    });
-  }
-
-  private pinches(): Pinch[] {
-    return pinchesSchema.safeParse(this.ctx.storage.kv.get("pinches")).data ?? [];
-  }
-
-  private savePinches(pinches: Pinch[]) {
-    if (pinches.length === 0) {
-      this.ctx.storage.kv.delete("pinches");
-    } else {
-      this.ctx.storage.kv.put("pinches", pinches);
-    }
-  }
-
-  private game(): Game {
-    return gameSchema.safeParse(this.ctx.storage.kv.get("game")).data ?? LOBBY;
+    this.ctx.storage
+      .setAlarm(Math.min(at, readCloseAt(this.ctx.storage.kv) ?? at))
+      .catch((error: unknown) => {
+        console.error("Failed to set the room alarm", error);
+      });
   }
 
   private saveGame(game: Game) {
-    const { puzzle: before } = this.game();
-    this.ctx.storage.kv.put("game", game);
+    const { kv } = this.ctx.storage;
+    const { puzzle: before } = readGame(kv);
+    writeGame(kv, game);
     if (
       JSON.stringify([game.puzzle?.placements, game.puzzle?.startedAt]) !==
       JSON.stringify([before?.placements, before?.startedAt])
@@ -343,26 +325,29 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
     }
   }
 
-  private plan(): StreamPlan {
-    return streamPlanSchema.safeParse(this.ctx.storage.kv.get("plan")).data ?? EMPTY_STREAM_PLAN;
-  }
-
   private replan(placements: NonNullable<Game["puzzle"]>["placements"]) {
-    const plan = nextStreamPlan(this.plan(), {
-      devices: new Map(this.roster().map((t) => [t.id, t.device])),
+    const { kv } = this.ctx.storage;
+    const plan = nextStreamPlan(readPlan(kv), {
+      devices: new Map(readRoster(kv).map((t) => [t.id, t.device])),
       now: Date.now(),
       placements,
     });
-    this.ctx.storage.kv.put("plan", plan);
-    for (const ws of this.openSockets()) {
+    writePlan(kv, plan);
+    for (const ws of openSockets(this.ctx)) {
       this.sendPlan(ws, plan);
     }
   }
 
-  private sendPlan(ws: WebSocket, plan = this.plan()) {
-    this.planMessage(ws, plan)
+  private sendPlan(ws: WebSocket, plan = readPlan(this.ctx.storage.kv)) {
+    const { kv } = this.ctx.storage;
+    planMessage(readAttachment(ws), plan, {
+      cats: this.relayCats,
+      kv,
+      publishUrl: relayUrl(this.env.MOQ_RELAY_PUBLISH_TOKEN),
+      subscribeUrl: relayUrl(this.env.MOQ_RELAY_SUBSCRIBE_TOKEN),
+    })
       .then((message) => {
-        if (message && plan.layoutVersion === this.plan().layoutVersion) {
+        if (message && plan.layoutVersion === readPlan(kv).layoutVersion) {
           send(ws, message);
         }
       })
@@ -371,69 +356,20 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
       });
   }
 
-  private async planMessage(ws: WebSocket, plan: StreamPlan): Promise<PuzzleServerMessage | null> {
-    const attachment = readAttachment(ws);
-    if (attachment.role === "publisher") {
-      return {
-        ...plan,
-        relayCat: await this.relayCats.get("publisher"),
-        relayUrl: relayUrl(this.env.MOQ_RELAY_PUBLISH_TOKEN),
-        startAt: this.game().puzzle?.startedAt ?? 0,
-        type: "plan",
-      };
-    }
-    if (attachment.role === "tile") {
-      const own = plan.tiles.find((tile) => tile.placement.id === attachment.id);
-      return {
-        layoutVersion: plan.layoutVersion,
-        relayCat: await this.relayCats.get("subscriber"),
-        relayUrl: relayUrl(this.env.MOQ_RELAY_SUBSCRIBE_TOKEN),
-        switchAt: plan.switchAt,
-        track: own ? { name: own.track, rotation: own.placement.rotation } : null,
-        type: "track",
-      };
-    }
-    return null;
-  }
-
-  private roster(): Roster {
-    return rosterSchema.safeParse(this.ctx.storage.kv.get("roster")).data ?? [];
-  }
-
-  private openSockets(exclude?: WebSocket) {
-    return this.ctx
-      .getWebSockets()
-      .filter((ws) => ws !== exclude && ws.readyState === WebSocket.OPEN);
-  }
-
-  private closeTileSockets(
-    id: string,
-    { code, reason }: { code: number; reason: string },
-    exclude?: WebSocket,
-  ) {
-    for (const ws of this.openSockets(exclude)) {
-      const attachment = readAttachment(ws);
-      if (attachment.role === "tile" && attachment.id === id) {
-        ws.serializeAttachment({ role: "none" } satisfies Attachment);
-        ws.close(code, reason);
-      }
-    }
-  }
-
   private joinOwner(
     ws: WebSocket,
     { role, secret }: Extract<PuzzleClientMessage, { role: "admin" | "publisher" }>,
   ) {
     const { kv } = this.ctx.storage;
-    const owner = kv.get<string>(`${role}Secret`);
+    const owner = readOwnerSecret(kv, role);
     if (owner !== undefined && owner !== secret) {
       ws.close(CLOSE_CODE.rejected, `this room already has a ${role}`);
       return;
     }
-    kv.put(`${role}Secret`, secret);
+    writeOwnerSecret(kv, role, secret);
     ws.serializeAttachment({ role } satisfies Attachment);
     if (role === "admin") {
-      kv.delete("closeAt");
+      writeCloseAt(kv, null);
       this.broadcast();
     } else {
       this.sendPlan(ws);
@@ -441,47 +377,49 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
   }
 
   private joinTile(ws: WebSocket, hello: Extract<PuzzleClientMessage, { role: "tile" }>) {
+    const { kv } = this.ctx.storage;
     const joined = joinRoster({
-      connected: this.connectedTileIds(ws),
-      game: this.game(),
+      connected: connectedTileIds(this.ctx, ws),
+      game: readGame(kv),
       hello,
-      open: this.ctx.storage.kv.get("adminSecret") !== undefined,
-      roster: this.roster(),
+      open: readOwnerSecret(kv, "admin") !== undefined,
+      roster: readRoster(kv),
     });
     if ("reason" in joined) {
       ws.close(joined.code, joined.reason);
       return;
     }
-    this.ctx.storage.kv.put("roster", joined.roster);
-    this.closeTileSockets(
-      hello.id,
-      { code: CLOSE_CODE.replaced, reason: "replaced by a new connection" },
-      ws,
-    );
+    writeRoster(kv, joined.roster);
+    closeTileSockets(this.ctx, hello.id, {
+      code: CLOSE_CODE.replaced,
+      exclude: ws,
+      reason: "replaced by a new connection",
+    });
     ws.serializeAttachment({ id: hello.id, role: "tile" } satisfies Attachment);
     this.broadcast();
     this.sendPlan(ws);
   }
 
   private leave(ws: WebSocket) {
+    const { kv } = this.ctx.storage;
     const attachment = readAttachment(ws);
     if (
       attachment.role === "tile" &&
-      !isPlaced(this.game(), attachment.id) &&
-      !this.connectedTileIds(ws).has(attachment.id)
+      !isPlaced(readGame(kv), attachment.id) &&
+      !connectedTileIds(this.ctx, ws).has(attachment.id)
     ) {
-      this.ctx.storage.kv.put(
-        "roster",
-        this.roster().filter((t) => t.id !== attachment.id),
+      writeRoster(
+        kv,
+        readRoster(kv).filter((t) => t.id !== attachment.id),
       );
     }
     if (
       attachment.role === "admin" &&
-      !this.openSockets(ws).some((other) => readAttachment(other).role === "admin")
+      !openSockets(this.ctx, ws).some((other) => readAttachment(other).role === "admin")
     ) {
       const closeAt = Date.now() + 30_000;
-      this.ctx.storage.kv.put("closeAt", closeAt);
-      this.setAlarmAt(this.pinches().length === 0 ? closeAt : Date.now() + 700);
+      writeCloseAt(kv, closeAt);
+      this.setAlarmAt(readPinches(kv).length === 0 ? closeAt : Date.now() + 700);
     }
     this.broadcast(ws);
     this.logConnections(ws);
@@ -491,28 +429,20 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
     const entry = {
       event: "room_connections",
       room: this.ctx.id.toString(),
-      sockets: this.openSockets(exclude).length,
+      sockets: openSockets(this.ctx, exclude).length,
     };
     // oxlint-disable-next-line no-console -- 接続数の記録は info レベルで出す
     console.log(JSON.stringify(entry));
   }
 
-  private connectedTileIds(exclude?: WebSocket) {
-    return new Set(
-      this.openSockets(exclude).flatMap((ws) => {
-        const attachment = readAttachment(ws);
-        return attachment.role === "tile" ? [attachment.id] : [];
-      }),
-    );
-  }
-
   private broadcast(exclude?: WebSocket) {
-    const sockets = this.openSockets(exclude);
+    const { kv } = this.ctx.storage;
+    const sockets = openSockets(this.ctx, exclude);
     const state = publicState({
       adminConnected: sockets.some((ws) => readAttachment(ws).role === "admin"),
-      connected: this.connectedTileIds(exclude),
-      game: this.game(),
-      roster: this.roster(),
+      connected: connectedTileIds(this.ctx, exclude),
+      game: readGame(kv),
+      roster: readRoster(kv),
     });
     for (const ws of sockets) {
       const { role } = readAttachment(ws);

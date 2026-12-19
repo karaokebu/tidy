@@ -6,7 +6,7 @@
   },
   "exports": {
     ".": "./src/index.ts",
-    "./puzzle-room": "./src/durable-objects/puzzle-room.ts"
+    "./puzzle-room": "./src/durable-objects/puzzle-room/puzzle-room.ts"
   },
   "scripts": {
     "test": "vitest run",
