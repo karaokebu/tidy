@@ -1,0 +1,71 @@
+import { describe, expect, it } from "vitest";
+
+import { debugRows, type DebugSample } from "#/pages/puzzle-tile/model/debug-stats.ts";
+
+const media = {
+  bytes: 0,
+  codec: "avc1.42e02a 720×1280",
+  decoded: 2,
+  dropped: 0,
+  lagMaxMs: 140,
+  lagMs: 85,
+  pending: 12,
+  queued: 0,
+  received: 0,
+  shown: 0,
+  shownDelayMs: 2003,
+};
+
+const sample = (overrides: Partial<DebugSample>): DebugSample => ({
+  at: 0,
+  clock: { offsetMs: -3.4, rttMs: 42 },
+  frames: 0,
+  media: null,
+  network: null,
+  serverNow: Date.UTC(2026, 0, 1, 12, 34, 56, 789),
+  tile: {
+    angle: 90,
+    device: "iPhone 15 (catalog)",
+    dpr: 3,
+    id: "0123456789abcdef",
+    mediaStatus: "ready",
+    phase: "playing",
+    resolution: "1179×2556",
+    status: "open",
+  },
+  ...overrides,
+});
+
+const valueOf = (rows: ReturnType<typeof debugRows>, label: string) =>
+  rows.find((row) => row.label === label)?.value;
+
+describe("debugRows", () => {
+  it("turns counters into rates between two samples", () => {
+    const rows = debugRows(
+      sample({ at: 500, frames: 30, media: { ...media, bytes: 62_500, shown: 15 } }),
+      sample({ at: 0, frames: 0, media }),
+    );
+    expect(valueOf(rows, "fps")).toBe("draw 60 · video 30");
+    expect(valueOf(rows, "video")).toBe("avc1.42e02a 720×1280 · 1000kbps");
+    expect(valueOf(rows, "moq")).toBe("recv 85ms (max 140ms) · shown 2003ms");
+    expect(valueOf(rows, "ws")).toBe("open · rtt 42ms · offset -3ms");
+  });
+
+  it("does not report a negative rate after the decoder restarts", () => {
+    const rows = debugRows(
+      sample({ at: 500, media: { ...media, bytes: 10, shown: 1 } }),
+      sample({ media: { ...media, bytes: 9000, shown: 40 } }),
+    );
+    expect(valueOf(rows, "fps")).toBe("draw 0 · video 0");
+  });
+
+  it("shows what the browser reports about the network", () => {
+    const rows = debugRows(
+      sample({ network: { downlink: 10, effectiveType: "4g", rtt: 50, type: "wifi" } }),
+      null,
+    );
+    expect(valueOf(rows, "net")).toBe("wifi · 4g · ↓10Mbps · rtt 50ms");
+    const unsupported = debugRows(sample({}), null);
+    expect(valueOf(unsupported, "net")).toBe("unsupported");
+  });
+});

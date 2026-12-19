@@ -7,6 +7,7 @@ import { PUZZLE_LIMITS } from "websocket-contract";
 import { CARD_SHORT_SIDE_MM } from "#/pages/puzzle-tile/model/device-catalog.ts";
 import { AddToHomeScreen } from "#/pages/puzzle-tile/ui/AddToHomeScreen/index.ts";
 import { CardCalibration } from "#/pages/puzzle-tile/ui/CardCalibration/index.ts";
+import { DebugOverlay } from "#/pages/puzzle-tile/ui/DebugOverlay/index.ts";
 import styles from "#/pages/puzzle-tile/ui/PuzzleTilePage/PuzzleTilePage.module.css";
 import { APP_NAME } from "#/shared/config/index.ts";
 import {
@@ -23,14 +24,16 @@ import {
 } from "#/shared/ui/index.ts";
 import { HowToPlay } from "#/widgets/how-to-play/index.ts";
 
+import type { DebugMonitor } from "#/pages/puzzle-tile/model/debug-stats.ts";
 import type { TileClient } from "#/pages/puzzle-tile/model/tile-client.ts";
 
 type PuzzleTilePageProps = {
   roomId: string;
   client: TileClient;
+  debug: DebugMonitor | null;
 };
 
-export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
+export const PuzzleTilePage = ({ roomId, client, debug }: PuzzleTilePageProps) => {
   const tile = useDeferredValue(useSyncExternalStore(client.subscribe, client.getSnapshot));
   const calibrationFormId = useId();
   const fullscreenTitleId = useId();
@@ -336,6 +339,7 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
           </div>
         </main>
       )}
+      {debug && <DebugOverlay monitor={debug} />}
       <LiveStatus className={styles.announcer}>
         <VisuallyHidden>
           {self && tile.countdown !== null && "Shuffled. A new round is about to start"}

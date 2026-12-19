@@ -6,6 +6,9 @@ export default defineConfig({
   build: {
     cssCodeSplit: false,
   },
+  define: {
+    "import.meta.env.KARAOKEBU_DEBUG": JSON.stringify(process.env.KARAOKEBU_ENV !== "production"),
+  },
   environments: {
     ssr: {
       build: {
