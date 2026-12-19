@@ -7,11 +7,11 @@ description: Google ドキュメントの Tidy 記事 (Topaz ドラフト) を�
 
 記事の原稿は Google ドキュメント「Topaz ドラフト」(`1rj_Ce4aIML7M7LTlp1266m5082x4t_SW3HIbONjWwzs`) にある。タブは 3 つ。
 
-| タブ | 反映先 |
-|---|---|
-| 概要 (`t.l39pyxu93ntx`) | Topa'z の入力欄 (概要・推しアイデア・作った背景・推し技術) |
-| プロジェクト詳細 (`t.0`) | Topa'z の本文 (Markdown) |
-| 編集ルール (`t.pgek4s41nyba`) | 反映しない |
+| タブ                          | 反映先                                                     |
+| ----------------------------- | ---------------------------------------------------------- |
+| 概要 (`t.l39pyxu93ntx`)       | Topa'z の入力欄 (概要・推しアイデア・作った背景・推し技術) |
+| プロジェクト詳細 (`t.0`)      | Topa'z の本文 (Markdown)                                   |
+| 編集ルール (`t.pgek4s41nyba`) | 反映しない                                                 |
 
 ドキュメントは Google Docs コネクタで読み、Topa'z の操作は Claude in Chrome で行う。Chrome でユーザーが Topa'z にログインしている必要がある。
 
@@ -35,6 +35,7 @@ description: Google ドキュメントの Tidy 記事 (Topaz ドラフト) を�
    ```
 
    `contentUri` は読んでから 30 分ほどで切れるので、すぐに `curl` で `img/<objectId>.<拡張子>` に保存する
+
 4. Chrome で `https://topaz.dev/projects/hfrb9cnbbybapssq/edit` を開き、本文の欄 (`textarea` で、クラス名に `bodyInput` を含む) を JavaScript で読む
    - 1,000 文字を超える文字列は途中で切れるので、900 文字ずつの配列にして読む
    - 読んだ本文は `backup-<日時>.md` に保存しておく (戻すとき用)
@@ -48,6 +49,7 @@ description: Google ドキュメントの Tidy 記事 (Topaz ドラフト) を�
    ```
 
    `IMG:` が 0 件で、TODO が残っていないことを確かめる。前回反映した `body.md` が手元にあれば `diff` を取り、何が変わったかをつかんでおく
+
 7. 本文を入れ替える。**本文の欄は共同編集で同期されているので、`value` を直接書き換えてはいけない** (古い本文と混ざって二重に保存される)。必ず `execCommand('insertText')` で入れる
    - 変わった行が少ないときは、その行だけを `setSelectionRange` で選んで `insertText` で置き換える
    - 全体を入れ替えるときは、全選択してから入れる
@@ -55,11 +57,13 @@ description: Google ドキュメントの Tidy 記事 (Topaz ドラフト) を�
    ```js
    localStorage.setItem("__topaz_body", "<body.md の中身を JSON 文字列にしたもの>");
    const t = document.querySelector('textarea[class*="bodyInput"]');
-   t.focus(); t.select();
+   t.focus();
+   t.select();
    document.execCommand("insertText", false, localStorage.getItem("__topaz_body"));
    ```
 
    5 秒ほど待ってから、`t.value` が `body.md` と同じままか確かめる。`crypto.subtle.digest('SHA-256', …)` の結果を Python の `hashlib.sha256` と比べると早い (ハッシュの文字列をそのまま返すと伏せられるので、ページ側で比べて真偽だけを返す)
+
 8. 概要タブの内容を、`aria-label` が「概要」「推しアイデア」「作った背景」「推し技術」の欄に入れる。こちらは共同編集ではないので、`value` のセッターを呼んで `input` イベントを出せばよい。Topa'z の書き方に合わせて、作った背景は箇条書きの記号なしで 1 行ずつ、推し技術は行頭に「・」を付ける。タイトル・GitHub URL・公開用 URL・使用技術・共同編集者は、ドキュメントと食い違っていてもユーザーに確かめてから変える
 9. 本文の欄の「プレビュー」で画像がすべて読み込まれているか確かめ (`img.naturalWidth > 0`)、「内容を更新する」を押す
 10. 公開ページ `https://topaz.dev/projects/hfrb9cnbbybapssq` を開き直し、次を確かめる
@@ -77,5 +81,5 @@ description: Google ドキュメントの Tidy 記事 (Topaz ドラフト) を�
 - 箇条書きは入れ子の深さに合わせて 2 字下げ
 - 太字は `**`、リンクは `[文字](URL)` (文字と URL が同じならそのまま)
 - 太字の端にかぎかっこや句読点があると `**` が表示されてしまうので、それらは `**` の外に出す (`**「…」**` → `「**…**」`)
-- ドキュメントのコードブロック (私用領域の文字 `U+E907` で挟まれた段落) は ```` ``` ```` で囲む
+- ドキュメントのコードブロック (私用領域の文字 `U+E907` で挟まれた段落) は ` ``` ` で囲む
 - 表は Markdown の表にする
