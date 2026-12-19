@@ -140,7 +140,7 @@ export const PuzzleAdminPage = ({
               }
             </LiveStatus>
             <div className={styles.headerActions}>
-              {view === "playing" && (
+              {(view === "playing" || view === "solved") && (
                 <Button
                   className={styles.addCompact}
                   popoverTarget={addPhoneId}
