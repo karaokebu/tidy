@@ -2,6 +2,7 @@ import { Hono } from "hono";
 
 import { alertMessage, alertSchema, kickoffPrompt } from "#/alert.ts";
 import { discordClient, interactionSchema, verifyInteraction } from "#/discord.ts";
+import { parseJson } from "#/json.ts";
 
 import type { DirectoryClient } from "#/directory.ts";
 import type { InvestigationClient } from "#/investigation.ts";
@@ -67,7 +68,11 @@ export const app = new Hono<{ Bindings: Bindings }>()
     if (!verified) {
       return c.body(null, 401);
     }
-    const interaction = interactionSchema.parse(JSON.parse(body));
+    const parsed = interactionSchema.safeParse(parseJson(body));
+    if (!parsed.success) {
+      return c.body(null, 400);
+    }
+    const interaction = parsed.data;
     if (interaction.type === INTERACTION.ping) {
       return c.json({ type: RESPONSE.pong });
     }
@@ -88,9 +93,14 @@ export const app = new Hono<{ Bindings: Bindings }>()
     if (!investigation || !(await investigation.exists())) {
       return reply("このスレッドには調査がありません。アラートのスレッドの中で使ってください。");
     }
-    const asker =
-      interaction.member?.user.global_name ?? interaction.member?.user.username ?? "誰か";
-    await investigation.enqueue(threadId, `${asker} さんからの質問:\n${question}`);
+    const asker = (
+      interaction.member?.user.global_name ??
+      interaction.member?.user.username ??
+      "誰か"
+    ).slice(0, 100);
+    if (!(await investigation.enqueue(threadId, `${asker} さんからの質問:\n${question}`))) {
+      return reply("前の質問を調べています。答えが出てから聞いてください。");
+    }
     return c.json({
       data: {
         allowed_mentions: { parse: [] },

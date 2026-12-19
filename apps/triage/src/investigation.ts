@@ -47,9 +47,14 @@ const costUsd = (usage: Anthropic.Beta.BetaUsage) =>
 export class Investigation extends DurableObject<Env> {
   public async enqueue(threadId: string, text: string) {
     const { kv } = this.ctx.storage;
+    const pending = this.pending();
+    if (pending.length >= 5) {
+      return false;
+    }
     kv.put("threadId", threadId);
-    kv.put("pending", [...this.pending(), text]);
+    kv.put("pending", [...pending, text]);
     await this.ctx.storage.setAlarm(Date.now());
+    return true;
   }
 
   public exists() {
@@ -225,6 +230,6 @@ export class Investigation extends DurableObject<Env> {
 }
 
 export type InvestigationClient = {
-  enqueue: (threadId: string, text: string) => Promise<void>;
+  enqueue: (threadId: string, text: string) => Promise<boolean>;
   exists: () => Promise<boolean>;
 };

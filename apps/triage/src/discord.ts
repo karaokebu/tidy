@@ -17,7 +17,11 @@ export const verifyInteraction = async ({
   signature: string;
   timestamp: string;
 }) => {
-  if (!/^[\da-f]{128}$/iu.test(signature) || !/^[\da-f]{64}$/iu.test(publicKey)) {
+  if (
+    !/^[\da-f]{128}$/iu.test(signature) ||
+    !/^[\da-f]{64}$/iu.test(publicKey) ||
+    !(Math.abs(Date.now() / 1000 - Number(timestamp)) <= 300)
+  ) {
     return false;
   }
   const key = await crypto.subtle.importKey(
@@ -65,16 +69,6 @@ export const discordClient = (botToken: string) => {
     return res;
   };
   return {
-    editInteractionReply: async (
-      applicationId: string,
-      interactionToken: string,
-      content: string,
-    ) => {
-      await call("PATCH", `/webhooks/${applicationId}/${interactionToken}/messages/@original`, {
-        allowed_mentions: { parse: [] },
-        content,
-      });
-    },
     postMessage: async (channelId: string, message: object) => {
       const res = await call("POST", `/channels/${channelId}/messages`, message);
       return created.parse(await res.json()).id;
@@ -110,6 +104,5 @@ export const interactionSchema = z.object({
   data: commandData.optional(),
   guild_id: z.string().optional(),
   member: z.object({ user: interactionUser }).optional(),
-  token: z.string(),
   type: z.number(),
 });

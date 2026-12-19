@@ -16,6 +16,14 @@ describe("egressRule", () => {
     expect(rule("POST", graphql, '{"query":"mutation { alertsPolicyDelete(id: 1) { id } }"}')).toBe(
       "deny",
     );
+    expect(
+      rule(
+        "POST",
+        graphql,
+        String.raw`{"query":"mut\u0061tion { alertsPolicyDelete(id: 1) { id } }"}`,
+      ),
+    ).toBe("deny");
+    expect(rule("POST", graphql, '[{"query":"{ actor { user { name } } }"}]')).toBe("deny");
     expect(rule("GET", "https://api.newrelic.com/v2/applications.json")).toBe("deny");
   });
 
@@ -33,6 +41,7 @@ describe("egressRule", () => {
     expect(rule("GET", `${repo}/info/refs`)).toBe("plain");
     expect(rule("POST", `${repo}/git-upload-pack`)).toBe("plain");
     expect(rule("POST", `${repo}/git-receive-pack`)).toBe("deny");
+    expect(rule("GET", "https://github.com/someone/else/info/refs")).toBe("deny");
   });
 
   it("stops every other host", () => {
