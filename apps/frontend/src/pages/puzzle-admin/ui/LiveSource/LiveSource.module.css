@@ -78,19 +78,3 @@
 .live .status:empty {
   display: none;
 }
-
-.changeDialog {
-  composes: dialog from "#/shared/ui/GlassDialog/GlassDialog.module.css";
-}
-
-.changeTitle {
-  composes: addTitle from "#/pages/puzzle-admin/ui/PuzzleAdminPage/PuzzleAdminPage.module.css";
-}
-
-.changeForm {
-  width: min(100%, 27.5rem);
-}
-
-.changeClose {
-  composes: close from "#/shared/ui/GlassDialog/GlassDialog.module.css";
-}

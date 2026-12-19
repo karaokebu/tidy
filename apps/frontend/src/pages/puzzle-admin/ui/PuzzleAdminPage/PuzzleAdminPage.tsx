@@ -251,8 +251,9 @@ export const PuzzleAdminPage = ({
               )}
             {videoPlaying && (
               <Button
-                popoverTarget={changeVideoId}
-                aria-haspopup="dialog"
+                onClick={() => {
+                  document.querySelector<HTMLElement>(`#${CSS.escape(changeVideoId)}`)?.click();
+                }}
                 icon={<FilmStripIcon weight="bold" aria-hidden="true" />}
               >
                 Change video

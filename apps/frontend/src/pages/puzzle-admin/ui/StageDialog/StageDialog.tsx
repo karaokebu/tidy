@@ -132,10 +132,8 @@ export const StageDialog = ({
             <Button
               className={styles.control}
               aria-label="Change video"
-              aria-haspopup="dialog"
-              onClick={(event) => {
-                morphStageDialog(event.currentTarget.closest("dialog"), false);
-                document.querySelector<HTMLElement>(`#${CSS.escape(changeVideoId)}`)?.showPopover();
+              onClick={() => {
+                document.querySelector<HTMLElement>(`#${CSS.escape(changeVideoId)}`)?.click();
               }}
             >
               <FilmStripIcon weight="bold" aria-hidden="true" />
