@@ -249,7 +249,7 @@ export const PuzzleAdminPage = ({
                   <LiveStatus className={styles.startStatus}>{startMessage}</LiveStatus>
                 </>
               )}
-            {videoPlaying && (
+            {videoPlaying && live && (
               <Button
                 onClick={() => {
                   document.querySelector<HTMLElement>(`#${CSS.escape(changeVideoId)}`)?.click();
