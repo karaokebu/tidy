@@ -7,7 +7,7 @@ import {
   type TileDevice,
 } from "websocket-contract";
 
-import { PuzzleRoom } from "#/server/puzzle/puzzle-room.ts";
+import { PuzzleRoom } from "#/durable-objects/puzzle-room.ts";
 
 class FakeSocket {
   public readyState: number = WebSocket.OPEN;

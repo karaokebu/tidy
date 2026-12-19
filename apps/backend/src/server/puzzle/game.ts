@@ -8,6 +8,7 @@ import {
   RESTART_COUNTDOWN_MS,
   tileDeviceSchema,
   type PuzzleClientMessage,
+  type PuzzleState,
   type TileDevice,
 } from "websocket-contract";
 import { z } from "zod";
@@ -55,6 +56,30 @@ const arrangementAfter = (solved: Game["arrangement"]) =>
 
 export const isPlaced = (game: Game, id: string) =>
   game.puzzle?.placements.some((p) => p.id === id) ?? false;
+
+export const publicState = ({
+  game: { arrangement: _arrangement, ...game },
+  roster,
+  connected,
+  adminConnected,
+}: {
+  game: Game;
+  roster: Roster;
+  connected: Set<string>;
+  adminConnected: boolean;
+}): PuzzleState => ({
+  ...game,
+  adminConnected,
+  tiles: roster.map(({ device: { label, resolution, sizeSource, spec }, id, ready }) => ({
+    connected: connected.has(id),
+    id,
+    label,
+    ready,
+    resolution,
+    sizeSource,
+    spec,
+  })),
+});
 
 const specsOf = (roster: Roster) => new Map(roster.map((t) => [t.id, t.device.spec]));
 
