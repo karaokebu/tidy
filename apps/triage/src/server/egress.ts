@@ -1,7 +1,7 @@
 import { WorkerEntrypoint } from "cloudflare:workers";
 import { z } from "zod";
 
-import { parseJson } from "#/json.ts";
+import { parseJson } from "#/lib/json.ts";
 
 export const EGRESS_HOSTS = ["api.newrelic.com", "api.cloudflare.com", "github.com"];
 
