@@ -2,6 +2,7 @@ export {
   imageChoiceSchema,
   parsePuzzleClientMessage,
   parsePuzzleServerMessage,
+  pinchStrokeSchema,
   PUZZLE_LIMITS,
   puzzleStateSchema,
   RESTART_COUNTDOWN_MS,

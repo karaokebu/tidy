@@ -59,7 +59,7 @@ const helloSchema = z.discriminatedUnion("role", [
   }),
 ]);
 
-const pinchStrokeSchema = z.object({
+export const pinchStrokeSchema = z.object({
   edge: z.enum(EDGES),
   endAt: time,
   offsetMm: z.number().min(-600).max(600),
