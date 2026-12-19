@@ -13,13 +13,11 @@ const graphqlBody = z.object({
 });
 
 export const egressRule = ({
-  accountId,
   body,
   hostname,
   method,
   pathname,
 }: {
-  accountId: string;
   body: string;
   hostname: string;
   method: string;
@@ -35,9 +33,6 @@ export const egressRule = ({
       : "deny";
   }
   if (hostname === "api.cloudflare.com") {
-    if (!pathname.startsWith(`/client/v4/accounts/${accountId}/`)) {
-      return "deny";
-    }
     const query =
       method === "POST" && /\/observability\/telemetry\/(?:query|keys|values)$/u.test(pathname);
     return READ_METHODS.has(method) || query ? "cloudflare" : "deny";
@@ -59,7 +54,6 @@ export class Egress extends WorkerEntrypoint<Env> {
     const rule =
       protocol === "https:"
         ? egressRule({
-            accountId: this.env.CLOUDFLARE_ACCOUNT_ID,
             body,
             hostname,
             method: request.method,

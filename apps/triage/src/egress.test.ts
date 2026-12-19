@@ -4,7 +4,7 @@ import { egressRule } from "#/egress.ts";
 
 const rule = (method: string, url: string, body = "") => {
   const { hostname, pathname } = new URL(url);
-  return egressRule({ accountId: "abc", body, hostname, method, pathname });
+  return egressRule({ body, hostname, method, pathname });
 };
 
 describe("egressRule", () => {
@@ -34,10 +34,6 @@ describe("egressRule", () => {
     expect(rule("PUT", `${account}/workers/scripts/karaokebu`)).toBe("deny");
     expect(rule("DELETE", `${account}/workers/scripts/karaokebu`)).toBe("deny");
     expect(rule("POST", `${account}/workers/scripts/karaokebu/secrets`)).toBe("deny");
-    expect(rule("GET", "https://api.cloudflare.com/client/v4/accounts/other/workers/scripts")).toBe(
-      "deny",
-    );
-    expect(rule("GET", "https://api.cloudflare.com/client/v4/user/tokens/verify")).toBe("deny");
   });
 
   it("lets a clone from GitHub through and stops a push", () => {

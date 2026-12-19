@@ -106,7 +106,9 @@ export const app = new Hono<{ Bindings: Bindings }>()
       data: {
         allowed_mentions: { parse: [] },
         content:
-          `> ${question.replaceAll("\n", "\n> ")}`.slice(0, MESSAGE_LIMIT - notice.length) + notice,
+          `> ${question.replaceAll("\n", "\n> ")}`
+            .slice(0, MESSAGE_LIMIT - notice.length)
+            .replace(/[\uD800-\uDBFF]$/u, "") + notice,
       },
       type: RESPONSE.message,
     });
