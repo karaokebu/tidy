@@ -1,133 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  MOQ_RELAY_URL,
-  parsePuzzleServerMessage,
-  RESTART_COUNTDOWN_MS,
-  type PuzzleServerMessage,
-  type TileDevice,
-} from "websocket-contract";
+import { MOQ_RELAY_URL, RESTART_COUNTDOWN_MS } from "websocket-contract";
 
-import { PuzzleRoom } from "#/durable-objects/puzzle-room/puzzle-room.ts";
+import { openRoom, phone, SECRET, settle, tileId } from "#/test/open-room.ts";
 
-class FakeSocket {
-  public readyState: number = WebSocket.OPEN;
-  public readonly received: PuzzleServerMessage[] = [];
-  public closedWith: string | null = null;
-  private attachment: unknown = { role: "none" };
-
-  public send(raw: string) {
-    const message = parsePuzzleServerMessage(raw);
-    if (message) {
-      this.received.push(message);
-    }
-  }
-
-  public close(_code: number, reason: string) {
-    this.readyState = WebSocket.CLOSED;
-    this.closedWith = reason;
-  }
-
-  public serializeAttachment(value: unknown) {
-    this.attachment = structuredClone(value);
-  }
-
-  public deserializeAttachment() {
-    return this.attachment;
-  }
-
-  public last<T extends PuzzleServerMessage["type"]>(type: T) {
-    return this.received.findLast(
-      (message): message is Extract<PuzzleServerMessage, { type: T }> => message.type === type,
-    );
-  }
-}
-
-const phone: TileDevice = {
-  label: "iPhone 15",
-  resolution: { height: 2556, width: 1179 },
-  sizeSource: "catalog",
-  spec: { bodyHeightMm: 147.6, bodyWidthMm: 71.6, viewHeightMm: 139.8, viewWidthMm: 64.5 },
-};
-
-const tileId = (n: number) => `00000000-0000-4000-8000-00000000000${n}`;
-const SECRET = { admin: "admin-secret-0123456789", publisher: "publisher-secret-0123456" };
 const RELAY = {
   publish: `${MOQ_RELAY_URL}/publish-token`,
   subscribe: `${MOQ_RELAY_URL}/subscribe-token`,
 };
-
-const settle = async () => {
-  await vi.advanceTimersByTimeAsync(0);
-};
-
 const decoded = (cat: string | null | undefined) =>
   new TextDecoder().decode(Uint8Array.fromBase64(cat ?? "", { alphabet: "base64url" }));
-
-const openRoom = (env: Record<string, string> = {}) => {
-  const sockets: FakeSocket[] = [];
-  const storage = new Map<string, unknown>();
-  const ctx = {
-    getWebSockets: () => sockets,
-    id: { name: "1234", toString: () => "room-id" },
-    storage: {
-      deleteAll: async () => {
-        await Promise.resolve();
-        storage.clear();
-      },
-      kv: {
-        delete: (key: string) => storage.delete(key),
-        get: (key: string) => storage.get(key),
-        put: (key: string, value: unknown) => {
-          storage.set(key, structuredClone(value));
-        },
-      },
-      setAlarm: async () => {},
-    },
-  };
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- テストに要る DurableObjectState の一部だけを渡す
-  const room = new PuzzleRoom(ctx as unknown as DurableObjectState, {
-    MOQ_RELAY_PUBLISH_TOKEN: "publish-token",
-    MOQ_RELAY_SUBSCRIBE_TOKEN: "subscribe-token",
-    ...env,
-  });
-  const connect = (hello: object) => {
-    const ws = new FakeSocket();
-    sockets.push(ws);
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- PuzzleRoom が使う WebSocket のメソッドだけを持つ偽物
-    const socket = ws as unknown as WebSocket;
-    room.webSocketMessage(socket, JSON.stringify({ ...hello, type: "hello" }));
-    return {
-      close: () => {
-        ws.readyState = WebSocket.CLOSED;
-        room.webSocketClose(socket);
-      },
-      send: (message: object) => {
-        room.webSocketMessage(socket, JSON.stringify(message));
-      },
-      ws,
-    };
-  };
-  return {
-    admin: () => connect({ role: "admin", secret: SECRET.admin }),
-    alarm: async () => {
-      await room.alarm();
-    },
-    publisher: (secret = SECRET.publisher) => connect({ role: "publisher", secret }),
-    tile: (n: number, ready = true) => {
-      const tile = connect({
-        device: phone,
-        id: tileId(n),
-        role: "tile",
-        secret: `tile-secret-${n}-0123456789`,
-      });
-      if (ready) {
-        tile.send({ type: "ready" });
-      }
-      return tile;
-    },
-  };
-};
-
 const start = { image: { id: "aurora", kind: "sample" }, mediaAspect: 1.6, type: "start" };
 
 describe("PuzzleRoom stream plan", () => {
@@ -447,62 +328,6 @@ describe("PuzzleRoom stream plan", () => {
     expect(room.publisher().ws.closedWith).toBeNull();
   });
 });
-
-describe("PuzzleRoom without its admin", () => {
-  beforeEach(() => {
-    vi.useFakeTimers();
-    vi.setSystemTime(10_200);
-  });
-
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
-  it("closes the room for everyone 30 seconds after the admin leaves", async () => {
-    const room = openRoom();
-    const admin = room.admin();
-    const publisher = room.publisher();
-    const tile = room.tile(1);
-    admin.close();
-
-    vi.setSystemTime(10_200 + 29_999);
-    await room.alarm();
-    expect(tile.ws.closedWith).toBeNull();
-
-    vi.setSystemTime(10_200 + 30_000);
-    await room.alarm();
-    expect(tile.ws.closedWith).toBe("the host left");
-    expect(publisher.ws.closedWith).toBe("the host left");
-    expect(room.tile(2).ws.closedWith).toBe("room is not open");
-  });
-
-  it("keeps the room when the admin comes back in time", async () => {
-    const room = openRoom();
-    const admin = room.admin();
-    const tile = room.tile(1);
-    admin.close();
-    vi.setSystemTime(20_000);
-    const back = room.admin();
-
-    vi.setSystemTime(10_200 + 30_000);
-    await room.alarm();
-    expect(tile.ws.closedWith).toBeNull();
-    expect(back.ws.last("state")?.tiles.map((t) => t.id)).toEqual([tileId(1)]);
-  });
-
-  it("keeps the room while another admin socket stays connected", async () => {
-    const room = openRoom();
-    const first = room.admin();
-    room.admin();
-    const tile = room.tile(1);
-    first.close();
-
-    vi.setSystemTime(10_200 + 30_000);
-    await room.alarm();
-    expect(tile.ws.closedWith).toBeNull();
-  });
-});
-
 describe("PuzzleRoom connection log", () => {
   afterEach(() => {
     vi.restoreAllMocks();
