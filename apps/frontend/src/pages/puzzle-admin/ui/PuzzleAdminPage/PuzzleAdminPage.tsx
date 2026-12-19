@@ -22,6 +22,8 @@ import { LayoutPreview } from "#/pages/puzzle-admin/ui/LayoutPreview/index.ts";
 import { LiveSource } from "#/pages/puzzle-admin/ui/LiveSource/index.ts";
 import { PictureChoices } from "#/pages/puzzle-admin/ui/PictureChoices/index.ts";
 import styles from "#/pages/puzzle-admin/ui/PuzzleAdminPage/PuzzleAdminPage.module.css";
+import { QrCode } from "#/pages/puzzle-admin/ui/QrCode/index.ts";
+import { RollingNumber } from "#/pages/puzzle-admin/ui/RollingNumber/index.ts";
 import { RoomCode } from "#/pages/puzzle-admin/ui/RoomCode/index.ts";
 import { UploadErrorDialog } from "#/pages/puzzle-admin/ui/UploadErrorDialog/index.ts";
 import {
@@ -31,8 +33,6 @@ import {
   GlassDialog,
   VisuallyHidden,
   LiveStatus,
-  QrCode,
-  RollingNumber,
   Screen,
 } from "#/shared/ui/index.ts";
 import { HowToPlay } from "#/widgets/how-to-play/index.ts";

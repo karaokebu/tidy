@@ -1,5 +1,5 @@
-import styles from "#/shared/ui/RollingNumber/RollingNumber.module.css";
-import { VisuallyHidden } from "#/shared/ui/VisuallyHidden/index.ts";
+import styles from "#/pages/puzzle-admin/ui/RollingNumber/RollingNumber.module.css";
+import { VisuallyHidden } from "#/shared/ui/index.ts";
 
 type RollingNumberProps = {
   value: number;

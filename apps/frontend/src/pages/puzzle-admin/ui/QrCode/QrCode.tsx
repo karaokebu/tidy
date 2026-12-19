@@ -2,7 +2,7 @@ import { useMemo } from "react";
 
 import { encode } from "uqr";
 
-import styles from "#/shared/ui/QrCode/QrCode.module.css";
+import styles from "#/pages/puzzle-admin/ui/QrCode/QrCode.module.css";
 
 type QrCodeProps = {
   value: string;

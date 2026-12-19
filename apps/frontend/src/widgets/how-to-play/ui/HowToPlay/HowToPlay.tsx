@@ -1,50 +1,8 @@
 import { useId, type CSSProperties } from "react";
 
 import { ClayBadge } from "#/shared/ui/index.ts";
+import { SCENES } from "#/widgets/how-to-play/model/scenes.ts";
 import styles from "#/widgets/how-to-play/ui/HowToPlay/HowToPlay.module.css";
-
-type Piece = {
-  size: { width: number; height: number };
-  facing: 0 | 90 | -90 | 180;
-  shift: number;
-};
-
-type Scene = { mark: "cross" | "check"; axis: "x" | "y"; pieces: [Piece, Piece] };
-
-const SMALL_PHONE = { height: 44, width: 80 };
-const PHONE = { height: 48, width: 86 };
-const LARGE_PHONE = { height: 62, width: 108 };
-const TABLET = { height: 122, width: 92 };
-
-const CYCLE_SECONDS = 10.8;
-const APPROACH = 14;
-
-const SCENES: Scene[] = [
-  {
-    axis: "x",
-    mark: "cross",
-    pieces: [
-      { facing: -90, shift: 0, size: PHONE },
-      { facing: 0, shift: 0, size: TABLET },
-    ],
-  },
-  {
-    axis: "x",
-    mark: "check",
-    pieces: [
-      { facing: -90, shift: 0, size: SMALL_PHONE },
-      { facing: 90, shift: 0, size: LARGE_PHONE },
-    ],
-  },
-  {
-    axis: "y",
-    mark: "cross",
-    pieces: [
-      { facing: 0, shift: -10, size: PHONE },
-      { facing: 180, shift: 14, size: LARGE_PHONE },
-    ],
-  },
-];
 
 export const HowToPlay = () => {
   const bodyId = useId();
@@ -55,11 +13,11 @@ export const HowToPlay = () => {
   return (
     <div className={styles.guide}>
       <div className={styles.marks}>
-        {SCENES.map((scene, index) => (
+        {SCENES.map((scene) => (
           <span
             key={scene.axis + scene.mark}
             className={scene.mark === "check" ? styles.matchedMark : styles.mark}
-            style={{ animationDelay: `${(index * CYCLE_SECONDS) / SCENES.length}s` }}
+            style={{ animationDelay: scene.delay }}
           >
             <ClayBadge tone={scene.mark === "check" ? "success" : "danger"} icon={scene.mark} />
           </span>
@@ -88,47 +46,42 @@ export const HowToPlay = () => {
             <rect x="-152" y="-62" width="304" height="166" fill={`url(#${fadeId})`} />
           </mask>
         </defs>
-        {SCENES.flatMap((scene, index) =>
-          scene.pieces.map(({ size, facing, shift }, slot) => {
-            const side = slot === 0 ? -1 : 1;
-            const near = (side * (scene.axis === "x" ? size.width : size.height)) / 2;
-            const far = near + side * APPROACH;
-            return (
-              <g
-                key={`${index} ${side}`}
-                className={scene.mark === "check" ? styles.matched : styles.visitor}
-                style={
-                  {
-                    "--far": scene.axis === "x" ? `${far}px ${shift}px` : `${shift}px ${far}px`,
-                    "--near": scene.axis === "x" ? `${near}px ${shift}px` : `${shift}px ${near}px`,
-                    animationDelay: `${(index * CYCLE_SECONDS) / SCENES.length}s`,
-                  } as CSSProperties
-                }
-              >
-                <rect
-                  x={-size.width / 2}
-                  y={-size.height / 2}
-                  width={size.width}
-                  height={size.height}
-                  rx={11}
-                  fill={`url(#${bodyId})`}
-                />
-                <rect
-                  x={-size.width / 2 + 4}
-                  y={-size.height / 2 + 4}
-                  width={size.width - 8}
-                  height={size.height - 8}
-                  rx={7}
-                  fill={`url(#${screenId})`}
-                />
-                <path
-                  className={styles.picture}
-                  transform={`rotate(${facing})`}
-                  d={`M-18 ${(facing % 180 === 0 ? size.height : size.width) / 2 - 4}a18 18 0 0 1 36 0z`}
-                />
-              </g>
-            );
-          }),
+        {SCENES.flatMap((scene) =>
+          scene.pieces.map(({ size, facing, far, near, key }) => (
+            <g
+              key={key}
+              className={scene.mark === "check" ? styles.matched : styles.visitor}
+              style={
+                {
+                  "--far": far,
+                  "--near": near,
+                  animationDelay: scene.delay,
+                } as CSSProperties
+              }
+            >
+              <rect
+                x={-size.width / 2}
+                y={-size.height / 2}
+                width={size.width}
+                height={size.height}
+                rx={11}
+                fill={`url(#${bodyId})`}
+              />
+              <rect
+                x={-size.width / 2 + 4}
+                y={-size.height / 2 + 4}
+                width={size.width - 8}
+                height={size.height - 8}
+                rx={7}
+                fill={`url(#${screenId})`}
+              />
+              <path
+                className={styles.picture}
+                transform={`rotate(${facing})`}
+                d={`M-18 ${(facing % 180 === 0 ? size.height : size.width) / 2 - 4}a18 18 0 0 1 36 0z`}
+              />
+            </g>
+          )),
         )}
         <g mask={`url(#${reachId})`}>
           <g className={styles.pose}>

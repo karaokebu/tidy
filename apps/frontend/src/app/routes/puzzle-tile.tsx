@@ -10,7 +10,6 @@ import type { Route } from "./+types/puzzle-tile";
 
 export const meta = ({ params }: Route.MetaArgs) => [
   { title: `Room ${params.roomId} | ${APP_NAME}` },
-  { content: "width=device-width, initial-scale=1, viewport-fit=cover", name: "viewport" },
   { content: "yes", name: "mobile-web-app-capable" },
   { content: "yes", name: "apple-mobile-web-app-capable" },
   { content: "black-translucent", name: "apple-mobile-web-app-status-bar-style" },

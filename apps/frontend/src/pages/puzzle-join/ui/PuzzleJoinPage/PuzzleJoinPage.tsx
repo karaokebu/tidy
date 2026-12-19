@@ -8,6 +8,7 @@ import {
   BackButton,
   Button,
   ClayBadge,
+  GlassDialog,
   Ink,
   LiveStatus,
   Screen,
@@ -27,7 +28,6 @@ export const PuzzleJoinPage = ({ scanner, numpad, rejection }: PuzzleJoinPagePro
   const codeId = useId();
   const formId = useId();
   const padTitleId = useId();
-  const alertTitleId = useId();
   const padRef = useRef<HTMLDialogElement>(null);
   const navigation = useNavigation();
   const [code, setCode] = useState("");
@@ -215,29 +215,7 @@ export const PuzzleJoinPage = ({ scanner, numpad, rejection }: PuzzleJoinPagePro
         <VisuallyHidden>
           <span role="status">{navigation.state !== "idle" && "Joining…"}</span>
         </VisuallyHidden>
-        {alerted && (
-          <dialog
-            key={attempt}
-            ref={(dialog) => {
-              if (dialog && dialog.dataset.shown === undefined) {
-                dialog.dataset.shown = "";
-                dialog.showModal();
-              }
-            }}
-            role="alertdialog"
-            aria-labelledby={alertTitleId}
-            className={styles.pad}
-          >
-            <h2 id={alertTitleId} className={styles.padTitle}>
-              Wrong number!
-            </h2>
-            <form method="dialog">
-              <Button type="submit" className={styles.alertClose} aria-label="Close">
-                <XIcon weight="bold" aria-hidden="true" />
-              </Button>
-            </form>
-          </dialog>
-        )}
+        {alerted && <GlassDialog key={attempt} openOnMount alert title="Wrong number!" />}
       </Screen>
     </>
   );
