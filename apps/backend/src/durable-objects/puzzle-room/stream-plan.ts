@@ -1,7 +1,7 @@
 import { readGame } from "#/durable-objects/puzzle-room/storage.ts";
 
 import type { Attachment } from "#/durable-objects/puzzle-room/sockets.ts";
-import type { IssueRelayAccessUsecase } from "#/server/puzzle/issue-relay-access.ts";
+import type { IssueRelayAccessUsecase } from "#/server/puzzle/usecase/issue-relay-access.ts";
 
 import type { StreamPlan } from "tiling-puzzle";
 import type { PuzzleServerMessage } from "websocket-contract";
