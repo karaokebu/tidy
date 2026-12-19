@@ -32,9 +32,6 @@ export const SAMPLE_IMAGES = [
   { id: "peaks", label: "Mountain lake", thumb: peaksThumb, url: peaks },
 ] as const;
 
-const socketUrl = (roomId: string) =>
-  hc<AppType>(window.location.origin).api.puzzles[":roomId"].ws.$url({ param: { roomId } });
-
 export const uploadUrl = (roomId: string) =>
   hc<AppType>(window.location.origin).api.puzzles[":roomId"].image.$url({ param: { roomId } });
 
@@ -67,9 +64,8 @@ export const openPuzzleSocket = (
 ) =>
   createRealtimeSocket<PuzzleServerMessage, PuzzleClientMessage>({
     closeCodes: CLOSE_CODE,
-    onMessage: handlers.onMessage,
-    onOpen: handlers.onOpen,
-    onStatus: handlers.onStatus,
+    ...handlers,
     parse: parsePuzzleServerMessage,
-    url: () => socketUrl(roomId),
+    url: () =>
+      hc<AppType>(window.location.origin).api.puzzles[":roomId"].ws.$url({ param: { roomId } }),
   });
