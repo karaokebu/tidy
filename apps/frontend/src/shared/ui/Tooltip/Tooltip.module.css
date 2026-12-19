@@ -22,6 +22,13 @@
     visibility 0.12s;
 }
 
+.tip::after {
+  position: absolute;
+  inset: 100% 0 auto;
+  height: 0.5rem;
+  content: "";
+}
+
 .root:has(:focus-visible) .tip {
   visibility: visible;
   opacity: 1;
