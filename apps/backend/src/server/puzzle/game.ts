@@ -9,6 +9,7 @@ import {
   shrinkLayout,
 } from "tiling-puzzle";
 import {
+  CLOSE_CODE,
   pinchStrokeSchema,
   PUZZLE_LIMITS,
   puzzleStateSchema,
@@ -76,21 +77,19 @@ export const joinRoster = ({
   hello: { device: TileDevice; id: string; secret: string };
   connected: Set<string>;
   open: boolean;
-}):
-  | { roster: Roster }
-  | { reason: "room is not open" | "device id is used by another client" | "room is full" } => {
+}): { roster: Roster } | { code: number; reason: string } => {
   const known = roster.find((t) => t.id === hello.id);
   if (!open) {
-    return { reason: "room is not open" };
+    return { code: CLOSE_CODE.rejected, reason: "room is not open" };
   }
   if (known && known.secret !== hello.secret) {
-    return { reason: "device id is used by another client" };
+    return { code: CLOSE_CODE.rejected, reason: "device id is used by another client" };
   }
   if (
     !known &&
     (connected.size >= PUZZLE_LIMITS.maxTiles || roster.length >= PUZZLE_LIMITS.sockets)
   ) {
-    return { reason: "room is full" };
+    return { code: CLOSE_CODE.full, reason: "room is full" };
   }
   const entry = {
     device: hello.device,

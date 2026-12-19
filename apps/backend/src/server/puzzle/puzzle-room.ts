@@ -288,13 +288,7 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
     const game = this.game();
     const roster = this.roster().filter((t) => t.id !== id);
     this.ctx.storage.kv.put("roster", roster);
-    for (const ws of this.openSockets()) {
-      const attachment = readAttachment(ws);
-      if (attachment.role === "tile" && attachment.id === id) {
-        ws.serializeAttachment({ role: "none" } satisfies Attachment);
-        ws.close(CLOSE_CODE.removed, "removed by the admin");
-      }
-    }
+    this.closeTileSockets(id, { code: CLOSE_CODE.removed, reason: "removed by the admin" });
     if (game.puzzle && isPlaced(game, id)) {
       this.savePinches([]);
       this.saveGame(withoutTile(game, game.puzzle, { id, roster }));
@@ -392,6 +386,20 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
       .filter((ws) => ws !== exclude && ws.readyState === WebSocket.OPEN);
   }
 
+  private closeTileSockets(
+    id: string,
+    { code, reason }: { code: number; reason: string },
+    exclude?: WebSocket,
+  ) {
+    for (const ws of this.openSockets(exclude)) {
+      const attachment = readAttachment(ws);
+      if (attachment.role === "tile" && attachment.id === id) {
+        ws.serializeAttachment({ role: "none" } satisfies Attachment);
+        ws.close(code, reason);
+      }
+    }
+  }
+
   private joinOwner(
     ws: WebSocket,
     { role, secret }: Extract<PuzzleClientMessage, { role: "admin" | "publisher" }>,
@@ -420,20 +428,15 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
       roster: this.roster(),
     });
     if ("reason" in joined) {
-      ws.close(
-        joined.reason === "room is full" ? CLOSE_CODE.full : CLOSE_CODE.rejected,
-        joined.reason,
-      );
+      ws.close(joined.code, joined.reason);
       return;
     }
     this.ctx.storage.kv.put("roster", joined.roster);
-    for (const other of this.openSockets(ws)) {
-      const attachment = readAttachment(other);
-      if (attachment.role === "tile" && attachment.id === hello.id) {
-        other.serializeAttachment({ role: "none" } satisfies Attachment);
-        other.close(CLOSE_CODE.replaced, "replaced by a new connection");
-      }
-    }
+    this.closeTileSockets(
+      hello.id,
+      { code: CLOSE_CODE.replaced, reason: "replaced by a new connection" },
+      ws,
+    );
     ws.serializeAttachment({ id: hello.id, role: "tile" } satisfies Attachment);
     this.broadcast();
     this.sendPlan(ws);

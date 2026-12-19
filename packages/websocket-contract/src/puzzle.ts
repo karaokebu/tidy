@@ -5,7 +5,6 @@ export const PUZZLE_LIMITS = {
   imageBytes: 1_500_000,
   labelLength: 40,
   maxTiles: 10,
-  mediaChunkBytes: 1_000_000,
   messageBytes: 8192,
   minTiles: 2,
   mm: { max: 600, min: 10 },
