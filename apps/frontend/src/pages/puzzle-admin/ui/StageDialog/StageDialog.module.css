@@ -23,6 +23,14 @@
   display: grid;
 }
 
+.dialog > * {
+  pointer-events: none;
+}
+
+.dialog > * > * {
+  pointer-events: auto;
+}
+
 :root[data-stage-morph] .dialog {
   view-transition-name: host-stage-dialog;
 }
