@@ -11,7 +11,7 @@ type DeviceListProps = {
 };
 
 export const DeviceList = ({ tiles, statusOf, onRemove }: DeviceListProps) => (
-  <ul className={styles.devices}>
+  <ul className={styles.devices} tabIndex={-1}>
     {tiles.map((tile) => {
       const status = statusOf?.(tile) ?? "";
       return (
@@ -22,7 +22,8 @@ export const DeviceList = ({ tiles, statusOf, onRemove }: DeviceListProps) => (
             type="button"
             className={styles.remove}
             aria-label={`Remove ${tile.label}${status ? ` (${status})` : ""}`}
-            onClick={() => {
+            onClick={(event) => {
+              event.currentTarget.closest("ul")?.focus();
               onRemove(tile.id);
             }}
           >

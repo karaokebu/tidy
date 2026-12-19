@@ -54,6 +54,10 @@
   --ink-transition-class: ink;
 }
 
+.body:focus-visible {
+  outline: none;
+}
+
 .fit {
   height: calc(100dvh - 3.75rem - env(safe-area-inset-top));
   min-height: 30rem;
