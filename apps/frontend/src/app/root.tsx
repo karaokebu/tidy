@@ -14,6 +14,7 @@ import {
 import "#/shared/styles/tokens.css";
 import "#/app/styles/fonts.css";
 import "#/app/styles/global.css";
+import appleTouchIconUrl from "#/app/apple-touch-icon.png";
 import faviconUrl from "#/app/favicon.png";
 import ogImageUrl from "#/app/og-image.png";
 import { APP_DESCRIPTION, APP_NAME } from "#/shared/config/index.ts";
@@ -23,6 +24,7 @@ import type { Route } from "./+types/root";
 
 export const links: Route.LinksFunction = () => [
   { href: faviconUrl, rel: "icon", type: "image/png" },
+  { href: appleTouchIconUrl, rel: "apple-touch-icon", sizes: "180x180" },
   ...[regularFontUrl, boldFontUrl].map((href) => ({
     as: "font" as const,
     crossOrigin: "anonymous" as const,
