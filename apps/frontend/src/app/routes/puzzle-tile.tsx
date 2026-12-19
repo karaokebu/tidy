@@ -4,12 +4,18 @@ import { roomIdSchema } from "websocket-contract";
 import { createDebugMonitor, createTileClient, PuzzleTilePage } from "#/pages/puzzle-tile/index.ts";
 import { apiContext } from "#/shared/api/index.ts";
 import { APP_NAME } from "#/shared/config/index.ts";
+import { NOINDEX, pageMeta } from "#/shared/lib/page-meta.ts";
 import { LoadingScreen } from "#/shared/ui/index.ts";
 
 import type { Route } from "./+types/puzzle-tile";
 
 export const meta = ({ params }: Route.MetaArgs) => [
-  { title: `Room ${params.roomId} | ${APP_NAME}` },
+  ...pageMeta({
+    description: "Open this link on your phone to join the room and piece the picture together.",
+    shareTitle: `Join room ${params.roomId} on ${APP_NAME}`,
+    title: `Room ${params.roomId} | ${APP_NAME}`,
+  }),
+  NOINDEX,
   { content: "yes", name: "mobile-web-app-capable" },
   { content: "yes", name: "apple-mobile-web-app-capable" },
   { content: "black-translucent", name: "apple-mobile-web-app-status-bar-style" },

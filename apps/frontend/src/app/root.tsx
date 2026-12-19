@@ -19,7 +19,7 @@ import appleTouchIconUrl from "#/app/apple-touch-icon.png";
 import faviconUrl from "#/app/favicon.png";
 import ogImageUrl from "#/app/og-image.png";
 import { ErrorPage } from "#/pages/error/index.ts";
-import { APP_DESCRIPTION, APP_NAME } from "#/shared/config/index.ts";
+import { APP_NAME } from "#/shared/config/index.ts";
 import { lightDismiss } from "#/shared/lib/interaction.ts";
 import { FluidBackdrop } from "#/shared/ui/index.ts";
 import {
@@ -61,10 +61,7 @@ export const Layout = ({ children }: { children: React.ReactNode }) => {
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-        <meta name="description" content={APP_DESCRIPTION} />
         <meta property="og:site_name" content={APP_NAME} />
-        <meta property="og:title" content={APP_NAME} />
-        <meta property="og:description" content={APP_DESCRIPTION} />
         <meta property="og:type" content="website" />
         <meta property="og:locale" content="en_US" />
         {origin !== undefined && (

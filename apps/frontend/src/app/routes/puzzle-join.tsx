@@ -7,11 +7,12 @@ import {
 } from "#/pages/puzzle-join/index.ts";
 import { apiContext } from "#/shared/api/index.ts";
 import { APP_NAME } from "#/shared/config/index.ts";
+import { NOINDEX, pageMeta } from "#/shared/lib/page-meta.ts";
 import { LoadingScreen } from "#/shared/ui/index.ts";
 
 import type { Route } from "./+types/puzzle-join";
 
-export const meta = () => [{ title: `Join a room | ${APP_NAME}` }];
+export const meta = () => [...pageMeta({ title: `Join a room | ${APP_NAME}` }), NOINDEX];
 
 export const action = async ({ context, request }: Route.ActionArgs) => {
   const form = await request.formData();

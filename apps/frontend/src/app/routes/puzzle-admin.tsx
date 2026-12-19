@@ -9,12 +9,14 @@ import {
   PuzzleAdminPage,
 } from "#/pages/puzzle-admin/index.ts";
 import { APP_NAME } from "#/shared/config/index.ts";
+import { NOINDEX, pageMeta } from "#/shared/lib/page-meta.ts";
 import { LoadingScreen } from "#/shared/ui/index.ts";
 
 import type { Route } from "./+types/puzzle-admin";
 
 export const meta = ({ params }: Route.MetaArgs) => [
-  { title: `Host room ${params.roomId} | ${APP_NAME}` },
+  ...pageMeta({ title: `Host room ${params.roomId} | ${APP_NAME}` }),
+  NOINDEX,
 ];
 
 export const loader = ({ params, request }: Route.LoaderArgs) => {
