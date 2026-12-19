@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { egressRule } from "#/egress.ts";
+import { egressRule } from "#/server/egress.ts";
 
 const rule = (method: string, url: string, body = "") => {
   const { hostname, pathname } = new URL(url);
