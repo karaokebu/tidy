@@ -12,7 +12,7 @@ import {
   type Roster,
 } from "#/server/puzzle/game.ts";
 
-type OwnerRole = "admin" | "publisher";
+import type { OwnerRole } from "#/server/puzzle/room.ts";
 
 export const readGame = (kv: SyncKvStorage): Game =>
   gameSchema.safeParse(kv.get("game")).data ?? LOBBY;

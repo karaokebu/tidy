@@ -1,0 +1,30 @@
+import { joinRoster } from "#/server/puzzle/game.ts";
+
+import type { Room } from "#/server/puzzle/room.ts";
+
+import type { PuzzleClientMessage } from "websocket-contract";
+
+export class JoinTileUsecase {
+  private readonly room: Room;
+
+  public constructor(room: Room) {
+    this.room = room;
+  }
+
+  public execute(
+    hello: Extract<PuzzleClientMessage, { role: "tile" }>,
+  ): { code: number; reason: string } | null {
+    const joined = joinRoster({
+      connected: this.room.connectedTileIds(),
+      game: this.room.game(),
+      hello,
+      open: this.room.ownerSecret("admin") !== undefined,
+      roster: this.room.roster(),
+    });
+    if ("reason" in joined) {
+      return joined;
+    }
+    this.room.saveRoster(joined.roster);
+    return null;
+  }
+}
