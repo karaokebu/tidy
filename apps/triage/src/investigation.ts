@@ -3,6 +3,7 @@ import { DurableObject } from "cloudflare:workers";
 import { z } from "zod";
 
 import { discordClient } from "#/discord.ts";
+import { EGRESS_HOSTS } from "#/egress.ts";
 import { systemPrompt } from "#/system-prompt.ts";
 
 type Message = Anthropic.Beta.BetaMessageParam;
@@ -15,8 +16,6 @@ const COMMAND_TIMEOUT_MS = 2 * 60 * 1000;
 const OUTPUT_LIMIT = 20_000;
 const INACTIVITY_MS = 10 * 60 * 1000;
 const CA_CERT = "/etc/cloudflare/certs/cloudflare-containers-ca.crt";
-const EGRESS_HOSTS = ["api.newrelic.com", "api.cloudflare.com", "github.com"];
-
 const NOTICE = {
   budget: `この調査は費用の上限 (${BUDGET_USD} ドル) に達したので止まりました。`,
   failed: "調査の途中でエラーが起きて中断しました。もう一度 `/ask` で聞いてください。",

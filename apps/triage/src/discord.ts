@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 const API = "https://discord.com/api/v10";
-const MESSAGE_LIMIT = 2000;
+export const MESSAGE_LIMIT = 2000;
 
 const hexToBytes = (hex: string) =>
   Uint8Array.from(hex.match(/.{2}/gu) ?? [], (byte) => Number.parseInt(byte, 16));

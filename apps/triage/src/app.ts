@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 
 import { alertMessage, alertSchema, kickoffPrompt } from "#/alert.ts";
-import { discordClient, interactionSchema, verifyInteraction } from "#/discord.ts";
+import { discordClient, interactionSchema, MESSAGE_LIMIT, verifyInteraction } from "#/discord.ts";
 import { parseJson } from "#/json.ts";
 
 import type { DirectoryClient } from "#/directory.ts";
@@ -49,8 +49,8 @@ export const app = new Hono<{ Bindings: Bindings }>()
       return c.body(null, 204);
     }
     const threadId = await discord.startThread(c.env.DISCORD_CHANNEL_ID, messageId, alert.title);
-    await directory.linkIssue(alert.issueId, threadId);
     await c.env.investigation(threadId).enqueue(threadId, kickoffPrompt(alert));
+    await directory.linkIssue(alert.issueId, threadId);
     await discord.postText(
       threadId,
       "一次調査を始めました。結果はこのスレッドに投稿します。続きは `/ask` で聞けます。",
@@ -101,10 +101,12 @@ export const app = new Hono<{ Bindings: Bindings }>()
     if (!(await investigation.enqueue(threadId, `${asker} さんからの質問:\n${question}`))) {
       return reply("前の質問を調べています。答えが出てから聞いてください。");
     }
+    const notice = "\n調べています。結果はこのスレッドに投稿します。";
     return c.json({
       data: {
         allowed_mentions: { parse: [] },
-        content: `> ${question.replaceAll("\n", "\n> ")}\n調べています。結果はこのスレッドに投稿します。`,
+        content:
+          `> ${question.replaceAll("\n", "\n> ")}`.slice(0, MESSAGE_LIMIT - notice.length) + notice,
       },
       type: RESPONSE.message,
     });

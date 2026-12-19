@@ -3,6 +3,8 @@ import { z } from "zod";
 
 import { parseJson } from "#/json.ts";
 
+export const EGRESS_HOSTS = ["api.newrelic.com", "api.cloudflare.com", "github.com"];
+
 const READ_METHODS = new Set(["GET", "HEAD"]);
 
 const graphqlBody = z.object({
@@ -11,11 +13,13 @@ const graphqlBody = z.object({
 });
 
 export const egressRule = ({
+  accountId,
   body,
   hostname,
   method,
   pathname,
 }: {
+  accountId: string;
   body: string;
   hostname: string;
   method: string;
@@ -31,6 +35,9 @@ export const egressRule = ({
       : "deny";
   }
   if (hostname === "api.cloudflare.com") {
+    if (!pathname.startsWith(`/client/v4/accounts/${accountId}/`)) {
+      return "deny";
+    }
     const query =
       method === "POST" && /\/observability\/telemetry\/(?:query|keys|values)$/u.test(pathname);
     return READ_METHODS.has(method) || query ? "cloudflare" : "deny";
@@ -51,7 +58,13 @@ export class Egress extends WorkerEntrypoint<Env> {
     const body = readsBody ? await request.clone().text() : "";
     const rule =
       protocol === "https:"
-        ? egressRule({ body, hostname, method: request.method, pathname })
+        ? egressRule({
+            accountId: this.env.CLOUDFLARE_ACCOUNT_ID,
+            body,
+            hostname,
+            method: request.method,
+            pathname,
+          })
         : "deny";
     if (rule === "deny") {
       return new Response("この通信は許可されていません (読み取りの操作だけが通ります)", {
