@@ -66,6 +66,7 @@ export const createPublishController = (roomId: string) => {
   const clock = createServerClock();
   let session: Session | null = null;
   let announce: ((live: boolean) => void) | null = null;
+  let startAt = 0;
   const store = createStore<PublishSnapshot>({
     anchor: CENTERED,
     crops: [],
@@ -109,7 +110,8 @@ export const createPublishController = (roomId: string) => {
     if (message.type !== "plan") {
       return;
     }
-    const { type: _type, relayCat, relayUrl, ...plan } = message;
+    const { type: _type, relayCat, relayUrl, startAt: roundStartAt, ...plan } = message;
+    startAt = roundStartAt;
     if (relayUrl !== store.getSnapshot().relayUrl || relayCat !== store.getSnapshot().relayCat) {
       update({ relayCat, relayUrl });
     }
@@ -181,7 +183,19 @@ export const createPublishController = (roomId: string) => {
       let output: CanvasImageSource = capture.image;
       let lastGroup = -1;
       let lastCapturedAt = 0;
+      let heldFor = 0;
       const ticker = setInterval(() => {
+        const waiting = source.kind === "file" && clock.now() < startAt;
+        const holding = waiting && heldFor !== startAt && !capture.playback.paused();
+        const releasing = !waiting && heldFor !== 0;
+        if (holding || releasing) {
+          heldFor = holding ? startAt : 0;
+          if (capture.playback.paused() !== holding) {
+            capture.playback.toggle().catch((error: unknown) => {
+              console.warn("Failed to hold the video for the countdown", error);
+            });
+          }
+        }
         const capturedAt = Math.max(clock.now(), lastCapturedAt + 1);
         lastCapturedAt = capturedAt;
         const group = Math.floor(capturedAt / STREAM_TIMING.groupMs);
@@ -308,6 +322,9 @@ export const createPublishController = (roomId: string) => {
       };
     }),
     togglePlayback: () => {
+      if (store.getSnapshot().kind === "file" && clock.now() < startAt) {
+        return;
+      }
       const current = session;
       current?.capture.playback
         .toggle()

@@ -159,7 +159,7 @@ export const puzzleStateSchema = z.object({
 const serverMessageSchema = z.discriminatedUnion("type", [
   puzzleStateSchema.extend({ type: z.literal("state") }),
   z.object({ serverTime: z.number(), t0: z.number(), type: z.literal("pong") }),
-  streamPlanSchema.extend({ ...relayFields, type: z.literal("plan") }),
+  streamPlanSchema.extend({ ...relayFields, startAt: time, type: z.literal("plan") }),
   streamPlanSchema.pick({ layoutVersion: true, switchAt: true }).extend({
     ...relayFields,
     track: z.object({ name: trackSchema, rotation: rotationSchema }).nullable(),
