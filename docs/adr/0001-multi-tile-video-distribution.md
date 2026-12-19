@@ -1,6 +1,6 @@
 # ADR 0001: マルチタイル配信の映像の配り方
 
-- 状態: 採用
+- 状態: 一部置き換え ([ADR 0003](./0003-publish-from-admin-browser.md) で配信 PC をやめた)
 - 日付: 2026-12-12
 - 設計図: [FigJam の Architecture セクション](https://www.figma.com/board/nOfLUPbIJ74UsD3lGOgOEZ/?node-id=225-413)
 
