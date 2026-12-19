@@ -2,6 +2,8 @@ import { index, route, type RouteConfig } from "@react-router/dev/routes";
 
 export default [
   index("routes/home.tsx"),
+  route("robots.txt", "routes/robots.ts"),
+  route("sitemap.xml", "routes/sitemap.ts"),
   route("puzzles/new", "routes/puzzle-new.tsx"),
   route("puzzles/join", "routes/puzzle-join.tsx"),
   route("puzzles/:roomId", "routes/puzzle-tile.tsx"),
