@@ -8,7 +8,7 @@ import {
 } from "websocket-contract";
 import { z } from "zod";
 
-import { mediaUrl, openPuzzleSocket } from "#/entities/puzzle/index.ts";
+import { openPuzzleSocket } from "#/entities/puzzle/index.ts";
 import { createCountdown } from "#/pages/puzzle-tile/model/countdown.ts";
 import {
   CARD_SHORT_SIDE_MM,
@@ -18,11 +18,7 @@ import {
   type Detection,
 } from "#/pages/puzzle-tile/model/device-catalog.ts";
 import { playFeedback, unlockFeedback } from "#/pages/puzzle-tile/model/feedback.ts";
-import {
-  openLiveMedia,
-  openStillMedia,
-  type PuzzleMedia,
-} from "#/pages/puzzle-tile/model/media.ts";
+import { openLiveMedia, type PuzzleMedia } from "#/pages/puzzle-tile/model/media.ts";
 import {
   cssToPhysicalMm,
   drawScene,
@@ -228,48 +224,24 @@ export const createTileClient = (roomId: string) => {
     const track = stream?.track?.name ?? null;
     const relayUrl = stream?.relayUrl ?? null;
     const live =
-      choice?.kind === "live" && track && relayUrl
+      choice && track && relayUrl
         ? { relayCat: stream?.relayCat ?? null, relayUrl, streamId: roomId, track }
         : null;
-    const key = live
-      ? JSON.stringify({ relayUrl, streamId: roomId, track })
-      : choice && mediaUrl(roomId, choice);
+    const key = live ? JSON.stringify({ relayUrl, streamId: roomId, track }) : null;
     if (key === (media?.key ?? null)) {
       return;
     }
     media?.current?.dispose();
     media = null;
-    update({
-      mediaStatus: key || choice?.kind === "live" ? "loading" : "none",
-    });
-    if (!choice || !key) {
-      return;
-    }
-    if (live) {
+    update({ mediaStatus: choice ? "loading" : "none" });
+    if (live && key) {
       media = {
         current: openLiveMedia(live, clock.now, (status) => {
           update({ mediaStatus: status });
         }),
         key,
       };
-      return;
     }
-    const slot: { key: string; current: PuzzleMedia | null } = { current: null, key };
-    media = slot;
-    openStillMedia(key).then(
-      (opened) => {
-        if (media !== slot) {
-          opened.dispose();
-          return;
-        }
-        slot.current = opened;
-        update({ mediaStatus: "ready" });
-      },
-      (error: unknown) => {
-        console.warn("Failed to load the puzzle media", error);
-        update({ mediaStatus: "error" });
-      },
-    );
   };
 
   const countdown = createCountdown(clock.now, (seconds) => {

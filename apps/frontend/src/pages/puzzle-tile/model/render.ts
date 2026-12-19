@@ -1,7 +1,6 @@
 import {
   type Edge,
   EDGES,
-  fitImage,
   type Link,
   neighborsOf,
   type PinchOutcome,
@@ -319,10 +318,7 @@ export const drawScene = (ctx: CanvasRenderingContext2D, screen: Screen, scene: 
     }),
   );
   const selfSpec = scene.specs.get(scene.self.id);
-  const mediaRect =
-    scene.media?.fit === "self"
-      ? selfSpec && viewRect(scene.self, selfSpec)
-      : scene.media && fitImage(bounds, scene.media, "cover");
+  const mediaRect = selfSpec && viewRect(scene.self, selfSpec);
   if (scene.media && mediaRect) {
     ctx.drawImage(scene.media.source, mediaRect.x, mediaRect.y, mediaRect.width, mediaRect.height);
   }

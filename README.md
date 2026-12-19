@@ -56,7 +56,7 @@ pnpm --filter worker typecheck   # 型の生成を兼ねるので、clone した
 pnpm --filter worker dev         # http://localhost:5173
 ```
 
-動画とカメラの配信には、MoQ relay のトークンなどのシークレットが必要です ([`terraform/README.md`](terraform/README.md))。
+絵・動画・カメラのどのモードも映像を MoQ relay で配るので、遊ぶには MoQ relay のトークンなどのシークレットが必要です ([`terraform/README.md`](terraform/README.md))。
 
 | コマンド                     | 内容                                       |
 | ---------------------------- | ------------------------------------------ |

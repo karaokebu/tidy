@@ -15,7 +15,6 @@ export class StartGameUsecase {
     const connected = this.room.connectedTileIds();
     const tiles = this.room.roster().filter((t) => connected.has(t.id));
     const started = startGame({
-      imageVersion: this.room.imageVersion(),
       now: Date.now(),
       previous: this.room.game(),
       start,

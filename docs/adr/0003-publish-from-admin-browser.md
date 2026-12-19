@@ -38,7 +38,7 @@ Cloudflare (Worker + PuzzleRoom DO)
 | PuzzleRoom DO (Cloudflare) | ADR 0001 と同じ。切り出し計画を作って配り、時刻同期の基準になる。relay に入るための CAT を部屋ごとに発行する                                                          |
 | タイル端末                 | ADR 0001 と同じ。自分の track だけを subscribe し、[ADR 0002](./0002-tile-playout-buffer.md) の再生の遅延をかけて描く                                                 |
 
-切り出し計画、`switchAt` による切り替え、表示のそろえ方は ADR 0001 のまま変えない。静止画のモードは MoQ を使わず、画像を `PuzzleRoom` に保存して各タイルが `/api/puzzles/:roomId/image` から取得する。
+切り出し計画、`switchAt` による切り替え、表示のそろえ方は ADR 0001 のまま変えない。静止画のモードは MoQ を使わず、画像を `PuzzleRoom` に保存して各タイルが `/api/puzzles/:roomId/image` から取得する ([ADR 0004](./0004-still-image-over-moq.md) で置き換えた)。
 
 ## 検討した案
 

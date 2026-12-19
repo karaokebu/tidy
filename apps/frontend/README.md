@@ -24,7 +24,7 @@ React Router (Framework モード, SSR) の画面。[Feature-Sliced Design](http
 | `pages/home`          | トップ画面 (`/`)                                                                                                      |
 | `pages/puzzle-join`   | 参加コードの入力と QR の読み取り (`/puzzles/join`)                                                                    |
 | `pages/puzzle-tile`   | 参加者の画面 (`/puzzles/:roomId`)。端末サイズの判定、描画、ピンチの検出                                               |
-| `pages/puzzle-admin`  | 管理者の画面 (`/puzzles/:roomId/admin`)。部屋の操作、画像のアップロード、ライブ映像の配信                             |
+| `pages/puzzle-admin`  | 管理者の画面 (`/puzzles/:roomId/admin`)。部屋の操作、絵・動画・カメラの映像の配信                                     |
 | `widgets/how-to-play` | 参加者の案内と管理者のヘルプの両方で出す、遊び方の図                                                                  |
 | `entities/puzzle`     | 参加者と管理者の両方が使う、部屋の API の URL とサンプル画像                                                          |
 | `shared/lib`          | `store.ts` (`useSyncExternalStore` で読むストア)、`realtime.ts` (WebSocket と時刻合わせ)、`moq/` (映像の送受信の形式) |

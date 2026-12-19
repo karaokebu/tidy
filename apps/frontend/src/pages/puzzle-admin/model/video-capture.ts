@@ -1,3 +1,5 @@
+import { loadImage } from "#/entities/puzzle/index.ts";
+
 export type VideoCapture = {
   size: { width: number; height: number };
   image: CanvasImageSource;
@@ -83,5 +85,22 @@ export const openFile = async (file: File): Promise<VideoCapture> => {
       video.pause();
       URL.revokeObjectURL(video.src);
     },
+  };
+};
+
+export const openStill = async (url: string): Promise<VideoCapture> => {
+  const image = await loadImage(url);
+  return {
+    audible: null,
+    image,
+    playback: {
+      paused: () => false,
+      rewind: () => {},
+      toggle: async () => {
+        await Promise.resolve();
+      },
+    },
+    size: { height: image.naturalHeight, width: image.naturalWidth },
+    stop: () => {},
   };
 };

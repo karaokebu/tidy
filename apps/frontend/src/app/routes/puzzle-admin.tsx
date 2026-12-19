@@ -33,10 +33,11 @@ export const loader = ({ params, request }: Route.LoaderArgs) => {
 
 export const clientLoader = async ({ serverLoader }: Route.ClientLoaderArgs) => {
   const loaded = await serverLoader();
+  const publisher = createPublishController(loaded.roomId);
   return {
     ...loaded,
-    client: createAdminClient(loaded.roomId),
-    publisher: createPublishController(loaded.roomId),
+    client: createAdminClient(loaded.roomId, publisher.showStill),
+    publisher,
   };
 };
 

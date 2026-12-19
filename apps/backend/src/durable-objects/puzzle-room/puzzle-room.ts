@@ -33,7 +33,6 @@ import { planMessage } from "#/durable-objects/puzzle-room/stream-plan.ts";
 import { ClaimOwnerUsecase } from "#/server/puzzle/claim-owner.ts";
 import { EnterGameUsecase } from "#/server/puzzle/enter-game.ts";
 import { publicState, type Game } from "#/server/puzzle/game.ts";
-import { readImage, readImageMeta, writeImage } from "#/server/puzzle/image-store.ts";
 import { JoinTileUsecase } from "#/server/puzzle/join-tile.ts";
 import { JudgePinchesUsecase } from "#/server/puzzle/judge-pinches.ts";
 import { LeaveTileUsecase } from "#/server/puzzle/leave-tile.ts";
@@ -46,7 +45,6 @@ import { ScheduleCloseUsecase } from "#/server/puzzle/schedule-close.ts";
 import { SetStreamLiveUsecase } from "#/server/puzzle/set-stream-live.ts";
 import { StartGameUsecase } from "#/server/puzzle/start-game.ts";
 import { UpdateTileDeviceUsecase } from "#/server/puzzle/update-tile-device.ts";
-import { UploadImageUsecase } from "#/server/puzzle/upload-image.ts";
 
 import type { Room } from "#/server/puzzle/room.ts";
 
@@ -64,24 +62,10 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
     roomId: this.ctx.id.name,
   }));
 
-  public override async fetch(request: Request): Promise<Response> {
-    const { kv } = this.ctx.storage;
-    const { pathname } = new URL(request.url);
-    if (pathname.endsWith("/image")) {
-      if (request.method !== "GET") {
-        const uploaded = await this.uploadImage(request);
-        return uploaded;
-      }
-      const blob = readImage(kv);
-      return blob
-        ? new Response(blob, {
-            headers: { "Cache-Control": "private, max-age=3600", "Content-Type": blob.type },
-          })
-        : new Response("No image", { status: 404 });
-    }
-    if (!pathname.endsWith("/ws")) {
+  public override fetch(request: Request): Response {
+    if (!new URL(request.url).pathname.endsWith("/ws")) {
       return new Response(null, {
-        status: readOwnerSecret(kv, "admin") === undefined ? 404 : 204,
+        status: readOwnerSecret(this.ctx.storage.kv, "admin") === undefined ? 404 : 204,
       });
     }
     if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") {
@@ -148,7 +132,6 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
         closeTileSockets(this.ctx, id, close);
       },
       game: () => readGame(kv),
-      imageVersion: () => readImageMeta(kv)?.version,
       ownerSecret: (role) => readOwnerSecret(kv, role),
       pinches: () => readPinches(kv),
       roster: () => readRoster(kv),
@@ -158,7 +141,6 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
       saveGame: (game) => {
         this.saveGame(game);
       },
-      saveImage: (image) => writeImage(kv, image),
       saveOwnerSecret: (role, secret) => {
         writeOwnerSecret(kv, role, secret);
       },
@@ -172,25 +154,6 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
         this.setAlarmAt(at);
       },
     };
-  }
-
-  private async uploadImage(request: Request) {
-    const result = await new UploadImageUsecase(this.room()).execute({
-      readBytes: async () => {
-        const bytes = await request.arrayBuffer();
-        return bytes;
-      },
-      secret: request.headers.get("X-Puzzle-Secret"),
-      type: request.headers.get("Content-Type") ?? "",
-    });
-    return result.ok
-      ? Response.json({ version: result.version })
-      : new Response(
-          { 403: "Forbidden", 413: "Image is too large", 415: "Unsupported image type" }[
-            result.status
-          ],
-          { status: result.status },
-        );
   }
 
   private handle(ws: WebSocket, message: PuzzleClientMessage) {

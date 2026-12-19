@@ -112,7 +112,7 @@ export const PuzzleAdminPage = ({
   const videoPlaying =
     view === "playing" && state?.puzzle?.image.kind === "live" && source === "file";
   const placedIds = state?.puzzle?.placements.map((p) => p.id) ?? [];
-  const previewUrl = state?.puzzle ? mediaUrl(roomId, state.puzzle.image) : null;
+  const previewUrl = state?.puzzle ? mediaUrl(state.puzzle.image, admin.uploadUrl) : null;
   const solvedSeconds =
     state?.puzzle && state.solvedAt !== null
       ? Math.max(Math.round((state.solvedAt - state.puzzle.startedAt) / 1000), 0)
@@ -375,11 +375,10 @@ export const PuzzleAdminPage = ({
         )}
         {view === "media" && mode === "picture" && (
           <PictureChoices
-            roomId={roomId}
             formId={pickFormId}
             action={`${adminPath}/picture/gather`}
             selected={image}
-            uploadVersion={admin.uploadVersion}
+            uploadUrl={admin.uploadUrl}
             uploadAction={uploadAction}
             uploading={uploading}
           />
