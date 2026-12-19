@@ -85,6 +85,8 @@
   font-size: 2rem;
   font-weight: 700;
   color: var(--color-success);
+  user-select: none;
+  -webkit-touch-callout: none;
   background: var(--gradient-clay);
   border-radius: var(--radius-full);
   box-shadow: var(--shadow-clay);
