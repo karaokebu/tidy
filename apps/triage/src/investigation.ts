@@ -90,7 +90,13 @@ export class Investigation extends DurableObject<Env> {
       await this.post(NOTICE.budget);
       return false;
     }
-    const client = new Anthropic({ apiKey: this.env.ANTHROPIC_API_KEY });
+    const client = new Anthropic({
+      apiKey: "attached-by-binding",
+      fetch: async (input, init) => {
+        const res = await this.env.CLAUDE.fetch(input, init);
+        return res;
+      },
+    });
     const response = await client.beta.messages.create({
       betas: ["server-side-fallback-2026-07-01"],
       cache_control: { type: "ephemeral" },

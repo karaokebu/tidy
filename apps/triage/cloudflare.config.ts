@@ -16,7 +16,13 @@ export default defineConfig(() => ({
     entrypoint,
     env: {
       ALERT_WEBHOOK_TOKEN: bindings.secret(),
-      ANTHROPIC_API_KEY: bindings.secret(),
+      CLAUDE: bindings.federatedCredential({
+        federationRuleId: "fdrl_01THT7mAGLisEgAtniLGK5wK",
+        organizationId: "707f39e6-1d2b-4a74-9605-2ef4be7ea1a0",
+        provider: "anthropic",
+        serviceAccountId: "svac_011hWE6YmkmhRFYn24QeAMCp",
+        workspaceId: "wrkspc_01U31YjMvQxVUTXEand46VxP",
+      }),
       CLOUDFLARE_ACCOUNT_ID: bindings.secret(),
       CLOUDFLARE_READ_TOKEN: bindings.secret(),
       DISCORD_BOT_TOKEN: bindings.secret(),
