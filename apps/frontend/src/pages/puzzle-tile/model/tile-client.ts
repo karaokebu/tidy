@@ -341,7 +341,7 @@ export const createTileClient = (roomId: string) => {
       },
       onStatus: (status) => {
         update(
-          status === "rejected" || status === "full" || status === "removed"
+          status === "rejected" || status === "full" || status === "removed" || status === "closed"
             ? { state: null, status, stream: null }
             : { status },
         );

@@ -117,7 +117,16 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
     this.leave(ws);
   }
 
-  public override alarm() {
+  public override async alarm() {
+    const closeAt = this.closeAt();
+    if (closeAt !== undefined && Date.now() >= closeAt) {
+      for (const ws of this.openSockets()) {
+        ws.serializeAttachment({ role: "none" } satisfies Attachment);
+        ws.close(CLOSE_CODE.closed, "the host left");
+      }
+      await this.ctx.storage.deleteAll();
+      return;
+    }
     const strokes = this.pinches();
     this.savePinches([]);
     const judged = judgePinches({
@@ -129,6 +138,9 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
     if (judged) {
       this.saveGame(judged);
       this.broadcast();
+    }
+    if (closeAt !== undefined) {
+      this.setAlarmAt(closeAt);
     }
   }
 
@@ -265,9 +277,7 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
               -PUZZLE_LIMITS.pinchesPerJudgement,
             ),
           );
-          this.ctx.storage.setAlarm(Date.now() + 700).catch((error: unknown) => {
-            console.error("Failed to schedule judging", error);
-          });
+          this.setAlarmAt(Date.now() + 700);
         }
         return;
       }
@@ -294,6 +304,16 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
       this.saveGame(withoutTile(game, game.puzzle, { id, roster }));
     }
     this.broadcast();
+  }
+
+  private closeAt() {
+    return z.number().safeParse(this.ctx.storage.kv.get("closeAt")).data;
+  }
+
+  private setAlarmAt(at: number) {
+    this.ctx.storage.setAlarm(Math.min(at, this.closeAt() ?? at)).catch((error: unknown) => {
+      console.error("Failed to set the room alarm", error);
+    });
   }
 
   private pinches(): Pinch[] {
@@ -413,6 +433,7 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
     kv.put(`${role}Secret`, secret);
     ws.serializeAttachment({ role } satisfies Attachment);
     if (role === "admin") {
+      kv.delete("closeAt");
       this.broadcast();
     } else {
       this.sendPlan(ws);
@@ -453,6 +474,14 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
         "roster",
         this.roster().filter((t) => t.id !== attachment.id),
       );
+    }
+    if (
+      attachment.role === "admin" &&
+      !this.openSockets(ws).some((other) => readAttachment(other).role === "admin")
+    ) {
+      const closeAt = Date.now() + 30_000;
+      this.ctx.storage.kv.put("closeAt", closeAt);
+      this.setAlarmAt(this.pinches().length === 0 ? closeAt : Date.now() + 700);
     }
     this.broadcast(ws);
     this.logConnections(ws);

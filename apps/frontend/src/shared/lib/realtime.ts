@@ -1,4 +1,4 @@
-const ENDED = ["replaced", "rejected", "full", "removed"] as const;
+const ENDED = ["replaced", "rejected", "full", "removed", "closed"] as const;
 
 export type ConnectionStatus = "connecting" | "open" | "reconnecting" | (typeof ENDED)[number];
 

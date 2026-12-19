@@ -1,6 +1,12 @@
 import { z } from "zod";
 
-export const CLOSE_CODE = { full: 4001, rejected: 4003, removed: 4002, replaced: 4000 } as const;
+export const CLOSE_CODE = {
+  closed: 4004,
+  full: 4001,
+  rejected: 4003,
+  removed: 4002,
+  replaced: 4000,
+} as const;
 
 export const roomIdSchema = z.string().regex(/^\d{4}$/);
 
