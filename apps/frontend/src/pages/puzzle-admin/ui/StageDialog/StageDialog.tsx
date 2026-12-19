@@ -88,7 +88,7 @@ export const StageDialog = ({
               )}
             </Button>
           )}
-          {publishing.sound !== null && (
+          {playing && publishing.sound !== null && (
             <Button
               className={styles.control}
               tooltip="Play the sound on the phones"
