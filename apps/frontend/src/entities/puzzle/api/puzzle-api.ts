@@ -32,19 +32,14 @@ export const SAMPLE_IMAGES = [
   { id: "peaks", label: "Mountain lake", thumb: peaksThumb, url: peaks },
 ] as const;
 
-export const uploadUrl = (roomId: string) =>
-  hc<AppType>(window.location.origin).api.puzzles[":roomId"].image.$url({ param: { roomId } });
-
-export const mediaUrl = (roomId: string, choice: ImageChoice) => {
+export const mediaUrl = (choice: ImageChoice, uploadUrl: string | null) => {
   if (choice.kind === "live") {
     return null;
   }
-  if (choice.kind === "sample") {
-    return (SAMPLE_IMAGES.find((s) => s.id === choice.id) ?? SAMPLE_IMAGES[0]).url;
+  if (choice.kind === "upload") {
+    return uploadUrl;
   }
-  const url = uploadUrl(roomId);
-  url.searchParams.set("v", String(choice.version));
-  return url.href;
+  return (SAMPLE_IMAGES.find((s) => s.id === choice.id) ?? SAMPLE_IMAGES[0]).url;
 };
 
 export const loadImage = async (url: string) => {

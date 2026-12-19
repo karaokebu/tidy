@@ -1,4 +1,3 @@
-import { loadImage } from "#/entities/puzzle/index.ts";
 import { openAudioPlayout } from "#/pages/puzzle-tile/model/audio-playout.ts";
 import {
   openFrameDecoder,
@@ -12,7 +11,6 @@ export type MediaFrame = {
   source: CanvasImageSource;
   width: number;
   height: number;
-  fit: "bounds" | "self";
 };
 
 export type PuzzleMedia = {
@@ -24,17 +22,6 @@ export type PuzzleMedia = {
 type LiveSource = { relayUrl: string; relayCat: string | null; streamId: string; track: string };
 
 type LiveMediaStatus = "loading" | "ready" | "error";
-
-export const openStillMedia = async (url: string): Promise<PuzzleMedia> => {
-  const image = await loadImage(url);
-  const frame: MediaFrame = {
-    fit: "bounds",
-    height: image.naturalHeight,
-    source: image,
-    width: image.naturalWidth,
-  };
-  return { dispose: () => {}, frame: () => frame, stats: () => null };
-};
 
 export const openLiveMedia = (
   { relayUrl, relayCat, streamId, track }: LiveSource,
@@ -118,7 +105,6 @@ export const openLiveMedia = (
       failures = 0;
       report("ready");
       return {
-        fit: "self",
         height: latest.displayHeight,
         source: latest,
         width: latest.displayWidth,

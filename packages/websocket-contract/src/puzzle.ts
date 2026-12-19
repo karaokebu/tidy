@@ -2,7 +2,6 @@ import { EDGES, PINCH_OUTCOMES, ROTATIONS } from "tiling-puzzle";
 import { z } from "zod";
 
 export const PUZZLE_LIMITS = {
-  imageBytes: 1_500_000,
   labelLength: 40,
   maxTiles: 10,
   messageBytes: 8192,

@@ -14,6 +14,7 @@ import { createTileEncoders, type TileEncoders } from "#/pages/puzzle-admin/mode
 import {
   openCamera,
   openFile,
+  openStill,
   type VideoCapture,
 } from "#/pages/puzzle-admin/model/video-capture.ts";
 import { createCleanup } from "#/shared/lib/cleanup.ts";
@@ -37,7 +38,12 @@ export type PublishSnapshot = {
   crops: readonly TileCrop[];
 };
 
-const FRAME_RATE = 60;
+const TIMING = {
+  still: { bitsPerPixel: 0.15, frameRate: 5 },
+  video: { bitsPerPixel: 0.05, frameRate: 60 },
+} as const;
+
+type Source = { kind: "camera" } | { kind: "file"; file: File } | { kind: "still"; url: string };
 
 const startFormSchema = z.object({ source: z.enum(["camera", "file"]) });
 
@@ -45,6 +51,7 @@ type Session = {
   capture: VideoCapture;
   encoders: TileEncoders;
   output: () => CanvasImageSource;
+  still: boolean;
   stop: () => void;
 };
 
@@ -54,6 +61,8 @@ export const createPublishController = (roomId: string) => {
   let session: Session | null = null;
   let announce: ((live: boolean) => void) | null = null;
   let startAt = 0;
+  let stillRun: { url: string; result: Promise<string> } | null = null;
+  let pendingStill: string | null = null;
   const store = createStore<PublishSnapshot>({
     crops: [],
     effect: "none",
@@ -76,77 +85,49 @@ export const createPublishController = (roomId: string) => {
     }
     session?.stop();
     session = null;
+    stillRun = null;
     update({ crops: [], message, paused: false, sound: null, status });
+  };
+
+  const fail = (still: boolean, message: string) => {
+    stop(still ? "idle" : "failed", still ? "" : message);
   };
 
   const follow = (current: Session, plan: StreamPlan) => {
     current.encoders.prepare(plan).catch((error: unknown) => {
       console.error("Failed to prepare the new crop plan", error);
       if (session === current) {
-        stop("failed", "Couldn't switch the layout");
+        fail(current.still, "Couldn't switch the layout");
       }
     });
   };
 
-  const handleMessage = (message: PuzzleServerMessage) => {
-    if (message.type === "pong") {
-      clock.receive(message);
-      return;
-    }
-    if (message.type !== "plan") {
-      return;
-    }
-    const { type: _type, relayCat, relayUrl, startAt: roundStartAt, ...plan } = message;
-    if (roundStartAt !== startAt && clock.now() < roundStartAt) {
-      session?.capture.playback.rewind();
-    }
-    startAt = roundStartAt;
-    if (relayUrl !== store.getSnapshot().relayUrl || relayCat !== store.getSnapshot().relayCat) {
-      update({ relayCat, relayUrl });
-    }
-    if (plan.layoutVersion === store.getSnapshot().plan?.layoutVersion) {
-      return;
-    }
-    update({ plan });
-    if (session) {
-      follow(session, plan);
-    }
-  };
-
-  const start = async (form: FormData) => {
-    const input = startFormSchema.safeParse(Object.fromEntries(form));
-    if (!input.success) {
-      return "Choose a source video";
-    }
-    const file = form.get("file");
-    const source =
-      input.data.source === "file"
-        ? file instanceof File && file.type.startsWith("video/")
-          ? { file, kind: "file" as const }
-          : null
-        : { kind: input.data.source };
-    if (!source) {
-      return "Choose a video file";
-    }
+  const open = async (source: Source) => {
     const { relayCat, relayUrl } = store.getSnapshot();
     if (!relayUrl) {
       return "The relay is not set up on this server";
     }
+    const still = source.kind === "still";
+    const timing = still ? TIMING.still : TIMING.video;
     stop();
-    update({ message: "", status: "starting" });
+    if (!still) {
+      update({ message: "", status: "starting" });
+    }
     const cleanup = createCleanup("the publisher");
     const isCurrent = () => session?.stop === cleanup.run;
     try {
       const capture = await (source.kind === "file"
         ? openFile(source.file)
-        : openCamera(FRAME_RATE));
+        : source.kind === "still"
+          ? openStill(source.url)
+          : openCamera(timing.frameRate));
       cleanup.add(capture.stop);
 
       const publisher = await openStreamPublisher({
         onClosed: (error) => {
           if (isCurrent()) {
             console.error("Lost the connection to the relay", error);
-            stop("failed", "Lost the connection to the relay");
+            fail(still, "Lost the connection to the relay");
           }
         },
         relayCat,
@@ -156,21 +137,24 @@ export const createPublishController = (roomId: string) => {
       cleanup.add(publisher.close);
 
       const encoders = createTileEncoders({
-        frameRate: FRAME_RATE,
+        bitsPerPixel: timing.bitsPerPixel,
+        frameRate: timing.frameRate,
         onError: (track, error) => {
           console.error(`Publishing ${track} failed`, error);
-          stop("failed", "The video stopped");
+          fail(still, "The video stopped");
         },
         onFrame: publisher.publish,
         onSwitch: (crops) => {
           publisher.setTracks(crops.map((crop) => crop.track));
-          update({ crops });
+          if (!still) {
+            update({ crops });
+          }
         },
         source: capture.size,
       });
       cleanup.add(encoders.close);
 
-      const applyEffect = createEffectStage(capture.size);
+      const applyEffect = still ? null : createEffectStage(capture.size);
       let output: CanvasImageSource = capture.image;
       let lastGroup = -1;
       let lastCapturedAt = 0;
@@ -192,9 +176,11 @@ export const createPublishController = (roomId: string) => {
         const group = Math.floor(capturedAt / STREAM_TIMING.groupMs);
         const keyFrame = group !== lastGroup;
         lastGroup = group;
-        output = applyEffect(capture.image, store.getSnapshot().effect);
+        output = applyEffect
+          ? applyEffect(capture.image, store.getSnapshot().effect)
+          : capture.image;
         encoders.encode({ capturedAt, image: output, keyFrame });
-      }, 1000 / FRAME_RATE);
+      }, 1000 / timing.frameRate);
       cleanup.add(() => {
         clearInterval(ticker);
       });
@@ -230,25 +216,94 @@ export const createPublishController = (roomId: string) => {
         capture,
         encoders,
         output: () => output,
+        still,
         stop: cleanup.run,
       };
-      update({
-        crops: [],
-        kind: source.kind,
-        paused: false,
-        sound: audible ? false : null,
-        source: capture.size,
-        status: "live",
-      });
+      if (source.kind !== "still") {
+        update({
+          crops: [],
+          kind: source.kind,
+          paused: false,
+          sound: audible ? false : null,
+          source: capture.size,
+          status: "live",
+        });
+      }
       follow(session, store.getSnapshot().plan ?? EMPTY_STREAM_PLAN);
       announce?.(true);
       return "";
     } catch (error) {
       console.error("Failed to start publishing", error);
       cleanup.run();
-      update({ status: "failed" });
+      if (!still) {
+        update({ status: "failed" });
+      }
       return "Couldn't start the stream";
     }
+  };
+
+  const showStill = async (url: string) => {
+    if (stillRun?.url !== url) {
+      pendingStill = store.getSnapshot().relayUrl === null ? url : null;
+      const run = { result: open({ kind: "still", url }), url };
+      stillRun = run;
+      const failed = (await run.result) !== "";
+      if (failed && stillRun === run) {
+        stillRun = null;
+      }
+      return run.result;
+    }
+    return stillRun.result;
+  };
+
+  const handleMessage = (message: PuzzleServerMessage) => {
+    if (message.type === "pong") {
+      clock.receive(message);
+      return;
+    }
+    if (message.type !== "plan") {
+      return;
+    }
+    const { type: _type, relayCat, relayUrl, startAt: roundStartAt, ...plan } = message;
+    if (roundStartAt !== startAt && clock.now() < roundStartAt) {
+      session?.capture.playback.rewind();
+    }
+    startAt = roundStartAt;
+    if (relayUrl !== store.getSnapshot().relayUrl || relayCat !== store.getSnapshot().relayCat) {
+      update({ relayCat, relayUrl });
+      if (relayUrl && pendingStill !== null && !session) {
+        showStill(pendingStill).catch((error: unknown) => {
+          console.error("Failed to show the picture", error);
+        });
+      }
+    }
+    if (plan.layoutVersion === store.getSnapshot().plan?.layoutVersion) {
+      return;
+    }
+    update({ plan });
+    if (session) {
+      follow(session, plan);
+    }
+  };
+
+  const start = async (form: FormData) => {
+    const input = startFormSchema.safeParse(Object.fromEntries(form));
+    if (!input.success) {
+      return "Choose a source video";
+    }
+    const file = form.get("file");
+    const source =
+      input.data.source === "file"
+        ? file instanceof File && file.type.startsWith("video/")
+          ? { file, kind: "file" as const }
+          : null
+        : { kind: input.data.source };
+    if (!source) {
+      return "Choose a video file";
+    }
+    pendingStill = null;
+    const message = await open(source);
+    return message;
   };
 
   return {
@@ -278,6 +333,7 @@ export const createPublishController = (roomId: string) => {
       const next = VIDEO_EFFECTS.indexOf(store.getSnapshot().effect) + 1;
       update({ effect: VIDEO_EFFECTS[next % VIDEO_EFFECTS.length] });
     },
+    showStill,
     start,
     subscribe: store.subscribeWith(() => {
       const puzzleSocket = openPuzzleSocket(roomId, {

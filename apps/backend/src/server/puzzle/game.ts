@@ -129,20 +129,17 @@ export const startGame = ({
   previous,
   tiles,
   start: { image, mediaAspect },
-  imageVersion,
   now,
 }: {
   previous: Game;
   tiles: Roster;
   start: Extract<PuzzleClientMessage, { type: "start" }>;
-  imageVersion: number | undefined;
   now: number;
 }): Game | null => {
   if (
     tiles.length < PUZZLE_LIMITS.minTiles ||
     tiles.length > PUZZLE_LIMITS.maxTiles ||
-    tiles.some((t) => !t.ready) ||
-    (image.kind === "upload" && imageVersion !== image.version)
+    tiles.some((t) => !t.ready)
   ) {
     return null;
   }

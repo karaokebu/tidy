@@ -1,13 +1,12 @@
 import {
   type ImageChoice,
   imageChoiceSchema,
-  PUZZLE_LIMITS,
   type PuzzleClientMessage,
   type PuzzleState,
 } from "websocket-contract";
 import { z } from "zod";
 
-import { loadImage, mediaUrl, openPuzzleSocket, uploadUrl } from "#/entities/puzzle/index.ts";
+import { loadImage, mediaUrl, openPuzzleSocket } from "#/entities/puzzle/index.ts";
 import { createStore } from "#/shared/lib/store.ts";
 
 import type { ConnectionStatus, RealtimeSocket } from "#/shared/lib/realtime.ts";
@@ -18,9 +17,8 @@ export type AdminSnapshot = {
   status: ConnectionStatus;
   state: PuzzleState | null;
   uploadVersion: number | null;
+  uploadUrl: string | null;
 };
-
-const uploadResultSchema = z.object({ version: z.number().int().positive() });
 
 const shrinkImage = async (file: File) => {
   const url = URL.createObjectURL(file);
@@ -49,12 +47,13 @@ export const readOrCreateSecret = (key: string) => {
   return secret;
 };
 
-export const createAdminClient = (roomId: string) => {
+export const createAdminClient = (roomId: string, showStill: (url: string) => Promise<string>) => {
   const secret = readOrCreateSecret(`karaokebu:puzzle-admin:${roomId}`);
   let socket: RealtimeSocket<PuzzleClientMessage> | null = null;
   const store = createStore<AdminSnapshot>({
     state: null,
     status: "connecting",
+    uploadUrl: null,
     uploadVersion: null,
   });
 
@@ -79,7 +78,10 @@ export const createAdminClient = (roomId: string) => {
       if (!image) {
         return "Choose a picture";
       }
-      const url = mediaUrl(roomId, image);
+      const url = mediaUrl(image, store.getSnapshot().uploadUrl);
+      if (image.kind !== "live" && url === null) {
+        return "Choose a picture";
+      }
       try {
         const still = url === null ? null : await loadImage(url);
         const size = still
@@ -87,6 +89,11 @@ export const createAdminClient = (roomId: string) => {
           : liveSource;
         if (!size) {
           return "Start the video first";
+        }
+        const failure = url === null ? "" : await showStill(url);
+        if (failure !== "") {
+          console.warn("Failed to publish the puzzle image", failure);
+          return "Couldn't load the picture";
         }
         socket?.send({ image, mediaAspect: size.width / size.height, type: "start" });
         return "";
@@ -101,6 +108,15 @@ export const createAdminClient = (roomId: string) => {
           if (message.type === "state") {
             const { type: _type, ...state } = message;
             store.update({ state });
+            const url =
+              state.puzzle && state.phase !== "lobby"
+                ? mediaUrl(state.puzzle.image, store.getSnapshot().uploadUrl)
+                : null;
+            if (url !== null) {
+              showStill(url).catch((error: unknown) => {
+                console.warn("Failed to publish the puzzle image", error);
+              });
+            }
           }
         },
         onOpen: () => {
@@ -123,22 +139,17 @@ export const createAdminClient = (roomId: string) => {
       }
       try {
         const blob = await shrinkImage(file);
-        if (blob.size > PUZZLE_LIMITS.imageBytes) {
-          return "That image is too large";
-        }
-        const res = await fetch(uploadUrl(roomId), {
-          body: blob,
-          headers: { "Content-Type": blob.type, "X-Puzzle-Secret": secret },
-          method: "PUT",
+        const previous = store.getSnapshot();
+        store.update({
+          uploadUrl: URL.createObjectURL(blob),
+          uploadVersion: (previous.uploadVersion ?? 0) + 1,
         });
-        const result = uploadResultSchema.safeParse(await res.json().catch(() => null)).data;
-        if (!res.ok || !result) {
-          return `Upload failed (${res.status})`;
+        if (previous.uploadUrl !== null) {
+          URL.revokeObjectURL(previous.uploadUrl);
         }
-        store.update({ uploadVersion: result.version });
         return "";
       } catch (error) {
-        console.warn("Failed to upload the puzzle image", error);
+        console.warn("Failed to read the puzzle image", error);
         return "Couldn't load the image";
       }
     },

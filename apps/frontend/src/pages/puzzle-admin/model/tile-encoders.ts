@@ -22,6 +22,7 @@ type Layout = {
 type TileEncodersOptions = {
   source: { width: number; height: number };
   frameRate: number;
+  bitsPerPixel: number;
   onFrame: (track: string, frame: EncodedFrame) => void;
   onSwitch: (crops: readonly TileCrop[]) => void;
   onError: (track: string, error: unknown) => void;
@@ -30,17 +31,19 @@ type TileEncodersOptions = {
 const openFrameEncoder = async ({
   crop: { source, output },
   frameRate,
+  bitsPerPixel,
   onFrame,
   onError,
 }: {
   crop: TileCrop;
   frameRate: number;
+  bitsPerPixel: number;
   onFrame: (frame: EncodedFrame) => void;
   onError: (error: unknown) => void;
 }): Promise<FrameEncoder> => {
   const config: VideoEncoderConfig = {
     avc: { format: "annexb" },
-    bitrate: Math.round(output.width * output.height * frameRate * 0.05),
+    bitrate: Math.round(output.width * output.height * frameRate * bitsPerPixel),
     codec: "avc1.42e02a",
     framerate: frameRate,
     hardwareAcceleration: "prefer-hardware",
@@ -113,6 +116,7 @@ const closeEncoders = (layout: Layout | null) => {
 export const createTileEncoders = ({
   source,
   frameRate,
+  bitsPerPixel,
   onFrame,
   onSwitch,
   onError,
@@ -146,6 +150,7 @@ export const createTileEncoders = ({
       const opened = await Promise.allSettled(
         layout.crops.map(async (crop) => {
           const encoder = await openFrameEncoder({
+            bitsPerPixel,
             crop,
             frameRate,
             onError: (error) => {
