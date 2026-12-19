@@ -32,11 +32,11 @@ import {
 import { planMessage } from "#/durable-objects/puzzle-room/stream-plan.ts";
 import { ClaimOwnerUsecase } from "#/server/puzzle/claim-owner.ts";
 import { EnterGameUsecase } from "#/server/puzzle/enter-game.ts";
+import { IssueRelayAccessUsecase } from "#/server/puzzle/issue-relay-access.ts";
 import { JoinTileUsecase } from "#/server/puzzle/join-tile.ts";
 import { JudgePinchesUsecase } from "#/server/puzzle/judge-pinches.ts";
 import { LeaveTileUsecase } from "#/server/puzzle/leave-tile.ts";
 import { publicState, type Game } from "#/server/puzzle/lib/game.ts";
-import { createRelayCats, relayUrl } from "#/server/puzzle/lib/relay.ts";
 import { MarkTileReadyUsecase } from "#/server/puzzle/mark-tile-ready.ts";
 import { RecordPinchUsecase } from "#/server/puzzle/record-pinch.ts";
 import { RemoveTileUsecase } from "#/server/puzzle/remove-tile.ts";
@@ -56,10 +56,12 @@ type PuzzleRoomEnv = {
 };
 
 export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
-  private readonly relayCats = createRelayCats(() => ({
+  private readonly relayAccess = new IssueRelayAccessUsecase(() => ({
     audience: this.env.MOQ_RELAY_ID,
     pem: this.env.MOQ_CAT_SIGNING_KEY,
+    publishToken: this.env.MOQ_RELAY_PUBLISH_TOKEN,
     roomId: this.ctx.id.name,
+    subscribeToken: this.env.MOQ_RELAY_SUBSCRIBE_TOKEN,
   }));
 
   public override fetch(request: Request): Response {
@@ -309,12 +311,7 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
 
   private sendPlan(ws: WebSocket, plan = readPlan(this.ctx.storage.kv)) {
     const { kv } = this.ctx.storage;
-    planMessage(readAttachment(ws), plan, {
-      cats: this.relayCats,
-      kv,
-      publishUrl: relayUrl(this.env.MOQ_RELAY_PUBLISH_TOKEN),
-      subscribeUrl: relayUrl(this.env.MOQ_RELAY_SUBSCRIBE_TOKEN),
-    })
+    planMessage(readAttachment(ws), plan, { kv, relayAccess: this.relayAccess })
       .then((message) => {
         if (message && plan.layoutVersion === readPlan(kv).layoutVersion) {
           send(ws, message);
