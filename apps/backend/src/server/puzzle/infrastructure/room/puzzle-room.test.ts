@@ -70,6 +70,10 @@ const openRoom = (env: Record<string, string> = {}) => {
     getWebSockets: () => sockets,
     id: { name: "1234", toString: () => "room-id" },
     storage: {
+      deleteAll: async () => {
+        await Promise.resolve();
+        storage.clear();
+      },
       kv: {
         delete: (key: string) => storage.delete(key),
         get: (key: string) => storage.get(key),
@@ -105,6 +109,9 @@ const openRoom = (env: Record<string, string> = {}) => {
   };
   return {
     admin: () => connect({ role: "admin", secret: SECRET.admin }),
+    alarm: async () => {
+      await room.alarm();
+    },
     publisher: (secret = SECRET.publisher) => connect({ role: "publisher", secret }),
     tile: (n: number, ready = true) => {
       const tile = connect({
@@ -422,6 +429,61 @@ describe("PuzzleRoom stream plan", () => {
     const other = room.publisher("someone-else-0123456789");
     expect(other.ws.closedWith).toBe("this room already has a publisher");
     expect(other.ws.received).toEqual([]);
+  });
+});
+
+describe("PuzzleRoom without its admin", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(10_200);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("closes the room for everyone 30 seconds after the admin leaves", async () => {
+    const room = openRoom();
+    const admin = room.admin();
+    const publisher = room.publisher();
+    const tile = room.tile(1);
+    admin.close();
+
+    vi.setSystemTime(10_200 + 29_999);
+    await room.alarm();
+    expect(tile.ws.closedWith).toBeNull();
+
+    vi.setSystemTime(10_200 + 30_000);
+    await room.alarm();
+    expect(tile.ws.closedWith).toBe("the host left");
+    expect(publisher.ws.closedWith).toBe("the host left");
+    expect(room.tile(2).ws.closedWith).toBe("room is not open");
+  });
+
+  it("keeps the room when the admin comes back in time", async () => {
+    const room = openRoom();
+    const admin = room.admin();
+    const tile = room.tile(1);
+    admin.close();
+    vi.setSystemTime(20_000);
+    const back = room.admin();
+
+    vi.setSystemTime(10_200 + 30_000);
+    await room.alarm();
+    expect(tile.ws.closedWith).toBeNull();
+    expect(back.ws.last("state")?.tiles.map((t) => t.id)).toEqual([tileId(1)]);
+  });
+
+  it("keeps the room while another admin socket stays connected", async () => {
+    const room = openRoom();
+    const first = room.admin();
+    room.admin();
+    const tile = room.tile(1);
+    first.close();
+
+    vi.setSystemTime(10_200 + 30_000);
+    await room.alarm();
+    expect(tile.ws.closedWith).toBeNull();
   });
 });
 

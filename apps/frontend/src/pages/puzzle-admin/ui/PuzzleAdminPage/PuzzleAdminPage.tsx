@@ -128,6 +128,7 @@ export const PuzzleAdminPage = ({
             <LiveStatus className={styles.connection}>
               {
                 {
+                  closed: "This room was closed",
                   connecting: "Connecting…",
                   full: "This room is full",
                   open: "",

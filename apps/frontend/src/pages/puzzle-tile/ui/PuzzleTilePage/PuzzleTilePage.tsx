@@ -42,7 +42,11 @@ export const PuzzleTilePage = ({ roomId, client, debug }: PuzzleTilePageProps) =
   const judgement = tile.state?.judgement;
   const ownResult = judgement && ownPinches(judgement.results, client.deviceId);
   const full = (tile.state?.puzzle?.placements.length ?? 0) >= PUZZLE_LIMITS.maxTiles;
-  const refused = tile.status === "rejected" || tile.status === "full" || tile.status === "removed";
+  const refused =
+    tile.status === "rejected" ||
+    tile.status === "full" ||
+    tile.status === "removed" ||
+    tile.status === "closed";
   const step =
     tile.status === "open"
       ? tile.fullscreen === "off"
@@ -70,6 +74,7 @@ export const PuzzleTilePage = ({ roomId, client, debug }: PuzzleTilePageProps) =
                   {
                     calibrate: "Adjust to your student ID",
                     connecting: {
+                      closed: "This room was closed",
                       connecting: "Joining the room…",
                       full: "Couldn't join",
                       open: "",
@@ -167,6 +172,11 @@ export const PuzzleTilePage = ({ roomId, client, debug }: PuzzleTilePageProps) =
           {tile.status === "full" && (
             <p className={styles.note}>
               <Ink>This room is full.</Ink>
+            </p>
+          )}
+          {tile.status === "closed" && (
+            <p className={styles.note}>
+              <Ink>The host left.</Ink>
             </p>
           )}
           {tile.status === "removed" && (
@@ -306,6 +316,7 @@ export const PuzzleTilePage = ({ roomId, client, debug }: PuzzleTilePageProps) =
                 {tile.status === "open"
                   ? "Couldn't load"
                   : {
+                      closed: "The host left",
                       connecting: "Reconnecting…",
                       full: "This room is full",
                       reconnecting: "Reconnecting…",

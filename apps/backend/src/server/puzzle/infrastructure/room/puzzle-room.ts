@@ -133,8 +133,20 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
     this.leave(ws);
   }
 
-  public override alarm() {
+  public override async alarm() {
+    const closeAt = this.closeAt();
+    if (closeAt !== undefined && Date.now() >= closeAt) {
+      for (const ws of this.openSockets()) {
+        ws.serializeAttachment({ role: "none" } satisfies Attachment);
+        ws.close(CLOSE_CODE.closed, "the host left");
+      }
+      await this.ctx.storage.deleteAll();
+      return;
+    }
     new JudgePinchesUsecase(this.room()).execute();
+    if (closeAt !== undefined) {
+      this.setAlarmAt(closeAt);
+    }
   }
 
   private async handleImage(request: Request): Promise<Response> {
@@ -276,11 +288,19 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
         kv.put("roster", roster);
       },
       scheduleJudge: (at) => {
-        this.ctx.storage.setAlarm(at).catch((error: unknown) => {
-          console.error("Failed to schedule judging", error);
-        });
+        this.setAlarmAt(at);
       },
     };
+  }
+
+  private closeAt() {
+    return z.number().safeParse(this.ctx.storage.kv.get("closeAt")).data;
+  }
+
+  private setAlarmAt(at: number) {
+    this.ctx.storage.setAlarm(Math.min(at, this.closeAt() ?? at)).catch((error: unknown) => {
+      console.error("Failed to set the room alarm", error);
+    });
   }
 
   private game(): Game {
@@ -418,6 +438,7 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
     }
     ws.serializeAttachment({ role } satisfies Attachment);
     if (role === "admin") {
+      this.ctx.storage.kv.delete("closeAt");
       this.broadcast();
     } else {
       this.sendPlan(ws);
@@ -449,6 +470,16 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
     const attachment = readAttachment(ws);
     if (attachment.role === "tile") {
       new LeaveTileUsecase(this.room(ws)).execute(attachment.id);
+    }
+    if (
+      attachment.role === "admin" &&
+      !this.openSockets(ws).some((other) => readAttachment(other).role === "admin")
+    ) {
+      const closeAt = Date.now() + 30_000;
+      this.ctx.storage.kv.put("closeAt", closeAt);
+      if (this.room().pinches().length === 0) {
+        this.setAlarmAt(closeAt);
+      }
     }
     this.broadcast(ws);
     this.logConnections(ws);

@@ -5,7 +5,8 @@ export type ConnectionStatus =
   | "replaced"
   | "rejected"
   | "full"
-  | "removed";
+  | "removed"
+  | "closed";
 
 export type RealtimeSocket<Out> = {
   send: (message: Out) => void;
@@ -22,7 +23,7 @@ export const createRealtimeSocket = <In, Out>({
 }: {
   url: () => URL;
   parse: (raw: string) => In | undefined;
-  closeCodes: { replaced: number; rejected: number; full: number; removed: number };
+  closeCodes: { replaced: number; rejected: number; full: number; removed: number; closed: number };
   onOpen: () => void;
   onMessage: (message: In) => void;
   onStatus: (status: ConnectionStatus) => void;
@@ -53,7 +54,7 @@ export const createRealtimeSocket = <In, Out>({
       if (disposed || socket !== ws) {
         return;
       }
-      const ended = (["replaced", "rejected", "full", "removed"] as const).find(
+      const ended = (["replaced", "rejected", "full", "removed", "closed"] as const).find(
         (status) => closeCodes[status] === event.code,
       );
       if (ended) {
