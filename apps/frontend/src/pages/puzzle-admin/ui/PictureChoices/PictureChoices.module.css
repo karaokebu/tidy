@@ -19,13 +19,15 @@
 }
 
 .choice {
+  --choice-inset: 0.375rem;
+
   composes: glass from "#/shared/styles/glass.module.css";
   position: relative;
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;
   gap: 0.25rem;
   min-height: 0;
-  padding: 0.375rem 0.375rem 0.5rem;
+  padding: var(--choice-inset) var(--choice-inset) 0.5rem;
   cursor: pointer;
   border-radius: var(--radius-m);
 }
@@ -70,7 +72,7 @@
   min-height: 0;
   aspect-ratio: 16 / 10;
   object-fit: cover;
-  border-radius: var(--radius-m);
+  border-radius: max(0px, var(--radius-m) - var(--choice-inset));
 }
 
 .uploadForm {
