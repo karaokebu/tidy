@@ -200,18 +200,11 @@ button.helpOpen {
   border-radius: 50%;
 }
 
-.addDialog {
-  composes: dialog from "#/shared/ui/GlassDialog/GlassDialog.module.css";
-}
-
-.addClose {
-  composes: close from "#/shared/ui/GlassDialog/GlassDialog.module.css";
-}
-
-.addTitle {
-  margin: 0;
-  font-size: 1.25rem;
-  line-height: 1.4;
+.announcer {
+  position: fixed;
+  top: 0;
+  left: 0;
+  pointer-events: none;
 }
 
 .progress {
