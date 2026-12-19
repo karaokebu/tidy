@@ -1,8 +1,5 @@
+import { EDGES, PINCH_OUTCOMES, ROTATIONS } from "tiling-puzzle";
 import { z } from "zod";
-
-const EDGES = ["top", "right", "bottom", "left"] as const;
-const ROTATIONS = [0, 90, 180, 270] as const;
-const PINCH_OUTCOMES = ["linked", "flipped", "shifted", "apart", "alone"] as const;
 
 export const PUZZLE_LIMITS = {
   imageBytes: 1_500_000,

@@ -13,6 +13,7 @@
     "typecheck": "tsc"
   },
   "dependencies": {
+    "tiling-puzzle": "workspace:*",
     "zod": "4.6.7"
   },
   "devDependencies": {

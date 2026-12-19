@@ -3,9 +3,7 @@ export {
   bodyRect,
   EDGES,
   fitImage,
-  oppositeEdge,
   pinchEdge,
-  rotateVec,
   ROTATIONS,
   unionBounds,
   viewRect,
@@ -27,11 +25,11 @@ export {
   type Arrangement,
   type LayoutTile,
 } from "#/layout.ts";
-export { packRects, type PackedRect, type Packing } from "#/packing.ts";
 export {
   addLinks,
   countGroups,
   ownPinches,
+  PINCH_OUTCOMES,
   resolvePinches,
   type Link,
   type PinchOutcome,
@@ -42,6 +40,5 @@ export {
   EMPTY_STREAM_PLAN,
   nextStreamPlan,
   STREAM_TIMING,
-  tileTrack,
   type StreamPlan,
 } from "#/stream-plan.ts";
