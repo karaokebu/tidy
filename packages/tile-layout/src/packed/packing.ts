@@ -1,4 +1,4 @@
-import type { Size } from "#/crop.ts";
+import type { Size } from "tiling-puzzle";
 
 type PackedRect = { rotation: 0 | 90; x: number; y: number };
 

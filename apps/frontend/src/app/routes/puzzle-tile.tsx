@@ -1,7 +1,7 @@
 import { data } from "react-router";
 import { roomIdSchema } from "websocket-contract";
 
-import { createTileClient, PuzzleTilePage } from "#/pages/puzzle-tile/index.ts";
+import { createDebugMonitor, createTileClient, PuzzleTilePage } from "#/pages/puzzle-tile/index.ts";
 import { apiContext } from "#/shared/api/index.ts";
 import { APP_NAME } from "#/shared/config/index.ts";
 import { LoadingScreen } from "#/shared/ui/index.ts";
@@ -32,7 +32,12 @@ export const loader = async ({ context, params }: Route.LoaderArgs) => {
 
 export const clientLoader = async ({ serverLoader }: Route.ClientLoaderArgs) => {
   const loaded = await serverLoader();
-  return { ...loaded, client: createTileClient(loaded.roomId) };
+  const client = createTileClient(loaded.roomId);
+  return {
+    ...loaded,
+    client,
+    debug: import.meta.env.KARAOKEBU_DEBUG === true ? createDebugMonitor(client) : null,
+  };
 };
 
 clientLoader.hydrate = true as const;

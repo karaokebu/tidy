@@ -16,6 +16,7 @@
     "@hono/zod-validator": "0.9.1",
     "hono": "5.0.3",
     "moqt-cat": "0.1.0",
+    "tile-layout": "workspace:*",
     "tiling-puzzle": "workspace:*",
     "websocket-contract": "workspace:*",
     "zod": "4.6.7"

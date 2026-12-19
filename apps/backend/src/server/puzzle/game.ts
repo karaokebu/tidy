@@ -1,13 +1,5 @@
-import {
-  addLinks,
-  ARRANGEMENTS,
-  countGroups,
-  extendLayout,
-  generateLayout,
-  isConnectedLayout,
-  resolvePinches,
-  shrinkLayout,
-} from "tiling-puzzle";
+import { ARRANGEMENTS, extendLayout, generateLayout, shrinkLayout } from "tile-layout";
+import { addLinks, countGroups, isConnectedLayout, resolvePinches } from "tiling-puzzle";
 import {
   CLOSE_CODE,
   pinchStrokeSchema,
@@ -57,6 +49,9 @@ export const LOBBY: Game = {
   solvedAt: null,
   streamStopped: false,
 };
+
+const arrangementAfter = (solved: Game["arrangement"]) =>
+  ({ centered: "scattered", packed: "centered", scattered: "scattered" } as const)[solved];
 
 export const isPlaced = (game: Game, id: string) =>
   game.puzzle?.placements.some((p) => p.id === id) ?? false;
@@ -126,7 +121,8 @@ export const startGame = ({
   ) {
     return null;
   }
-  const arrangement = previous.phase === "solved" ? "scattered" : previous.arrangement;
+  const arrangement =
+    previous.phase === "solved" ? arrangementAfter(previous.arrangement) : previous.arrangement;
   return {
     arrangement,
     judgement: null,
@@ -198,10 +194,11 @@ export const enterGame = ({
   }
   const startedAt = now + RESTART_COUNTDOWN_MS;
   if (game.phase === "solved") {
+    const arrangement = arrangementAfter(game.arrangement);
     return {
       game: {
         ...game,
-        arrangement: "scattered",
+        arrangement,
         judgement: null,
         links: [],
         phase: "playing",
@@ -209,7 +206,7 @@ export const enterGame = ({
           ...puzzle,
           placements: generateLayout(
             layoutTiles(roster.filter((t) => t.id === id || isPlaced(game, t.id))),
-            { arrangement: "scattered", mediaAspect: puzzle.mediaAspect, random: Math.random },
+            { arrangement, mediaAspect: puzzle.mediaAspect, random: Math.random },
           ),
           startedAt,
         },

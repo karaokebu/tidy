@@ -10,6 +10,12 @@ export const openFrameDecoder = (now: () => number, onError: (error: unknown) =>
   let setup: DecoderSetup | null = null;
   let submittedUntil = -Infinity;
   let waitingForKey = true;
+  let received = 0;
+  let dropped = 0;
+  let bytes = 0;
+  let recentLags: number[] = [];
+  let shown = 0;
+  let shownTimestamp: number | null = null;
   const decoder = new VideoDecoder({
     error: onError,
     output: (frame) => {
@@ -59,11 +65,15 @@ export const openFrameDecoder = (now: () => number, onError: (error: unknown) =>
       }
     },
     decode: (frame: StreamFrame) => {
+      received++;
+      bytes += frame.data.byteLength;
+      recentLags = [...recentLags.slice(-29), now() - frame.capturedAt];
       const inserted = insertPending(pending, frame, {
         playoutTime: playoutTime(),
         submittedUntil,
       });
       ({ pending } = inserted);
+      dropped += inserted.dropped ? 1 : 0;
       waitingForKey ||= inserted.dropped;
     },
     latest: () => {
@@ -80,16 +90,36 @@ export const openFrameDecoder = (now: () => number, onError: (error: unknown) =>
       for (const frame of taken.submit) {
         submit(frame);
       }
-      const { stale, shown } = selectShown(
+      const selected = selectShown(
         decoded.map((frame) => frame.timestamp / 1000),
         time,
       );
-      for (const frame of decoded.splice(0, stale)) {
+      for (const frame of decoded.splice(0, selected.stale)) {
         frame.close();
       }
-      return shown ? (decoded[0] ?? null) : null;
+      const current = selected.shown ? (decoded[0] ?? null) : null;
+      if (current && current.timestamp !== shownTimestamp) {
+        shown++;
+        shownTimestamp = current.timestamp;
+      }
+      return current;
     },
+    stats: () => ({
+      bytes,
+      codec: setup ? `${setup.codec} ${setup.codedWidth}×${setup.codedHeight}` : null,
+      decoded: decoded.length,
+      dropped,
+      lagMaxMs: recentLags.length > 0 ? Math.max(...recentLags) : null,
+      lagMs: recentLags.at(-1) ?? null,
+      pending: pending.length,
+      queued: decoder.state === "closed" ? 0 : decoder.decodeQueueSize,
+      received,
+      shown,
+      shownDelayMs: shownTimestamp === null ? null : now() - shownTimestamp / 1000,
+    }),
   };
 };
 
 export type FrameDecoder = ReturnType<typeof openFrameDecoder>;
+
+export type FrameDecoderStats = ReturnType<FrameDecoder["stats"]>;

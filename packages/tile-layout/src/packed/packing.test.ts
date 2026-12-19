@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { packRects, type Packing } from "#/packing.ts";
+import { packRects, type Packing } from "#/packed/packing.ts";
 
-import type { Size } from "#/crop.ts";
+import type { Size } from "tiling-puzzle";
 
 type Box = { bottom: number; left: number; right: number; top: number };
 

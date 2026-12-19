@@ -139,5 +139,10 @@ export const createServerClock = () => {
         document.removeEventListener("visibilitychange", onVisibilityChange);
       };
     },
+    stats: () => ({
+      now: localNow() + offset,
+      offsetMs: offset,
+      rttMs: samples.length > 0 ? Math.min(...samples.map((s) => s.receivedAt - s.sentAt)) : null,
+    }),
   };
 };

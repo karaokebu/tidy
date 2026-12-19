@@ -482,6 +482,7 @@ export const createTileClient = (roomId: string) => {
       update({ guided: true });
     },
     getSnapshot: store.getSnapshot,
+    inspect: () => ({ clock: clock.stats(), media: media?.current?.stats() ?? null }),
     subscribe,
     trackPointer: (
       phase: "down" | "move" | "up" | "cancel",
