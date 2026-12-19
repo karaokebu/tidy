@@ -2,6 +2,7 @@ export {
   imageChoiceSchema,
   parsePuzzleClientMessage,
   parsePuzzleServerMessage,
+  pinchStrokeSchema,
   PUZZLE_LIMITS,
   puzzleStateSchema,
   RESTART_COUNTDOWN_MS,
@@ -14,4 +15,4 @@ export {
   type RoomTile,
   type TileDevice,
 } from "#/puzzle.ts";
-export { broadcastPath, CLOSE_CODE, MOQ_RELAY_URL, roomIdSchema, streamIdSchema } from "#/room.ts";
+export { broadcastPath, CLOSE_CODE, MOQ_RELAY_URL, roomIdSchema } from "#/room.ts";

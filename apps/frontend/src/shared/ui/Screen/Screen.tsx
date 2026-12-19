@@ -3,7 +3,7 @@ import { useId, ViewTransition, type ReactNode } from "react";
 import { Link } from "react-router";
 
 import { APP_NAME } from "#/shared/config/index.ts";
-import { restoreFocus } from "#/shared/lib/restore-focus.ts";
+import { restoreFocus } from "#/shared/lib/interaction.ts";
 import { Ink } from "#/shared/ui/Ink/index.ts";
 import { Logo } from "#/shared/ui/Logo/index.ts";
 import styles from "#/shared/ui/Screen/Screen.module.css";

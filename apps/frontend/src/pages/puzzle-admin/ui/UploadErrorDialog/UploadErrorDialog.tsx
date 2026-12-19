@@ -1,9 +1,9 @@
 import { useId } from "react";
 
-import { UploadSimpleIcon, XIcon } from "@phosphor-icons/react";
+import { UploadSimpleIcon } from "@phosphor-icons/react";
 
 import styles from "#/pages/puzzle-admin/ui/UploadErrorDialog/UploadErrorDialog.module.css";
-import { Button } from "#/shared/ui/index.ts";
+import { GlassDialog } from "#/shared/ui/index.ts";
 
 type UploadErrorDialogProps = {
   kind: "image" | "video";
@@ -12,25 +12,15 @@ type UploadErrorDialogProps = {
 };
 
 export const UploadErrorDialog = ({ kind, message, uploadAction }: UploadErrorDialogProps) => {
-  const titleId = useId();
   const messageId = useId();
 
   return (
-    <dialog
-      ref={(dialog) => {
-        if (dialog && dialog.dataset.shown === undefined) {
-          dialog.dataset.shown = "";
-          dialog.showModal();
-        }
-      }}
-      role="alertdialog"
-      aria-labelledby={titleId}
-      aria-describedby={messageId}
-      className={styles.dialog}
+    <GlassDialog
+      openOnMount
+      alert
+      describedBy={messageId}
+      title={kind === "video" ? "Couldn't use that video" : "Couldn't use that image"}
     >
-      <h2 id={titleId} className={styles.title}>
-        {kind === "video" ? "Couldn't use that video" : "Couldn't use that image"}
-      </h2>
       <p id={messageId} className={styles.message}>
         {message}
       </p>
@@ -51,11 +41,6 @@ export const UploadErrorDialog = ({ kind, message, uploadAction }: UploadErrorDi
           {kind === "video" ? "Choose another video" : "Choose another image"}
         </label>
       </form>
-      <form method="dialog">
-        <Button type="submit" className={styles.close} aria-label="Close">
-          <XIcon weight="bold" aria-hidden="true" />
-        </Button>
-      </form>
-    </dialog>
+    </GlassDialog>
   );
 };

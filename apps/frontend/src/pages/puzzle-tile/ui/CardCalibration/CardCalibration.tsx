@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type MouseEvent } from "react";
 
 import { ArrowsHorizontalIcon } from "@phosphor-icons/react";
 
@@ -15,6 +15,12 @@ type CardCalibrationProps = {
   initialWidthPx: number;
   onConfirm: (cardWidthPx: number) => void;
 };
+
+const widthAt = (event: MouseEvent<HTMLElement>) =>
+  clampCardWidth(
+    event.clientX - event.currentTarget.getBoundingClientRect().left,
+    event.currentTarget.clientWidth,
+  );
 
 export const CardCalibration = ({ formId, initialWidthPx, onConfirm }: CardCalibrationProps) => {
   const [widthPx, setWidthPx] = useState(() => clampCardWidth(initialWidthPx, window.innerWidth));
@@ -35,12 +41,7 @@ export const CardCalibration = ({ formId, initialWidthPx, onConfirm }: CardCalib
         aria-valuemax={Math.max(Math.round(window.innerWidth), CARD_WIDTH_MIN_PX)}
         aria-valuenow={Math.round(widthPx)}
         onClick={(event) => {
-          setWidthPx(
-            clampCardWidth(
-              event.clientX - event.currentTarget.getBoundingClientRect().left,
-              event.currentTarget.clientWidth,
-            ),
-          );
+          setWidthPx(widthAt(event));
         }}
         onPointerDown={(event) => {
           if (event.target instanceof Element && event.target.closest(`.${styles.handle}`)) {
@@ -49,12 +50,7 @@ export const CardCalibration = ({ formId, initialWidthPx, onConfirm }: CardCalib
         }}
         onPointerMove={(event) => {
           if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-            setWidthPx(
-              clampCardWidth(
-                event.clientX - event.currentTarget.getBoundingClientRect().left,
-                event.currentTarget.clientWidth,
-              ),
-            );
+            setWidthPx(widthAt(event));
           }
         }}
         onKeyDown={(event) => {

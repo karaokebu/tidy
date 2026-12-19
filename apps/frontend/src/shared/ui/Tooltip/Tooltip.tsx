@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { dismissOnEscape } from "#/shared/lib/dismiss-on-escape.ts";
+import { dismissOnEscape } from "#/shared/lib/interaction.ts";
 import styles from "#/shared/ui/Tooltip/Tooltip.module.css";
 
 type TooltipProps = {

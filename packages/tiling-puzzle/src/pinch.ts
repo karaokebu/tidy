@@ -19,7 +19,7 @@ export type PinchStroke = {
 
 export type Link = { a: string; b: string };
 
-const PINCH_OUTCOMES = ["linked", "flipped", "shifted", "apart", "alone"] as const;
+export const PINCH_OUTCOMES = ["linked", "flipped", "shifted", "apart", "alone"] as const;
 
 export type PinchOutcome = (typeof PINCH_OUTCOMES)[number];
 

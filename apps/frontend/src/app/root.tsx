@@ -20,7 +20,7 @@ import faviconUrl from "#/app/favicon.png";
 import ogImageUrl from "#/app/og-image.png";
 import { ErrorPage } from "#/pages/error/index.ts";
 import { APP_DESCRIPTION, APP_NAME } from "#/shared/config/index.ts";
-import { lightDismiss } from "#/shared/lib/light-dismiss.ts";
+import { lightDismiss } from "#/shared/lib/interaction.ts";
 import { FluidBackdrop } from "#/shared/ui/index.ts";
 import {
   inAppBrowserOf,

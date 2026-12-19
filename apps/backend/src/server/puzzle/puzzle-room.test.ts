@@ -7,7 +7,7 @@ import {
   type TileDevice,
 } from "websocket-contract";
 
-import { PuzzleRoom } from "#/server/puzzle/infrastructure/room/puzzle-room.ts";
+import { PuzzleRoom } from "#/server/puzzle/puzzle-room.ts";
 
 class FakeSocket {
   public readyState: number = WebSocket.OPEN;
@@ -422,6 +422,22 @@ describe("PuzzleRoom stream plan", () => {
     const other = room.publisher("someone-else-0123456789");
     expect(other.ws.closedWith).toBe("this room already has a publisher");
     expect(other.ws.received).toEqual([]);
+  });
+
+  it("ignores a second hello on a socket that has already joined", () => {
+    const room = openRoom();
+    const admin = room.admin();
+    const tile = room.tile(1);
+    tile.send({
+      device: phone,
+      id: tileId(2),
+      role: "tile",
+      secret: "tile-secret-2-0123456789",
+      type: "hello",
+    });
+    tile.send({ role: "publisher", secret: SECRET.publisher, type: "hello" });
+    expect(admin.ws.last("state")?.tiles.map((t) => t.id)).toEqual([tileId(1)]);
+    expect(room.publisher().ws.closedWith).toBeNull();
   });
 });
 

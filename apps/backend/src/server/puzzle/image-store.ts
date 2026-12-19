@@ -1,5 +1,6 @@
-import { PUZZLE_LIMITS } from "websocket-contract";
 import { z } from "zod";
+
+const CHUNK_BYTES = 1_000_000;
 
 const imageMetaSchema = z.object({
   chunks: z.number().int().positive(),
@@ -23,10 +24,10 @@ export const writeImage = (
   { bytes, type }: { bytes: ArrayBuffer; type: string },
 ) => {
   const previous = readImageMeta(kv);
-  const chunks = Math.ceil(bytes.byteLength / PUZZLE_LIMITS.mediaChunkBytes);
+  const chunks = Math.ceil(bytes.byteLength / CHUNK_BYTES);
   for (let i = 0; i < chunks; i++) {
-    const offset = i * PUZZLE_LIMITS.mediaChunkBytes;
-    kv.put(`image:${i}`, bytes.slice(offset, offset + PUZZLE_LIMITS.mediaChunkBytes));
+    const offset = i * CHUNK_BYTES;
+    kv.put(`image:${i}`, bytes.slice(offset, offset + CHUNK_BYTES));
   }
   for (let i = chunks; i < (previous?.chunks ?? 0); i++) {
     kv.delete(`image:${i}`);

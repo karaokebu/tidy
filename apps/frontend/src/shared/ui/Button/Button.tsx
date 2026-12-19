@@ -33,6 +33,15 @@ export const Button = ({
   const navigation = useNavigation();
   const base = variant === "primary" ? styles.primary : styles.button;
   const classes = className ? `${base} ${className}` : base;
+  const content = (
+    <>
+      <span className={styles.content}>
+        {icon && <span className={styles.icon}>{icon}</span>}
+        {children}
+      </span>
+      <Spinner className={styles.spinner} />
+    </>
+  );
 
   const control =
     to === undefined ? (
@@ -50,11 +59,7 @@ export const Button = ({
           onClick?.(event);
         }}
       >
-        <span className={styles.content}>
-          {icon && <span className={styles.icon}>{icon}</span>}
-          {children}
-        </span>
-        <Spinner className={styles.spinner} />
+        {content}
       </button>
     ) : (
       <Link
@@ -67,11 +72,7 @@ export const Button = ({
           document.documentElement.dataset.direction = direction ?? "forward";
         }}
       >
-        <span className={styles.content}>
-          {icon && <span className={styles.icon}>{icon}</span>}
-          {children}
-        </span>
-        <Spinner className={styles.spinner} />
+        {content}
       </Link>
     );
 

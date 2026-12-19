@@ -1,11 +1,6 @@
-export type ConnectionStatus =
-  | "connecting"
-  | "open"
-  | "reconnecting"
-  | "replaced"
-  | "rejected"
-  | "full"
-  | "removed";
+const ENDED = ["replaced", "rejected", "full", "removed"] as const;
+
+export type ConnectionStatus = "connecting" | "open" | "reconnecting" | (typeof ENDED)[number];
 
 export type RealtimeSocket<Out> = {
   send: (message: Out) => void;
@@ -22,7 +17,7 @@ export const createRealtimeSocket = <In, Out>({
 }: {
   url: () => URL;
   parse: (raw: string) => In | undefined;
-  closeCodes: { replaced: number; rejected: number; full: number; removed: number };
+  closeCodes: Record<(typeof ENDED)[number], number>;
   onOpen: () => void;
   onMessage: (message: In) => void;
   onStatus: (status: ConnectionStatus) => void;
@@ -53,9 +48,7 @@ export const createRealtimeSocket = <In, Out>({
       if (disposed || socket !== ws) {
         return;
       }
-      const ended = (["replaced", "rejected", "full", "removed"] as const).find(
-        (status) => closeCodes[status] === event.code,
-      );
+      const ended = ENDED.find((status) => closeCodes[status] === event.code);
       if (ended) {
         onStatus(ended);
         return;
@@ -95,11 +88,8 @@ export const estimateClockOffset = (samples: readonly ClockSample[]): number | n
 
 const CLOCK_BURST = 5;
 
-// Date.now() は OS の時計の補正で跳ぶので、単調に進む performance.now() を基準にする
 const localNow = () => performance.timeOrigin + performance.now();
 
-// サーバー (Durable Object) の時計に合わせる。ping を数発まとめて打ち、往復が最短の計測を使う。
-// 回線の遅延が揺れても (Starlink の衛星の切り替えなど)、まとめて打てば揺れていない計測が残りやすい
 export const createServerClock = () => {
   let samples: ClockSample[] = [];
   let offset = 0;
@@ -121,7 +111,6 @@ export const createServerClock = () => {
   };
 
   return {
-    // 接続が開いたときに呼ぶ
     burst,
     now: () => localNow() + offset,
     receive: ({ t0, serverTime }: { t0: number; serverTime: number }) => {
@@ -133,7 +122,6 @@ export const createServerClock = () => {
     start: (send: (t0: number) => void) => {
       ping = send;
       const resync = setInterval(burst, 15_000);
-      // スリープ中は performance.now() が止まることがあるので、復帰したら前の計測を捨てて測り直す
       const onVisibilityChange = () => {
         if (document.visibilityState === "visible") {
           samples = [];

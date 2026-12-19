@@ -1,7 +1,7 @@
 export {
   loadImage,
   mediaUrl,
+  openPuzzleSocket,
   SAMPLE_IMAGES,
-  socketUrl,
   uploadUrl,
 } from "#/entities/puzzle/api/puzzle-api.ts";

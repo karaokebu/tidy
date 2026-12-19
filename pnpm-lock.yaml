@@ -403,6 +403,9 @@ importers:
 
   packages/websocket-contract:
     dependencies:
+      tiling-puzzle:
+        specifier: workspace:*
+        version: link:../tiling-puzzle
       zod:
         specifier: 4.6.7
         version: 4.6.7

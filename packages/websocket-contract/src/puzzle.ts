@@ -1,22 +1,20 @@
+import { EDGES, PINCH_OUTCOMES, ROTATIONS } from "tiling-puzzle";
 import { z } from "zod";
-
-const EDGES = ["top", "right", "bottom", "left"] as const;
-const ROTATIONS = [0, 90, 180, 270] as const;
-const PINCH_OUTCOMES = ["linked", "flipped", "shifted", "apart", "alone"] as const;
 
 export const PUZZLE_LIMITS = {
   imageBytes: 1_500_000,
+  labelLength: 40,
   maxTiles: 10,
-  mediaChunkBytes: 1_000_000,
   messageBytes: 8192,
   minTiles: 2,
+  mm: { max: 600, min: 10 },
   pinchesPerJudgement: 64,
   sockets: 24,
 } as const;
 
 export const RESTART_COUNTDOWN_MS = 3000;
 
-const mm = z.number().min(10).max(600);
+const mm = z.number().min(PUZZLE_LIMITS.mm.min).max(PUZZLE_LIMITS.mm.max);
 const time = z.number().nonnegative();
 
 const tileSpecSchema = z.object({
@@ -31,7 +29,7 @@ const pixels = z.number().int().min(1).max(20_000);
 const resolutionSchema = z.object({ height: pixels, width: pixels });
 
 export const tileDeviceSchema = z.object({
-  label: z.string().min(1).max(40),
+  label: z.string().min(1).max(PUZZLE_LIMITS.labelLength),
   resolution: resolutionSchema,
   sizeSource: z.enum(["catalog", "card", "estimate"]),
   spec: tileSpecSchema,
@@ -59,10 +57,10 @@ const helloSchema = z.discriminatedUnion("role", [
   }),
 ]);
 
-const pinchStrokeSchema = z.object({
+export const pinchStrokeSchema = z.object({
   edge: z.enum(EDGES),
   endAt: time,
-  offsetMm: z.number().min(-600).max(600),
+  offsetMm: z.number().min(-PUZZLE_LIMITS.mm.max).max(PUZZLE_LIMITS.mm.max),
   startAt: time,
 });
 

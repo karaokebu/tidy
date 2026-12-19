@@ -15,7 +15,6 @@ const handleRequest = async (
     {
       onError: (error: unknown) => {
         status = 500;
-        // シェル描画前のエラーは React Router 側でログされる
         if (shellRendered) {
           console.error(error);
         }
@@ -25,7 +24,6 @@ const handleRequest = async (
   );
   shellRendered = true;
 
-  // クローラーには全コンテンツの描画を待ってから返す
   const userAgent = request.headers.get("user-agent");
   if ((userAgent !== null && isbot(userAgent)) || routerContext.isSpaMode) {
     await body.allReady;

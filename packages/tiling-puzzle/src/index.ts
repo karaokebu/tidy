@@ -24,6 +24,7 @@ export {
   addLinks,
   countGroups,
   ownPinches,
+  PINCH_OUTCOMES,
   resolvePinches,
   type Link,
   type PinchOutcome,
@@ -34,6 +35,5 @@ export {
   EMPTY_STREAM_PLAN,
   nextStreamPlan,
   STREAM_TIMING,
-  tileTrack,
   type StreamPlan,
 } from "#/stream-plan.ts";

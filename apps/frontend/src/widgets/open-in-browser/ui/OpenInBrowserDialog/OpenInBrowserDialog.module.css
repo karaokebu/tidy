@@ -1,15 +1,4 @@
-.dialog {
-  composes: dialog from "#/shared/ui/GlassDialog/GlassDialog.module.css";
-}
-
-.title {
-  margin: 0;
-  font-size: 1.25rem;
-  line-height: 1.4;
-}
-
 .pointerTitle {
-  composes: title;
   position: fixed;
   right: 1.5rem;
   bottom: 8.5rem;
@@ -17,10 +6,6 @@
 
 .open {
   composes: primary from "#/shared/ui/Button/Button.module.css";
-}
-
-.close {
-  composes: close from "#/shared/ui/GlassDialog/GlassDialog.module.css";
 }
 
 .pointer {

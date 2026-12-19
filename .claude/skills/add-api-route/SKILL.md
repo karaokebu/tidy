@@ -10,8 +10,8 @@ description: backend (Hono) に /api 配下のルートを追加し、zod + zVal
 ## 構成
 
 - `apps/backend/src/index.ts`: Hono アプリ本体 (`basePath("/api")`)。`export type AppType` と `export default app`
-- `apps/backend/src/routes/<name>/index.ts`: リソースごとのサブアプリ (`puzzles/index.ts` など)。`index.ts` で `.route("/songs", songsRoute)` とつなぐ。**ここには入力の検証とレスポンスの組み立てだけを書き、処理は usecase を呼ぶ**。リクエストの zod スキーマ (`xxxRequest`。param と header のように対象が分かれるときは `xxxRequestHeader` など) とレスポンスの型 (`XxxResponse`) は横の `schema.ts` に置き、`c.json(body satisfies XxxResponse)` で当てる (`satisfies` なら RPC の型推論は崩れない)
-- `apps/backend/src/server/<domain>/`: ドメインごとの処理。`domain/` (型・スキーマ・純粋な処理)、`usecases/*.ts` (1 ファイル 1 操作。`class XxxUsecase` の `execute()` で実行する)、`infrastructure/` (保存先・Durable Object) に分ける (`apps/backend/README.md` 参照)
+- `apps/backend/src/routes/<name>/index.ts`: リソースごとのサブアプリ (`puzzles/index.ts` など)。`index.ts` で `.route("/songs", songsRoute)` とつなぐ。**ここには入力の検証とレスポンスの組み立てだけを書き、処理は `server/<domain>/` の関数や Durable Object を呼ぶ**。リクエストの zod スキーマ (`xxxRequest`。param と header のように対象が分かれるときは `xxxRequestHeader` など) とレスポンスの型 (`XxxResponse`) は横の `schema.ts` に置き、`c.json(body satisfies XxxResponse)` で当てる (`satisfies` なら RPC の型推論は崩れない)
+- `apps/backend/src/server/<domain>/`: ドメインごとの処理。型・スキーマと状態遷移の純粋関数 (`puzzle/game.ts` など) と、保存先・Durable Object (`puzzle/puzzle-room.ts` など) に分ける。1 操作ごとのクラスやファイルは作らない (`apps/backend/README.md` 参照)
 - `apps/frontend/src/shared/api/`: RPC クライアントを入れる `apiContext` (React Router の context) と、その型 `ApiClient`。frontend は backend を **`import type { AppType }` でしか参照できない** (Oxlint で強制)
 - `apps/worker/src/worker.ts`: `/api/*` を backend に、それ以外を React Router に渡す。backend を直接呼ぶ RPC クライアントを `RouterContextProvider` の `apiContext` に入れて渡す (ネットワークを経由しない)
 
@@ -32,17 +32,14 @@ export type SongNotFoundResponse = { error: "Song not found" };
 // routes/songs/index.ts
 export const songsRoute = new Hono()
   .get("/:id", zValidator("param", getSongRequest), (c) => {
-    const found = new GetSongUsecase(songStore).execute(c.req.valid("param").id);
+    const found = findSong(c.req.valid("param").id);
     if (!found) {
       return c.json({ error: "Song not found" } satisfies SongNotFoundResponse, 404);
     }
     return c.json(found satisfies GetSongResponse);
   })
   .post("/", zValidator("json", createSongRequest), (c) =>
-    c.json(
-      new CreateSongUsecase(songStore).execute(c.req.valid("json")) satisfies CreateSongResponse,
-      201,
-    ),
+    c.json(createSong(c.req.valid("json")) satisfies CreateSongResponse, 201),
   );
 ```
 

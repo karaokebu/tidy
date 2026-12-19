@@ -6,16 +6,44 @@ import { Button } from "#/shared/ui/Button/index.ts";
 import styles from "#/shared/ui/GlassDialog/GlassDialog.module.css";
 
 type GlassDialogProps = {
-  ref: Ref<HTMLDialogElement>;
   title: string;
-  children: ReactNode;
-};
+  children?: ReactNode;
+  titleClassName?: string;
+  describedBy?: string;
+  alert?: boolean;
+} & ({ ref: Ref<HTMLDialogElement>; openOnMount?: never } | { ref?: never; openOnMount: true });
 
-export const GlassDialog = ({ ref, title, children }: GlassDialogProps) => {
+export const GlassDialog = ({
+  ref,
+  title,
+  children,
+  titleClassName,
+  describedBy,
+  alert = false,
+  openOnMount,
+}: GlassDialogProps) => {
   const titleId = useId();
   return (
-    <dialog ref={ref} aria-labelledby={titleId} className={styles.dialog}>
-      <h2 id={titleId} className={styles.title}>
+    <dialog
+      ref={
+        openOnMount
+          ? (dialog) => {
+              if (dialog && dialog.dataset.shown === undefined) {
+                dialog.dataset.shown = "";
+                dialog.showModal();
+              }
+            }
+          : ref
+      }
+      role={alert ? "alertdialog" : undefined}
+      aria-labelledby={titleId}
+      aria-describedby={describedBy}
+      className={styles.dialog}
+    >
+      <h2
+        id={titleId}
+        className={titleClassName ? `${styles.title} ${titleClassName}` : styles.title}
+      >
         {title}
       </h2>
       {children}
