@@ -11,4 +11,6 @@ const app = new Hono<{ Bindings: AppBindings }>()
   .route("/puzzles", puzzlesRoute);
 
 export type AppType = typeof app;
+export type { AppBindings } from "#/lib/bindings.ts";
+
 export default app;
