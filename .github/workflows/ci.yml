@@ -39,6 +39,7 @@ jobs:
       - uses: $/.github/actions/setup
       - run: pnpm --filter websocket-contract typecheck
       - run: pnpm --filter tiling-puzzle typecheck
+      - run: pnpm --filter tile-layout typecheck
       - run: pnpm --filter backend typecheck
       - run: pnpm --filter frontend typecheck
       - run: pnpm --filter worker typecheck
@@ -52,6 +53,7 @@ jobs:
       - uses: $/.github/actions/setup
       - run: pnpm --filter frontend test
       - run: pnpm --filter tiling-puzzle test
+      - run: pnpm --filter tile-layout test
       - run: pnpm --filter websocket-contract test
       - run: pnpm --filter backend test
       - run: pnpm --filter triage test

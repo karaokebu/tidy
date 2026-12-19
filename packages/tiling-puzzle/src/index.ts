@@ -1,10 +1,13 @@
+export { isConnectedLayout, neighborsOf } from "#/adjacency.ts";
 export { planCrops, type CropTile, type Size, type TileCrop } from "#/crop.ts";
 export {
   bodyRect,
+  contactSide,
   EDGES,
   fitImage,
   oppositeEdge,
   pinchEdge,
+  rectsOverlap,
   rotateVec,
   ROTATIONS,
   unionBounds,
@@ -17,17 +20,6 @@ export {
   type TileSpec,
   type Vec,
 } from "#/geometry.ts";
-export {
-  ARRANGEMENTS,
-  extendLayout,
-  generateLayout,
-  isConnectedLayout,
-  neighborsOf,
-  shrinkLayout,
-  type Arrangement,
-  type LayoutTile,
-} from "#/layout.ts";
-export { packRects, type PackedRect, type Packing } from "#/packing.ts";
 export {
   addLinks,
   countGroups,
