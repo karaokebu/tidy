@@ -19,16 +19,17 @@ Discord ──POST /discord/interactions (/ask)──▶ triage ──▶ 同じ
 | `agent/system-prompt.md`  | エージェントへの指示                                                                        |
 | `src/managed-agents.json` | Anthropic 側のエージェント・環境・保管庫の ID。`pnpm --filter triage provision` が書き込む  |
 
-エージェントは Anthropic 側のサンドボックスで動き、New Relic (NerdGraph) とこのリポジトリを読む。New Relic のキーは Anthropic の保管庫に置き、サンドボックスには実物を渡さない (`api.newrelic.com` 宛てのリクエストのヘッダーにだけ差し込まれる)。届く先は `api.newrelic.com` と `github.com` に絞ってある。
+エージェントは Anthropic 側のサンドボックスで動き、New Relic (NerdGraph)、Cloudflare (`cf` CLI)、このリポジトリを読む。New Relic のキーと Cloudflare のトークンは Anthropic の保管庫に置き、サンドボックスには実物を渡さない (それぞれ `api.newrelic.com` と `api.cloudflare.com` 宛てのリクエストのヘッダーにだけ差し込まれる)。届く先はこの 2 つと `github.com`、それに `cf` を入れるためのパッケージの配布元に絞ってある。
 
 ## 最初の 1 回
 
 1. Discord の Developer Portal でアプリを作り、bot をサーバーに入れる。権限は「メッセージを送る」「公開スレッドを作る」「スレッドでメッセージを送る」と、スコープ `applications.commands`
-2. Anthropic の Console で API キーを作る。調査用に、New Relic のユーザー API キーも Terraform 用とは別に作る (キーの権限でできることは、エージェントにもできる)
+2. Anthropic の Console で API キーを作る。調査用に、New Relic のユーザー API キーと、Cloudflare の読み取り専用の API トークン (Workers のスクリプトと observability の読み取り) を、デプロイや Terraform 用とは別に作る。キーの権限でできることはエージェントにもできるので、書き込みのできるキーは渡さない
 3. Anthropic 側のリソースを作り、書き換わった `src/managed-agents.json` をコミットする
 
    ```sh
-   ANTHROPIC_API_KEY=... NEW_RELIC_API_KEY=... NEW_RELIC_ACCOUNT_ID=... pnpm --filter triage provision
+   ANTHROPIC_API_KEY=... TRIAGE_NEW_RELIC_API_KEY=... TRIAGE_CLOUDFLARE_API_TOKEN=... \
+     NEW_RELIC_ACCOUNT_ID=... CLOUDFLARE_ACCOUNT_ID=... pnpm --filter triage provision
    ```
 
 4. main にマージして Worker をデプロイし、シークレットを入れる
@@ -52,7 +53,7 @@ Discord ──POST /discord/interactions (/ask)──▶ triage ──▶ 同じ
    DISCORD_APPLICATION_ID=... DISCORD_GUILD_ID=... DISCORD_BOT_TOKEN=... pnpm --filter triage register-commands
    ```
 
-指示文 (`agent/system-prompt.md`) を変えたら、手順 3 のコマンドをもう一度実行する。エージェントが新しい版になり、次の調査から使われる。
+指示文 (`agent/system-prompt.md`) や環境の設定を変えたら、手順 3 のコマンドをもう一度実行する。エージェントが新しい版になり、次の調査から使われる。調査用のキーの名前を `TRIAGE_` で始めているのは、デプロイ用の `CLOUDFLARE_API_TOKEN` をうっかり渡さないため。保管庫にすでにあるキーは作り直さない。
 
 ## 確かめ方
 
