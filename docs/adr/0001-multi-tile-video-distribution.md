@@ -18,7 +18,7 @@
 
 前提として、次のものはもう `main` にある。
 
-- パズルの Durable Object `PuzzleRoom` (`apps/backend/src/server/puzzle/infrastructure/room/puzzle-room.ts`): WebSocket Hibernation で部屋の端末をまとめ、`ping` / `pong` で時刻同期する。roster に端末の画面の実寸 (`spec`) と画面の px (`resolution`) を持ち、DO が決めた並べ方 (`puzzle.placements`、mm と 90° 単位の回転) を持つ
+- パズルの Durable Object `PuzzleRoom` (`apps/backend/src/durable-objects/puzzle-room.ts`): WebSocket Hibernation で部屋の端末をまとめ、`ping` / `pong` で時刻同期する。roster に端末の画面の実寸 (`spec`) と画面の px (`resolution`) を持ち、DO が決めた並べ方 (`puzzle.placements`、mm と 90° 単位の回転) を持つ
 - パズルのメッセージの型と並べ方の計算 (`packages/tiling-puzzle`)
 
 最初の試作の転がるボールのデモ (`Room` DO と `packages/room-protocol` のメッセージ) は消した (#52)。配信の制御は `PuzzleRoom` に寄せる (#53)。

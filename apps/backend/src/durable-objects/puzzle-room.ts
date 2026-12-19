@@ -6,7 +6,6 @@ import {
   PUZZLE_LIMITS,
   type PuzzleClientMessage,
   type PuzzleServerMessage,
-  type PuzzleState,
   streamPlanSchema,
 } from "websocket-contract";
 import { z } from "zod";
@@ -19,6 +18,7 @@ import {
   judgePinches,
   LOBBY,
   pinchesSchema,
+  publicState,
   rosterSchema,
   startGame,
   withoutTile,
@@ -508,23 +508,12 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
 
   private broadcast(exclude?: WebSocket) {
     const sockets = this.openSockets(exclude);
-    const connected = this.connectedTileIds(exclude);
-    const { arrangement: _arrangement, ...game } = this.game();
-    const state: PuzzleState = {
-      ...game,
+    const state = publicState({
       adminConnected: sockets.some((ws) => readAttachment(ws).role === "admin"),
-      tiles: this.roster().map(
-        ({ device: { label, resolution, sizeSource, spec }, id, ready }) => ({
-          connected: connected.has(id),
-          id,
-          label,
-          ready,
-          resolution,
-          sizeSource,
-          spec,
-        }),
-      ),
-    };
+      connected: this.connectedTileIds(exclude),
+      game: this.game(),
+      roster: this.roster(),
+    });
     for (const ws of sockets) {
       const { role } = readAttachment(ws);
       if (role === "admin" || role === "tile") {
