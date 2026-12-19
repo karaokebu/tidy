@@ -262,6 +262,25 @@ describe("PuzzleRoom stream plan", () => {
     });
   });
 
+  it("counts down again when a tile enters a running game", async () => {
+    const room = openRoom();
+    const admin = room.admin();
+    const publisher = room.publisher();
+    room.tile(1);
+    room.tile(2);
+    admin.send(start);
+    const late = room.tile(4);
+
+    vi.setSystemTime(20_000);
+    late.send({ type: "enter" });
+    await settle();
+    expect(admin.ws.last("state")).toMatchObject({
+      phase: "playing",
+      puzzle: { startedAt: 20_000 + RESTART_COUNTDOWN_MS },
+    });
+    expect(publisher.ws.last("plan")?.startAt).toBe(20_000 + RESTART_COUNTDOWN_MS);
+  });
+
   it("does not replan when nothing moves", async () => {
     const room = openRoom();
     const admin = room.admin();

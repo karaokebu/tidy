@@ -102,6 +102,9 @@ export const createPublishController = (roomId: string) => {
       return;
     }
     const { type: _type, relayCat, relayUrl, startAt: roundStartAt, ...plan } = message;
+    if (roundStartAt !== startAt && clock.now() < roundStartAt) {
+      session?.capture.playback.rewind();
+    }
     startAt = roundStartAt;
     if (relayUrl !== store.getSnapshot().relayUrl || relayCat !== store.getSnapshot().relayCat) {
       update({ relayCat, relayUrl });
