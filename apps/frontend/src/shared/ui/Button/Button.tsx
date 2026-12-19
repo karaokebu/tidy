@@ -42,7 +42,7 @@ export const Button = ({
         type={type === "submit" ? "submit" : "button"}
         className={classes}
         disabled={disabled || pending}
-        aria-busy={pending}
+        aria-busy={pending || undefined}
         onClick={(event) => {
           if (direction) {
             document.documentElement.dataset.direction = direction;
@@ -62,7 +62,7 @@ export const Button = ({
         aria-label={tooltip}
         prefetch="intent"
         className={classes}
-        aria-busy={navigation.location?.pathname === to}
+        aria-busy={navigation.location?.pathname === to || undefined}
         onClick={() => {
           document.documentElement.dataset.direction = direction ?? "forward";
         }}

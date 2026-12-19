@@ -33,7 +33,6 @@ type PuzzleTilePageProps = {
 export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
   const tile = useDeferredValue(useSyncExternalStore(client.subscribe, client.getSnapshot));
   const calibrationFormId = useId();
-  const stoppedTitleId = useId();
   const fullscreenTitleId = useId();
   const phase = tile.state?.phase ?? "lobby";
   const self = tile.state?.puzzle?.placements.find((p) => p.id === client.deviceId);
@@ -198,6 +197,7 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
           <canvas
             ref={client.attachCanvas}
             className={styles.canvas}
+            role="img"
             aria-label="Your part of the picture"
             onPointerDown={(event) => {
               client.trackPointer("down", event);
@@ -298,7 +298,7 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
             )}
 
           {(tile.status !== "open" || tile.mediaStatus === "error") && (
-            <div className={styles.notice}>
+            <div className={styles.notice} inert={tile.fullscreen === "off"}>
               <p className={styles.noticeText}>
                 {tile.status === "open"
                   ? "Couldn't load"
@@ -322,15 +322,12 @@ export const PuzzleTilePage = ({ roomId, client }: PuzzleTilePageProps) => {
           )}
 
           <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby={stoppedTitleId}
             className={styles.stoppedDialog}
             data-open={
               tile.state?.puzzle?.image.kind === "live" && tile.state.streamStopped ? "" : undefined
             }
           >
-            <h2 id={stoppedTitleId} className={styles.dialogTitle}>
+            <h2 className={styles.dialogTitle}>
               The host stopped
               <br />
               the video
