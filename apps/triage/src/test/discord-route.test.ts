@@ -3,11 +3,11 @@ import { generateKeyPair as generateKeyPairCallback, sign } from "node:crypto";
 import { promisify } from "node:util";
 import { describe, expect, it } from "vitest";
 
-import { app } from "#/app.ts";
+import { discordRoute } from "#/routes/discord/index.ts";
 
 const generateKeyPair = promisify(generateKeyPairCallback);
 
-describe("POST /discord/interactions", () => {
+describe("POST /interactions", () => {
   it("answers Discord's ping only when the signature is valid", async () => {
     const { privateKey, publicKey } = await generateKeyPair("ed25519");
     const env = {
@@ -19,8 +19,8 @@ describe("POST /discord/interactions", () => {
     const body = JSON.stringify({ token: "interaction-token", type: 1 });
     const timestamp = String(Math.floor(Date.now() / 1000));
     const send = async (signature: string) => {
-      const res = await app.request(
-        "/discord/interactions",
+      const res = await discordRoute.request(
+        "/interactions",
         {
           body,
           headers: { "X-Signature-Ed25519": signature, "X-Signature-Timestamp": timestamp },

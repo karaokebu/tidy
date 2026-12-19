@@ -2,26 +2,16 @@ import Anthropic from "@anthropic-ai/sdk";
 import { DurableObject } from "cloudflare:workers";
 import { z } from "zod";
 
-import { discordClient } from "#/discord.ts";
-import { EGRESS_HOSTS } from "#/egress.ts";
-import { systemPrompt } from "#/system-prompt.ts";
+import { discordClient } from "#/lib/discord.ts";
+import { EGRESS_HOSTS } from "#/server/egress.ts";
+import { systemPrompt } from "#/server/system-prompt.ts";
 
 type Message = Anthropic.Beta.BetaMessageParam;
 
-const MODEL = "claude-opus-5-5";
 const BUDGET_USD = 3;
 const PRICE_PER_MTOK = { cacheRead: 0.2, cacheWrite: 5, input: 4, output: 20 };
-const RUN_WINDOW_MS = 10 * 60 * 1000;
-const COMMAND_TIMEOUT_MS = 2 * 60 * 1000;
 const OUTPUT_LIMIT = 20_000;
-const INACTIVITY_MS = 10 * 60 * 1000;
 const CA_CERT = "/etc/cloudflare/certs/cloudflare-containers-ca.crt";
-const NOTICE = {
-  budget: `この調査は費用の上限 (${BUDGET_USD} ドル) に達したので止まりました。`,
-  failed: "調査の途中でエラーが起きて中断しました。もう一度 `/ask` で聞いてください。",
-  refusal: "モデルがこの依頼への回答を控えたため、調査を続けられませんでした。",
-  truncated: "回答が長すぎて途中で切れました。範囲を絞って `/ask` で聞き直してください。",
-};
 
 const bashInput = z.object({ command: z.string().min(1).max(20_000) });
 const stored = {
@@ -30,11 +20,6 @@ const stored = {
   spentUsd: z.number().nonnegative(),
   threadId: z.string(),
 };
-
-export const truncateOutput = (text: string) =>
-  text.length > OUTPUT_LIMIT
-    ? `${text.slice(0, OUTPUT_LIMIT / 2)}\n... (${text.length - OUTPUT_LIMIT} 文字を省略) ...\n${text.slice(-OUTPUT_LIMIT / 2)}`
-    : text;
 
 const costUsd = (usage: Anthropic.Beta.BetaUsage) =>
   (usage.input_tokens * PRICE_PER_MTOK.input +
@@ -61,7 +46,7 @@ export class Investigation extends DurableObject<Env> {
   }
 
   public override async alarm() {
-    const deadline = Date.now() + RUN_WINDOW_MS;
+    const deadline = Date.now() + 10 * 60 * 1000;
     try {
       while (Date.now() < deadline) {
         // oxlint-disable-next-line no-await-in-loop -- 調査は 1 歩ずつ順に進める
@@ -73,7 +58,7 @@ export class Investigation extends DurableObject<Env> {
       await this.ctx.storage.setAlarm(Date.now());
     } catch (error) {
       console.error("Investigation failed", error);
-      await this.post(NOTICE.failed);
+      await this.post("調査の途中でエラーが起きて中断しました。もう一度 `/ask` で聞いてください。");
     }
   }
 
@@ -84,14 +69,16 @@ export class Investigation extends DurableObject<Env> {
       if (pending.length === 0) {
         return false;
       }
-      this.ctx.storage.kv.put("pending", pending.slice(1));
-      this.append({ content: pending.slice(0, 1).join(""), role: "user" });
+      const [next, ...rest] = pending;
+      this.ctx.storage.kv.put("pending", rest);
+      this.append({ content: next, role: "user" });
       return true;
     }
     if (this.spentUsd() >= BUDGET_USD) {
+      const notice = `この調査は費用の上限 (${BUDGET_USD} ドル) に達したので止まりました。`;
       this.ctx.storage.kv.put("pending", []);
-      this.append({ content: NOTICE.budget, role: "assistant" });
-      await this.post(NOTICE.budget);
+      this.append({ content: notice, role: "assistant" });
+      await this.post(notice);
       return false;
     }
     const client = new Anthropic({
@@ -107,7 +94,7 @@ export class Investigation extends DurableObject<Env> {
       fallbacks: "default",
       max_tokens: 16_000,
       messages,
-      model: MODEL,
+      model: "claude-opus-5-5",
       system: systemPrompt({
         cloudflareAccountId: this.env.CLOUDFLARE_ACCOUNT_ID,
         newRelicAccountId: this.env.NEW_RELIC_ACCOUNT_ID,
@@ -130,12 +117,13 @@ export class Investigation extends DurableObject<Env> {
       return true;
     }
     const text = response.content.flatMap((block) => (block.type === "text" ? [block.text] : []));
-    const notices = { max_tokens: NOTICE.truncated, refusal: NOTICE.refusal };
-    const notice =
-      response.stop_reason === "max_tokens" || response.stop_reason === "refusal"
-        ? notices[response.stop_reason]
-        : "";
-    await this.post([...text, ...(notice ? [notice] : [])].join("\n\n"));
+    if (response.stop_reason === "max_tokens") {
+      text.push("回答が長すぎて途中で切れました。範囲を絞って `/ask` で聞き直してください。");
+    }
+    if (response.stop_reason === "refusal") {
+      text.push("モデルがこの依頼への回答を控えたため、調査を続けられませんでした。");
+    }
+    await this.post(text.join("\n\n"));
     return true;
   }
 
@@ -156,12 +144,16 @@ export class Investigation extends DurableObject<Env> {
           NEW_RELIC_API_KEY: "attached-by-egress",
           NODE_EXTRA_CA_CERTS: CA_CERT,
         },
-        signal: AbortSignal.timeout(COMMAND_TIMEOUT_MS),
+        signal: AbortSignal.timeout(2 * 60 * 1000),
         stderr: "combined",
       });
       const { exitCode, stdout } = await process.output();
-      const output = truncateOutput(new TextDecoder().decode(stdout));
-      return { content: `${output}\n(exit ${exitCode})`, is_error: exitCode !== 0 };
+      const output = new TextDecoder().decode(stdout);
+      const shown =
+        output.length > OUTPUT_LIMIT
+          ? `${output.slice(0, OUTPUT_LIMIT / 2)}\n... (${output.length - OUTPUT_LIMIT} 文字を省略) ...\n${output.slice(-OUTPUT_LIMIT / 2)}`
+          : output;
+      return { content: `${shown}\n(exit ${exitCode})`, is_error: exitCode !== 0 };
     } catch (error) {
       console.warn("A sandbox command failed", error);
       return {
@@ -187,7 +179,7 @@ export class Investigation extends DurableObject<Env> {
         image: container.images.base,
         instance: "basic",
       });
-      await container.setInactivityTimeout(INACTIVITY_MS);
+      await container.setInactivityTimeout(10 * 60 * 1000);
       const trust = await container.exec([
         "sh",
         "-c",
@@ -227,8 +219,3 @@ export class Investigation extends DurableObject<Env> {
     return stored.spentUsd.safeParse(this.ctx.storage.kv.get("spentUsd")).data ?? 0;
   }
 }
-
-export type InvestigationClient = {
-  enqueue: (threadId: string, text: string) => Promise<boolean>;
-  exists: () => Promise<boolean>;
-};
