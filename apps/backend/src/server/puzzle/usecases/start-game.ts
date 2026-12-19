@@ -1,5 +1,7 @@
-import { generateLayout } from "tiling-puzzle";
+import { generateLayout } from "tile-layout";
 import { PUZZLE_LIMITS, RESTART_COUNTDOWN_MS, type PuzzleClientMessage } from "websocket-contract";
+
+import { arrangementAfter } from "#/server/puzzle/domain/game.ts";
 
 import type { Room } from "#/server/puzzle/usecases/room.ts";
 
@@ -22,7 +24,8 @@ export class StartGameUsecase {
       return;
     }
     const previous = this.room.game();
-    const arrangement = previous.phase === "solved" ? "scattered" : previous.arrangement;
+    const arrangement =
+      previous.phase === "solved" ? arrangementAfter(previous.arrangement) : previous.arrangement;
     const now = Date.now();
     this.room.saveRoster(tiles);
     this.room.savePinches([]);

@@ -1,7 +1,8 @@
-import { addLinks, extendLayout, generateLayout } from "tiling-puzzle";
+import { extendLayout, generateLayout } from "tile-layout";
+import { addLinks } from "tiling-puzzle";
 import { PUZZLE_LIMITS, RESTART_COUNTDOWN_MS, type TileDevice } from "websocket-contract";
 
-import { isPlaced } from "#/server/puzzle/domain/game.ts";
+import { arrangementAfter, isPlaced } from "#/server/puzzle/domain/game.ts";
 
 import type { Room } from "#/server/puzzle/usecases/room.ts";
 
@@ -55,10 +56,11 @@ export class EnterGameUsecase {
     }
     const startedAt = Date.now() + RESTART_COUNTDOWN_MS;
     if (game.phase === "solved") {
+      const arrangement = arrangementAfter(game.arrangement);
       this.room.savePinches([]);
       this.room.saveGame({
         ...game,
-        arrangement: "scattered",
+        arrangement,
         judgement: null,
         links: [],
         phase: "playing",
@@ -69,7 +71,7 @@ export class EnterGameUsecase {
               t.id === id || isPlaced(game, t.id) ? [{ id: t.id, spec: t.device.spec }] : [],
             ),
             {
-              arrangement: "scattered",
+              arrangement,
               mediaAspect: game.puzzle.mediaAspect,
               random: Math.random,
             },

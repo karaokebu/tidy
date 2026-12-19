@@ -1,3 +1,4 @@
+import { neighborsOf } from "#/adjacency.ts";
 import {
   isVerticalEdge,
   oppositeEdge,
@@ -7,7 +8,6 @@ import {
   type Placement,
   type TileSpec,
 } from "#/geometry.ts";
-import { neighborsOf } from "#/layout.ts";
 
 export type PinchStroke = {
   deviceId: string;

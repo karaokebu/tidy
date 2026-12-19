@@ -1,11 +1,5 @@
-import {
-  ARRANGEMENTS,
-  countGroups,
-  EDGES,
-  generateLayout,
-  isConnectedLayout,
-  shrinkLayout,
-} from "tiling-puzzle";
+import { ARRANGEMENTS, generateLayout, shrinkLayout } from "tile-layout";
+import { countGroups, EDGES, isConnectedLayout } from "tiling-puzzle";
 import { PUZZLE_LIMITS, puzzleStateSchema, tileDeviceSchema } from "websocket-contract";
 import { z } from "zod";
 
@@ -54,6 +48,9 @@ export const LOBBY: Game = {
   solvedAt: null,
   streamStopped: false,
 };
+
+export const arrangementAfter = (solved: Game["arrangement"]) =>
+  ({ centered: "scattered", packed: "centered", scattered: "scattered" } as const)[solved];
 
 export const isPlaced = (game: Game, id: string) =>
   game.puzzle?.placements.some((p) => p.id === id) ?? false;
