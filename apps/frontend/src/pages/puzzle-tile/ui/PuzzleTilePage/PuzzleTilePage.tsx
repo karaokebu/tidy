@@ -138,7 +138,20 @@ export const PuzzleTilePage = ({ roomId, client, debug }: PuzzleTilePageProps) =
           }
         >
           {step === "guide" && <HowToPlay />}
-          {step !== "calibrate" && step !== "guide" && (
+          {step === "fullscreen" && (
+            <button
+              type="button"
+              tabIndex={-1}
+              aria-hidden="true"
+              className={styles.badgeButton}
+              onClick={() => {
+                client.enterFullscreen();
+              }}
+            >
+              <ClayBadge tone="primary" icon="expand" />
+            </button>
+          )}
+          {(step === "ready" || step === "connecting") && (
             <ClayBadge
               tone={
                 step === "ready"
@@ -147,9 +160,7 @@ export const PuzzleTilePage = ({ roomId, client, debug }: PuzzleTilePageProps) =
                     : "waiting"
                   : refused
                     ? "danger"
-                    : step === "connecting"
-                      ? "waiting"
-                      : "primary"
+                    : "waiting"
               }
               icon={
                 step === "ready"
@@ -158,9 +169,7 @@ export const PuzzleTilePage = ({ roomId, client, debug }: PuzzleTilePageProps) =
                     : "dots"
                   : refused
                     ? "cross"
-                    : step === "connecting"
-                      ? "dots"
-                      : "expand"
+                    : "dots"
               }
             />
           )}
@@ -232,7 +241,17 @@ export const PuzzleTilePage = ({ roomId, client, debug }: PuzzleTilePageProps) =
                 <br />
                 to keep playing
               </h2>
-              <ClayBadge tone="primary" icon="expand" />
+              <button
+                type="button"
+                tabIndex={-1}
+                aria-hidden="true"
+                className={styles.badgeButton}
+                onClick={() => {
+                  client.enterFullscreen();
+                }}
+              >
+                <ClayBadge tone="primary" icon="expand" />
+              </button>
             </div>
             <Button
               ref={(button) => {
