@@ -8,7 +8,7 @@ import styles from "#/pages/puzzle-admin/ui/LiveSource/LiveSource.module.css";
 import { StageDialog } from "#/pages/puzzle-admin/ui/StageDialog/index.ts";
 import { StageView } from "#/pages/puzzle-admin/ui/StageView/index.ts";
 import { UploadErrorDialog } from "#/pages/puzzle-admin/ui/UploadErrorDialog/index.ts";
-import { LiveStatus, Spinner } from "#/shared/ui/index.ts";
+import { LiveStatus, Spinner, VisuallyHidden } from "#/shared/ui/index.ts";
 
 import type {
   PublishController,
@@ -97,7 +97,12 @@ export const LiveSource = ({
       {!live && source === "camera" && (
         <form action={startAction} className={styles.form}>
           <input type="hidden" name="source" value="camera" />
-          <button type="submit" className={styles.tile} disabled={starting} aria-busy={starting}>
+          <button
+            type="submit"
+            className={styles.tile}
+            disabled={starting}
+            data-busy={starting ? "" : undefined}
+          >
             {starting ? <Spinner /> : <CameraIcon weight="duotone" aria-hidden="true" />}
             <span className={styles.tileLabel}>Turn on the camera</span>
           </button>
@@ -106,7 +111,7 @@ export const LiveSource = ({
       {!live && source === "file" && (
         <form action={startAction} className={styles.form}>
           <input type="hidden" name="source" value="file" />
-          <label className={styles.tile} aria-busy={starting}>
+          <label className={styles.tile} data-busy={starting ? "" : undefined}>
             <input
               ref={(input) => {
                 if (publishing.kind === "file" && document.activeElement === document.body) {
@@ -131,6 +136,11 @@ export const LiveSource = ({
         {(source === "camera" && started.message) ||
           (publishing.status === "failed" && publishing.message)}
       </LiveStatus>
+      <VisuallyHidden>
+        <span role="status">
+          {starting && (source === "camera" ? "Starting the camera…" : "Loading the video…")}
+        </span>
+      </VisuallyHidden>
       {source === "file" && changeVideoId !== undefined && (
         <form action={startAction} hidden>
           <input type="hidden" name="source" value="file" />

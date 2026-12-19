@@ -240,7 +240,7 @@ export const detectDevice = (info: ScreenInfo): Detection => {
 
 export const CARD_SHORT_SIDE_MM = 53.98;
 
-const CARD_WIDTH_MIN_PX = 120;
+export const CARD_WIDTH_MIN_PX = 120;
 
 export const clampCardWidth = (widthPx: number, maxPx: number) =>
   Math.min(Math.max(widthPx, CARD_WIDTH_MIN_PX), Math.max(maxPx, CARD_WIDTH_MIN_PX));

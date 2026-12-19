@@ -23,20 +23,20 @@ export const AddToHomeScreen = () => (
         <span className={styles.placeholder} />
         <span className={styles.row}>
           Add to Home Screen
-          <PlusSquareIcon weight="bold" aria-hidden="true" />
+          <PlusSquareIcon weight="bold" />
           <span className={styles.rowFinger} />
         </span>
         <span className={styles.placeholder} />
       </span>
       <span className={styles.bar}>
-        <CaretLeftIcon className={styles.idle} weight="bold" aria-hidden="true" />
-        <CaretRightIcon className={styles.idle} weight="bold" aria-hidden="true" />
+        <CaretLeftIcon className={styles.idle} weight="bold" />
+        <CaretRightIcon className={styles.idle} weight="bold" />
         <span className={styles.share}>
-          <ExportIcon weight="bold" aria-hidden="true" />
+          <ExportIcon weight="bold" />
           <span className={styles.finger} />
         </span>
-        <BookOpenIcon className={styles.idle} weight="bold" aria-hidden="true" />
-        <CopyIcon className={styles.idle} weight="bold" aria-hidden="true" />
+        <BookOpenIcon className={styles.idle} weight="bold" />
+        <CopyIcon className={styles.idle} weight="bold" />
       </span>
       <span className={styles.homeIndicator} />
     </div>

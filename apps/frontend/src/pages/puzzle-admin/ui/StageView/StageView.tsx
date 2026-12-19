@@ -38,7 +38,12 @@ export const StageView = ({
         }}
         data-camera-off={publishing.kind === "camera" && publishing.paused ? "" : undefined}
       >
-        <canvas ref={publisher.attachSourcePreview} className={styles.preview} aria-label={label} />
+        <canvas
+          ref={publisher.attachSourcePreview}
+          className={styles.preview}
+          role="img"
+          aria-label={label}
+        />
         {crops && source && publishing.crops.length > 0 && (
           <svg
             className={styles.crops}

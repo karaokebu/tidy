@@ -69,7 +69,7 @@ export const PictureChoices = ({
       </fieldset>
     </Form>
     <form action={uploadAction} className={styles.uploadForm}>
-      <label className={styles.upload} aria-busy={uploading}>
+      <label className={styles.upload}>
         <input
           className={styles.choiceInput}
           type="file"

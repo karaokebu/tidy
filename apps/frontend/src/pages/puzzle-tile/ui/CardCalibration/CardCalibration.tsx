@@ -2,7 +2,11 @@ import { useState } from "react";
 
 import { ArrowsHorizontalIcon } from "@phosphor-icons/react";
 
-import { cardWidthForKey, clampCardWidth } from "#/pages/puzzle-tile/model/device-catalog.ts";
+import {
+  CARD_WIDTH_MIN_PX,
+  cardWidthForKey,
+  clampCardWidth,
+} from "#/pages/puzzle-tile/model/device-catalog.ts";
 import styles from "#/pages/puzzle-tile/ui/CardCalibration/CardCalibration.module.css";
 import { StudentIdIcon } from "#/pages/puzzle-tile/ui/StudentIdIcon/index.ts";
 
@@ -27,8 +31,8 @@ export const CardCalibration = ({ formId, initialWidthPx, onConfirm }: CardCalib
         role="slider"
         tabIndex={0}
         aria-label="Card width"
-        aria-valuemin={0}
-        aria-valuemax={Math.round(window.innerWidth)}
+        aria-valuemin={CARD_WIDTH_MIN_PX}
+        aria-valuemax={Math.max(Math.round(window.innerWidth), CARD_WIDTH_MIN_PX)}
         aria-valuenow={Math.round(widthPx)}
         onClick={(event) => {
           setWidthPx(

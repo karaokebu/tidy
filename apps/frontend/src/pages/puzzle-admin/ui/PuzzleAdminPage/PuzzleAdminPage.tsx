@@ -1,4 +1,4 @@
-import { useActionState, useId, useDeferredValue, useSyncExternalStore } from "react";
+import { useActionState, useId, useDeferredValue, useRef, useSyncExternalStore } from "react";
 
 import {
   BroadcastIcon,
@@ -12,7 +12,6 @@ import {
   QuestionIcon,
   ShuffleIcon,
   SwapIcon,
-  XIcon,
 } from "@phosphor-icons/react";
 import { Link } from "react-router";
 import { PUZZLE_LIMITS } from "websocket-contract";
@@ -29,6 +28,7 @@ import {
   BackButton,
   Button,
   ClayBadge,
+  GlassDialog,
   VisuallyHidden,
   LiveStatus,
   QrCode,
@@ -67,9 +67,8 @@ export const PuzzleAdminPage = ({
   const adminPath = `/puzzles/${roomId}/admin`;
   const startFormId = useId();
   const pickFormId = useId();
-  const addPhoneId = useId();
-  const helpId = useId();
-  const helpTitleId = useId();
+  const addPhoneRef = useRef<HTMLDialogElement>(null);
+  const helpRef = useRef<HTMLDialogElement>(null);
   const changeVideoId = useId();
   const [upload, uploadAction, uploading] = useActionState(
     async (_previous: { at: number; message: string }, form: FormData) => ({
@@ -143,13 +142,23 @@ export const PuzzleAdminPage = ({
               {(view === "playing" || view === "solved") && (
                 <Button
                   className={styles.addCompact}
-                  popoverTarget={addPhoneId}
+                  aria-haspopup="dialog"
+                  onClick={() => {
+                    addPhoneRef.current?.showModal();
+                  }}
                   icon={<QrCodeIcon weight="bold" aria-hidden="true" />}
                 >
                   Add a phone
                 </Button>
               )}
-              <Button className={styles.helpOpen} popoverTarget={helpId} aria-label="How to play">
+              <Button
+                className={styles.helpOpen}
+                aria-label="How to play"
+                aria-haspopup="dialog"
+                onClick={() => {
+                  helpRef.current?.showModal();
+                }}
+              >
                 <QuestionIcon weight="bold" aria-hidden="true" />
               </Button>
             </div>
@@ -435,7 +444,7 @@ export const PuzzleAdminPage = ({
                   <input
                     type="checkbox"
                     className={styles.solutionInput}
-                    aria-label="Show the answer"
+                    aria-label="Reveal the answer"
                   />
                   <EyeIcon className={styles.revealShow} weight="bold" aria-hidden="true" />
                   <EyeSlashIcon className={styles.revealHide} weight="bold" aria-hidden="true" />
@@ -458,44 +467,28 @@ export const PuzzleAdminPage = ({
                 client.remove(id);
               }}
             />
-            <div id={addPhoneId} popover="auto" className={styles.addDialog}>
-              <h2 className={styles.addTitle}>Add a phone</h2>
+            <GlassDialog ref={addPhoneRef} title="Add a phone">
               <div className={styles.qr}>
                 <QrCode value={joinUrl} label={`QR code for the join URL: ${joinUrl}`} />
               </div>
               <RoomCode roomId={roomId} surface="glass" />
-              <Button
-                className={styles.addClose}
-                popoverTarget={addPhoneId}
-                popoverTargetAction="hide"
-                aria-label="Close"
-              >
-                <XIcon weight="bold" aria-hidden="true" />
-              </Button>
-            </div>
+            </GlassDialog>
           </>
         )}
       </Screen>
-      <div
-        id={helpId}
-        popover="auto"
-        role="dialog"
-        aria-labelledby={helpTitleId}
-        className={styles.addDialog}
-      >
-        <h2 id={helpTitleId} className={styles.addTitle}>
-          Match up, then pinch
-        </h2>
+      <GlassDialog ref={helpRef} title="Match up, then pinch">
         <HowToPlay />
-        <Button
-          className={styles.addClose}
-          popoverTarget={helpId}
-          popoverTargetAction="hide"
-          aria-label="Close"
-        >
-          <XIcon weight="bold" aria-hidden="true" />
-        </Button>
-      </div>
+      </GlassDialog>
+      <LiveStatus className={styles.announcer}>
+        <VisuallyHidden>
+          {uploading && "Uploading… "}
+          {starting && "Starting… "}
+          {view === "solved" && "Puzzle solved. "}
+          {(view === "playing" || view === "solved") &&
+            state &&
+            `${state.tiles.length} ${state.tiles.length === 1 ? "phone" : "phones"} in the room`}
+        </VisuallyHidden>
+      </LiveStatus>
       {upload.message !== "" && (
         <UploadErrorDialog
           key={upload.at}

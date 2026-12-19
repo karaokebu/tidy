@@ -26,7 +26,6 @@ export const PuzzleJoinPage = ({ scanner, numpad, rejection }: PuzzleJoinPagePro
   const scan = useSyncExternalStore(scanner.subscribe, scanner.getSnapshot);
   const codeId = useId();
   const formId = useId();
-  const errorId = useId();
   const padTitleId = useId();
   const alertTitleId = useId();
   const padRef = useRef<HTMLDialogElement>(null);
@@ -141,7 +140,6 @@ export const PuzzleJoinPage = ({ scanner, numpad, rejection }: PuzzleJoinPagePro
               autoComplete="off"
               enterKeyHint="go"
               aria-invalid={rejection !== null && !alerted && !retyped}
-              aria-describedby={errorId}
               value={code}
               onChange={(event) => {
                 setRetyped(true);
@@ -155,7 +153,6 @@ export const PuzzleJoinPage = ({ scanner, numpad, rejection }: PuzzleJoinPagePro
             />
           </div>
           <p
-            id={errorId}
             className={styles.error}
             role="alert"
             data-shown={rejection && !alerted && !retyped ? "" : undefined}
@@ -215,6 +212,9 @@ export const PuzzleJoinPage = ({ scanner, numpad, rejection }: PuzzleJoinPagePro
             </div>
           </dialog>
         </Form>
+        <VisuallyHidden>
+          <span role="status">{navigation.state !== "idle" && "Joining…"}</span>
+        </VisuallyHidden>
         {alerted && (
           <dialog
             key={attempt}

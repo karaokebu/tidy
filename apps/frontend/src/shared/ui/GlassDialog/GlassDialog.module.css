@@ -58,6 +58,12 @@ button.close {
   translate: -50% 0;
 }
 
+.title {
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.4;
+}
+
 .dialog::backdrop {
   background: none;
 }
