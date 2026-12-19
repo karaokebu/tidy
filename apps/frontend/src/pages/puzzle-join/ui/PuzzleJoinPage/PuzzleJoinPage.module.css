@@ -146,12 +146,12 @@
 
 .key {
   width: 4.5rem;
-  min-height: 4.5rem;
-  padding: 0;
-  font-size: 1.75rem;
 }
 
 .keys .key {
+  min-height: 4.5rem;
+  padding: 0;
+  font-size: 1.75rem;
   border-radius: var(--radius-full);
 }
 
