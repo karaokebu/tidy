@@ -16,12 +16,14 @@ import {
   type Attachment,
 } from "#/durable-objects/puzzle-room/sockets.ts";
 import {
+  readActiveAt,
   readCloseAt,
   readGame,
   readOwnerSecret,
   readPinches,
   readPlan,
   readRoster,
+  writeActiveAt,
   writeCloseAt,
   writeGame,
   writeOwnerSecret,
@@ -94,6 +96,9 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
     const message = parsePuzzleClientMessage(raw);
     if (message && (message.type === "hello") === (readAttachment(ws).role === "none")) {
       this.handle(ws, message);
+      if (message.type !== "ping" && readAttachment(ws).role !== "none") {
+        this.recordActivity();
+      }
     }
   }
 
@@ -107,19 +112,18 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
 
   public override async alarm() {
     const room = this.room();
-    const closeAt = room.closeAt();
-    if (closeAt !== undefined && Date.now() >= closeAt) {
+    const now = Date.now();
+    const hostLeft = now >= (room.closeAt() ?? Infinity);
+    if (hostLeft || now >= this.closeDeadline()) {
       for (const ws of openSockets(this.ctx)) {
         ws.serializeAttachment({ role: "none" } satisfies Attachment);
-        ws.close(CLOSE_CODE.closed, "the host left");
+        ws.close(CLOSE_CODE.closed, hostLeft ? "the host left" : "the room was idle for an hour");
       }
       await this.ctx.storage.deleteAll();
       return;
     }
     new JudgePinchesUsecase(room).execute();
-    if (closeAt !== undefined) {
-      this.setAlarmAt(closeAt);
-    }
+    this.setAlarmAt(Infinity);
   }
 
   private room(exclude?: WebSocket): Room {
@@ -276,12 +280,28 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
     this.logConnections(ws);
   }
 
+  private recordActivity() {
+    const { kv } = this.ctx.storage;
+    const armed = readActiveAt(kv) !== undefined;
+    writeActiveAt(kv, Date.now());
+    if (!armed) {
+      this.setAlarmAt(Infinity);
+    }
+  }
+
+  private closeDeadline() {
+    const { kv } = this.ctx.storage;
+    return Math.min(readCloseAt(kv) ?? Infinity, (readActiveAt(kv) ?? Infinity) + 60 * 60 * 1000);
+  }
+
   private setAlarmAt(at: number) {
-    this.ctx.storage
-      .setAlarm(Math.min(at, readCloseAt(this.ctx.storage.kv) ?? at))
-      .catch((error: unknown) => {
-        console.error("Failed to set the room alarm", error);
-      });
+    const time = Math.min(at, this.closeDeadline());
+    if (!Number.isFinite(time)) {
+      return;
+    }
+    this.ctx.storage.setAlarm(time).catch((error: unknown) => {
+      console.error("Failed to set the room alarm", error);
+    });
   }
 
   private saveGame(game: Game) {

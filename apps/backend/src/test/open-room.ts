@@ -1,0 +1,124 @@
+import { vi } from "vitest";
+import {
+  parsePuzzleServerMessage,
+  type PuzzleServerMessage,
+  type TileDevice,
+} from "websocket-contract";
+
+import { PuzzleRoom } from "#/durable-objects/puzzle-room/puzzle-room.ts";
+
+class FakeSocket {
+  public readyState: number = WebSocket.OPEN;
+  public readonly received: PuzzleServerMessage[] = [];
+  public closedWith: string | null = null;
+  private attachment: unknown = { role: "none" };
+
+  public send(raw: string) {
+    const message = parsePuzzleServerMessage(raw);
+    if (message) {
+      this.received.push(message);
+    }
+  }
+
+  public close(_code: number, reason: string) {
+    this.readyState = WebSocket.CLOSED;
+    this.closedWith = reason;
+  }
+
+  public serializeAttachment(value: unknown) {
+    this.attachment = structuredClone(value);
+  }
+
+  public deserializeAttachment() {
+    return this.attachment;
+  }
+
+  public last<T extends PuzzleServerMessage["type"]>(type: T) {
+    return this.received.findLast(
+      (message): message is Extract<PuzzleServerMessage, { type: T }> => message.type === type,
+    );
+  }
+}
+
+export const phone: TileDevice = {
+  label: "iPhone 15",
+  resolution: { height: 2556, width: 1179 },
+  sizeSource: "catalog",
+  spec: { bodyHeightMm: 147.6, bodyWidthMm: 71.6, viewHeightMm: 139.8, viewWidthMm: 64.5 },
+};
+
+export const tileId = (n: number) => `00000000-0000-4000-8000-00000000000${n}`;
+export const SECRET = { admin: "admin-secret-0123456789", publisher: "publisher-secret-0123456" };
+
+export const settle = async () => {
+  await vi.advanceTimersByTimeAsync(0);
+};
+export const openRoom = (env: Record<string, string> = {}) => {
+  const sockets: FakeSocket[] = [];
+  const storage = new Map<string, unknown>();
+  let alarmAt: number | null = null;
+  const ctx = {
+    getWebSockets: () => sockets,
+    id: { name: "1234", toString: () => "room-id" },
+    storage: {
+      deleteAll: async () => {
+        await Promise.resolve();
+        storage.clear();
+      },
+      kv: {
+        delete: (key: string) => storage.delete(key),
+        get: (key: string) => storage.get(key),
+        put: (key: string, value: unknown) => {
+          storage.set(key, structuredClone(value));
+        },
+      },
+      setAlarm: async (at: number) => {
+        await Promise.resolve();
+        alarmAt = at;
+      },
+    },
+  };
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- テストに要る DurableObjectState の一部だけを渡す
+  const room = new PuzzleRoom(ctx as unknown as DurableObjectState, {
+    MOQ_RELAY_PUBLISH_TOKEN: "publish-token",
+    MOQ_RELAY_SUBSCRIBE_TOKEN: "subscribe-token",
+    ...env,
+  });
+  const connect = (hello: object) => {
+    const ws = new FakeSocket();
+    sockets.push(ws);
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- PuzzleRoom が使う WebSocket のメソッドだけを持つ偽物
+    const socket = ws as unknown as WebSocket;
+    room.webSocketMessage(socket, JSON.stringify({ ...hello, type: "hello" }));
+    return {
+      close: () => {
+        ws.readyState = WebSocket.CLOSED;
+        room.webSocketClose(socket);
+      },
+      send: (message: object) => {
+        room.webSocketMessage(socket, JSON.stringify(message));
+      },
+      ws,
+    };
+  };
+  return {
+    admin: () => connect({ role: "admin", secret: SECRET.admin }),
+    alarm: async () => {
+      await room.alarm();
+    },
+    alarmAt: () => alarmAt,
+    publisher: (secret = SECRET.publisher) => connect({ role: "publisher", secret }),
+    tile: (n: number, ready = true) => {
+      const tile = connect({
+        device: phone,
+        id: tileId(n),
+        role: "tile",
+        secret: `tile-secret-${n}-0123456789`,
+      });
+      if (ready) {
+        tile.send({ type: "ready" });
+      }
+      return tile;
+    },
+  };
+};

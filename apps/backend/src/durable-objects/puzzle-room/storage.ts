@@ -56,6 +56,12 @@ export const writeCloseAt = (kv: SyncKvStorage, closeAt: number | null) => {
   }
 };
 
+export const readActiveAt = (kv: SyncKvStorage) => z.number().safeParse(kv.get("activeAt")).data;
+
+export const writeActiveAt = (kv: SyncKvStorage, activeAt: number) => {
+  kv.put("activeAt", activeAt);
+};
+
 export const readOwnerSecret = (kv: SyncKvStorage, role: OwnerRole) =>
   kv.get<string>(`${role}Secret`);
 
