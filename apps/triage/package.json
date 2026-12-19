@@ -9,7 +9,6 @@
     "build": "cf build",
     "deploy": "cf deploy",
     "dev": "cf dev",
-    "provision": "node scripts/provision.ts",
     "register-commands": "node scripts/register-commands.ts",
     "test": "vitest run",
     "typecheck": "cf workers types && tsc"
