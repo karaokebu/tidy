@@ -11,6 +11,7 @@ import {
   QrCodeIcon,
   QuestionIcon,
   ShuffleIcon,
+  SwapIcon,
   XIcon,
 } from "@phosphor-icons/react";
 import { Link } from "react-router";
@@ -108,10 +109,9 @@ export const PuzzleAdminPage = ({
             ? "gather"
             : "media"
       : phase;
+  const source = publishing.kind ?? (mode === "video" ? "file" : "camera");
   const videoPlaying =
-    view === "playing" &&
-    state?.puzzle?.image.kind === "live" &&
-    (publishing.kind ?? (mode === "video" ? "file" : "camera")) === "file";
+    view === "playing" && state?.puzzle?.image.kind === "live" && source === "file";
   const placedIds = state?.puzzle?.placements.map((p) => p.id) ?? [];
   const previewUrl = state?.puzzle ? mediaUrl(roomId, state.puzzle.image) : null;
   const solvedSeconds =
@@ -249,11 +249,12 @@ export const PuzzleAdminPage = ({
                   <LiveStatus className={styles.startStatus}>{startMessage}</LiveStatus>
                 </>
               )}
-            {videoPlaying && (
+            {videoPlaying && live && (
               <Button
-                popoverTarget={changeVideoId}
-                aria-haspopup="dialog"
-                icon={<FilmStripIcon weight="bold" aria-hidden="true" />}
+                onClick={() => {
+                  document.querySelector<HTMLElement>(`#${CSS.escape(changeVideoId)}`)?.click();
+                }}
+                icon={<SwapIcon weight="bold" aria-hidden="true" />}
               >
                 Change video
               </Button>
@@ -393,7 +394,7 @@ export const PuzzleAdminPage = ({
                 crops={view === "solved" ? "shown" : "toggle"}
                 publisher={publisher}
                 publishing={publishing}
-                source={publishing.kind ?? (mode === "video" ? "file" : "camera")}
+                source={source}
                 changeVideoId={changeVideoId}
                 dialogActions={
                   videoPlaying && (

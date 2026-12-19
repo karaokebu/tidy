@@ -135,8 +135,12 @@ export const createTileClient = (roomId: string) => {
   let socket: RealtimeSocket<PuzzleClientMessage> | null = null;
   const clock = createServerClock();
   let media: { key: string; current: PuzzleMedia | null } | null = null;
-  const strokes = new Map<number, { points: Vec[]; startAt: number; x: number; y: number }>();
-  let trail: { x: number; y: number; fromX: number; fromY: number; at: number }[] = [];
+  const strokes = new Map<
+    number,
+    { points: Vec[]; startAt: number; trailId: number; x: number; y: number }
+  >();
+  let trail: { trailId: number; x: number; y: number; at: number }[] = [];
+  let lastTrailId = 0;
   let enterTimer: ReturnType<typeof setTimeout> | null = null;
 
   const resolveDetection = () => {
@@ -451,7 +455,11 @@ export const createTileClient = (roomId: string) => {
           self,
           sinceSolvedMs: state.solvedAt === null ? null : clock.now() - state.solvedAt,
           specs: new Map(state.tiles.map((t) => [t.id, t.spec])),
-          trail: trail.map(({ at, ...point }) => ({ ...point, ageMs: now - at })),
+          trail: [...new Set(trail.map((point) => point.trailId))].map((trailId) =>
+            trail
+              .filter((point) => point.trailId === trailId)
+              .map(({ x, y, at }) => ({ ageMs: now - at, x, y })),
+          ),
         });
       };
       frame = requestAnimationFrame(loop);
@@ -490,18 +498,14 @@ export const createTileClient = (roomId: string) => {
       );
       const stroke =
         phase === "down"
-          ? { points: [], startAt: clock.now(), x: clientX, y: clientY }
+          ? { points: [], startAt: clock.now(), trailId: ++lastTrailId, x: clientX, y: clientY }
           : strokes.get(pointerId);
       if (!stroke) {
         return;
       }
-      trail.push({
-        at: performance.now(),
-        fromX: stroke.x,
-        fromY: stroke.y,
-        x: clientX,
-        y: clientY,
-      });
+      if (phase === "down" || clientX !== stroke.x || clientY !== stroke.y) {
+        trail.push({ at: performance.now(), trailId: stroke.trailId, x: clientX, y: clientY });
+      }
       const kept =
         stroke.points.length >= 1500
           ? [...stroke.points.slice(0, 50), ...stroke.points.slice(-1000)]

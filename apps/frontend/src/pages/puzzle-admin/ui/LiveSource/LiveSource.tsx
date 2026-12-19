@@ -1,6 +1,6 @@
-import { useActionState, useId, useRef, useState, type ReactNode } from "react";
+import { useActionState, useRef, useState, type ReactNode } from "react";
 
-import { ArrowsOutSimpleIcon, CameraIcon, FilmStripIcon, XIcon } from "@phosphor-icons/react";
+import { ArrowsOutSimpleIcon, CameraIcon, FilmStripIcon } from "@phosphor-icons/react";
 
 import { morphStageDialog } from "#/pages/puzzle-admin/model/stage-dialog.ts";
 import { CropsToggle } from "#/pages/puzzle-admin/ui/CropsToggle/index.ts";
@@ -8,7 +8,7 @@ import styles from "#/pages/puzzle-admin/ui/LiveSource/LiveSource.module.css";
 import { StageDialog } from "#/pages/puzzle-admin/ui/StageDialog/index.ts";
 import { StageView } from "#/pages/puzzle-admin/ui/StageView/index.ts";
 import { UploadErrorDialog } from "#/pages/puzzle-admin/ui/UploadErrorDialog/index.ts";
-import { Button, LiveStatus, Spinner } from "#/shared/ui/index.ts";
+import { LiveStatus, Spinner } from "#/shared/ui/index.ts";
 
 import type {
   PublishController,
@@ -40,7 +40,6 @@ export const LiveSource = ({
     { at: 0, message: "" },
   );
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const changeTitleId = useId();
   const [revealed, setRevealed] = useState(false);
   const cropsShown = crops === "shown" || (crops === "toggle" && revealed);
   const live = publishing.status === "live";
@@ -133,43 +132,20 @@ export const LiveSource = ({
           (publishing.status === "failed" && publishing.message)}
       </LiveStatus>
       {source === "file" && changeVideoId !== undefined && (
-        <div
-          id={changeVideoId}
-          popover="auto"
-          role="dialog"
-          aria-labelledby={changeTitleId}
-          className={styles.changeDialog}
-        >
-          <h2 id={changeTitleId} className={styles.changeTitle}>
-            Change video
-          </h2>
-          <form action={startAction} className={styles.changeForm}>
-            <input type="hidden" name="source" value="file" />
-            <label className={styles.tile} aria-busy={starting}>
-              <input
-                className={styles.input}
-                type="file"
-                name="file"
-                accept="video/*"
-                disabled={starting}
-                onChange={(event) => {
-                  event.currentTarget.form?.requestSubmit();
-                  event.currentTarget.closest<HTMLElement>("[popover]")?.hidePopover();
-                }}
-              />
-              <FilmStripIcon weight="duotone" aria-hidden="true" />
-              <span className={styles.tileLabel}>Choose a video</span>
-            </label>
-          </form>
-          <Button
-            className={styles.changeClose}
-            popoverTarget={changeVideoId}
-            popoverTargetAction="hide"
-            aria-label="Close"
-          >
-            <XIcon weight="bold" aria-hidden="true" />
-          </Button>
-        </div>
+        <form action={startAction} hidden>
+          <input type="hidden" name="source" value="file" />
+          <input
+            id={changeVideoId}
+            type="file"
+            name="file"
+            accept="video/*"
+            onChange={(event) => {
+              morphStageDialog(dialogRef.current, false);
+              event.currentTarget.form?.requestSubmit();
+              event.currentTarget.value = "";
+            }}
+          />
+        </form>
       )}
       {source === "file" && started.message !== "" && (
         <UploadErrorDialog

@@ -39,12 +39,16 @@ export type Scene = {
     sinceMs: number;
   } | null;
   reducedMotion: boolean;
-  trail: readonly { x: number; y: number; fromX: number; fromY: number; ageMs: number }[];
+  trail: readonly (readonly TrailPoint[])[];
 };
+
+type TrailPoint = { x: number; y: number; ageMs: number };
 
 export const TRAIL_LIFE_MS = 450;
 
 const TRAIL_WIDTH_PX = 14;
+
+const TRAIL_SMOOTHING = 6;
 
 const EFFECT = { confetti: 160, durationMs: 5000 } as const;
 
@@ -200,18 +204,72 @@ const drawPinchIcon = (
   ctx.restore();
 };
 
+const between = (a: TrailPoint, b: TrailPoint, t: number): TrailPoint => ({
+  ageMs: a.ageMs + (b.ageMs - a.ageMs) * t,
+  x: a.x + (b.x - a.x) * t,
+  y: a.y + (b.y - a.y) * t,
+});
+
+const smoothTrail = (points: readonly TrailPoint[]) =>
+  points.flatMap((point, i) => {
+    if (i === 0 || i === points.length - 1) {
+      return [point];
+    }
+    const previous = points[i - 1];
+    const next = points[i + 1];
+    const from = between(previous, point, 0.5);
+    const to = between(point, next, 0.5);
+    return Array.from({ length: TRAIL_SMOOTHING }, (_, step) => {
+      const t = (step + 0.5) / TRAIL_SMOOTHING;
+      return between(between(from, point, t), between(point, to, t), t);
+    });
+  });
+
 const drawTrail = (ctx: CanvasRenderingContext2D, trail: Scene["trail"]) => {
   ctx.save();
-  ctx.lineCap = "round";
-  ctx.strokeStyle = "rgb(255 255 255 / 0.9)";
+  ctx.fillStyle = "rgb(255 255 255 / 0.9)";
   ctx.shadowColor = "rgb(0 0 0 / 0.35)";
   ctx.shadowBlur = 8;
-  for (const point of trail) {
-    ctx.lineWidth = TRAIL_WIDTH_PX * (1 - point.ageMs / TRAIL_LIFE_MS) ** 1.5;
-    ctx.beginPath();
-    ctx.moveTo(point.fromX, point.fromY);
-    ctx.lineTo(point.x, point.y);
-    ctx.stroke();
+  for (const stroke of trail) {
+    const points = smoothTrail(stroke);
+    const outline = points.map((point, i) => {
+      const before = points[Math.max(i - 1, 0)];
+      const after = points[Math.min(i + 1, points.length - 1)];
+      return {
+        heading: Math.atan2(after.y - before.y, after.x - before.x),
+        radius: (TRAIL_WIDTH_PX / 2) * (1 - point.ageMs / TRAIL_LIFE_MS) ** 1.5,
+        x: point.x,
+        y: point.y,
+      };
+    });
+    const [tail] = outline;
+    const head = outline.at(-1);
+    if (head) {
+      ctx.beginPath();
+      for (const { x, y, heading, radius } of outline) {
+        ctx.lineTo(x - Math.sin(heading) * radius, y + Math.cos(heading) * radius);
+      }
+      ctx.arc(
+        head.x,
+        head.y,
+        head.radius,
+        head.heading + Math.PI / 2,
+        head.heading - Math.PI / 2,
+        true,
+      );
+      for (const { x, y, heading, radius } of outline.toReversed()) {
+        ctx.lineTo(x + Math.sin(heading) * radius, y - Math.cos(heading) * radius);
+      }
+      ctx.arc(
+        tail.x,
+        tail.y,
+        tail.radius,
+        tail.heading - Math.PI / 2,
+        tail.heading - (Math.PI * 3) / 2,
+        true,
+      );
+      ctx.fill();
+    }
   }
   ctx.restore();
 };
