@@ -149,7 +149,10 @@
   min-height: 4.5rem;
   padding: 0;
   font-size: 1.75rem;
-  border-radius: 50%;
+}
+
+.keys .key {
+  border-radius: var(--radius-full);
 }
 
 .keyClose {
