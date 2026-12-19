@@ -9,7 +9,7 @@ description: backend (Hono) に /api 配下のルートを追加し、zod + zVal
 
 ## 構成
 
-- `apps/backend/src/index.ts`: Hono アプリ本体 (`basePath("/api")`)。`export type AppType` と `export default app`
+- `apps/backend/src/index.ts`: Hono アプリ本体 (`basePath("/api")`)。`export type AppType` と `export default app`。エラーのレスポンスは、ここに付けた `onError` / `notFound` (`lib/errors.ts`) がまとめて返す
 - `apps/backend/src/routes/<name>/index.ts`: リソースごとのサブアプリ (`puzzles/index.ts` など)。`index.ts` で `.route("/songs", songsRoute)` とつなぐ。**ここには入力の検証とレスポンスの組み立てだけを書き、処理は `server/<domain>/` の関数や Durable Object を呼ぶ**。リクエストの zod スキーマ (`xxxRequest`。param と header のように対象が分かれるときは `xxxRequestHeader` など) とレスポンスの型 (`XxxResponse`) は横の `schema.ts` に置き、`c.json(body satisfies XxxResponse)` で当てる (`satisfies` なら RPC の型推論は崩れない)
 - `apps/backend/src/server/<domain>/*.ts`: ドメインごとの処理。1 つの操作を 1 つの usecase クラス (`XxxUsecase`。コンストラクタで保存先を表す型を受け取り、`execute()` だけを公開する) にして 1 ファイルに書く。状態のスキーマと状態遷移の純粋関数は `puzzle/game.ts` のように別のファイルに置き、usecase から呼ぶ。Durable Object は `apps/backend/src/durable-objects/` に置き、usecase を呼ぶ (`apps/backend/README.md` 参照)
 - `apps/frontend/src/shared/api/`: RPC クライアントを入れる `apiContext` (React Router の context) と、その型 `ApiClient`。frontend は backend を **`import type { AppType }` でしか参照できない** (Oxlint で強制)
@@ -18,8 +18,10 @@ description: backend (Hono) に /api 配下のルートを追加し、zod + zVal
 ## 1. backend にルートを追加する
 
 - ルートは **必ずメソッドチェーン** で定義する。`app.get(...)` を別の文で書くと `AppType` に型が乗らず、RPC の型推論が効かない
-- 入力は `@hono/zod-validator` の `zValidator(target, schema)` で検証し、ハンドラでは `c.req.valid(target)` で受け取る (`target` は `"query" | "json" | "param" | "form" | "header"`)
-- レスポンスは `c.json(...)` で返す (`c.text` だと RPC 側で型が付かない)。ステータスを変える場合は `c.json(body, 404)` のように明示すると、クライアントで `res.status` ごとに型が分かれる
+- 入力は `lib/errors.ts` の `validate(target, schema)` で検証し、ハンドラでは `c.req.valid(target)` で受け取る (`target` は `"query" | "json" | "param" | "form" | "header"`)。`validate` は `zValidator` を包んだもので、検証に失敗すると 400 の `HTTPException` を投げる。`zValidator` を直接は使わない
+- 成功のレスポンスは `c.json(...)` で返す (`c.text` だと RPC 側で型が付かない)。200 以外の成功は `c.json(body, 201)` のようにステータスを明示する
+- **エラーはハンドラで返さず、`throw new HTTPException(404, { message: "Song not found" })` のように投げる。** `index.ts` の `onError` が `{ error: メッセージ }` とそのステータスで返す。`HTTPException` 以外の例外は 500 の `{ error: "Internal Server Error" }` になり、中身はログにだけ出る
+- 新しいステータスのエラーを投げるときは、`lib/errors.ts` の `GlobalResponses` にそのステータスを足す。`AppType` は `ApplyGlobalResponse<typeof app, GlobalResponses>` なので、足したステータスが全ルートの RPC の型に載る (`onError` が返すレスポンスは、宣言しないと型に載らない)
 
 ```ts
 // routes/songs/schema.ts
@@ -27,26 +29,29 @@ export const getSongRequest = songSchema.pick({ id: true });
 export const createSongRequest = songInputSchema;
 export type GetSongResponse = Song;
 export type CreateSongResponse = Song;
-export type SongNotFoundResponse = { error: "Song not found" };
 
 // routes/songs/index.ts
 export const songsRoute = new Hono()
-  .get("/:id", zValidator("param", getSongRequest), (c) => {
+  .get("/:id", validate("param", getSongRequest), (c) => {
     const found = findSong(c.req.valid("param").id);
     if (!found) {
-      return c.json({ error: "Song not found" } satisfies SongNotFoundResponse, 404);
+      throw new HTTPException(404, { message: "Song not found" });
     }
     return c.json(found satisfies GetSongResponse);
   })
-  .post("/", zValidator("json", createSongRequest), (c) =>
+  .post("/", validate("json", createSongRequest), (c) =>
     c.json(createSong(c.req.valid("json")) satisfies CreateSongResponse, 201),
   );
 ```
 
 ```ts
-const app = new Hono().basePath("/api").route("/songs", songsRoute);
+const app = new Hono()
+  .basePath("/api")
+  .route("/songs", songsRoute)
+  .onError(handleError)
+  .notFound(handleNotFound);
 
-export type AppType = typeof app;
+export type AppType = ApplyGlobalResponse<typeof app, GlobalResponses>;
 export default app;
 ```
 
@@ -138,4 +143,4 @@ node --input-type=module -e 'import app from "#/index.ts"; const [path, body] = 
 
 - `npx hono request` は使えない。@hono/cli の esbuild が subpath imports (`#/...`) を解決できずビルドに失敗する
 - バリデーションは、正常な入力で 200 系、不正な入力で 400 になることを確認する
-- `zValidator` は既定のまま使う。失敗時の 400 の本文は `{ success: false, error: { name, message } }` で、`ZodError` の `issues` は JSON に入らない。frontend ではフィールドごとのエラーを読まず、400 なら 1 つのメッセージを出す
+- 検証に失敗したときの 400 の本文は `{ error: "Invalid request" }` で、`ZodError` の `issues` は入らない。frontend ではフィールドごとのエラーを読まず、400 なら 1 つのメッセージを出す
