@@ -62,7 +62,7 @@ export const StageDialog = ({
           {publishing.kind === "file" ? (
             <Button
               className={styles.control}
-              aria-label={publishing.paused ? "Play" : "Pause"}
+              tooltip={publishing.paused ? "Play" : "Pause"}
               onClick={() => {
                 publisher.togglePlayback();
               }}
@@ -76,7 +76,7 @@ export const StageDialog = ({
           ) : (
             <Button
               className={styles.control}
-              aria-label={publishing.paused ? "Turn on the camera" : "Turn off the camera"}
+              tooltip={publishing.paused ? "Turn on the camera" : "Turn off the camera"}
               onClick={() => {
                 publisher.togglePlayback();
               }}
@@ -91,7 +91,7 @@ export const StageDialog = ({
           {publishing.sound !== null && (
             <Button
               className={styles.control}
-              aria-label="Play the sound on the phones"
+              tooltip="Play the sound on the phones"
               aria-pressed={publishing.sound}
               onClick={() => {
                 publisher.toggleSound();
@@ -106,7 +106,7 @@ export const StageDialog = ({
           )}
           <Button
             className={styles.control}
-            aria-label="Change effect"
+            tooltip="Change effect"
             onClick={() => {
               publisher.rotateEffect();
             }}
@@ -131,7 +131,7 @@ export const StageDialog = ({
           {changeVideoId !== undefined && !playing && (
             <Button
               className={styles.control}
-              aria-label="Change video"
+              tooltip="Change video"
               onClick={() => {
                 document.querySelector<HTMLElement>(`#${CSS.escape(changeVideoId)}`)?.click();
               }}

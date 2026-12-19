@@ -436,6 +436,7 @@ export const createTileClient = (roomId: string) => {
           canvas.width = width;
           canvas.height = height;
         }
+        const mediaFrame = media?.current?.frame(clock.now() - state.puzzle.startedAt) ?? null;
         if (clock.now() < state.puzzle.startedAt) {
           ctx.setTransform(1, 0, 0, 1, 0, 0);
           ctx.fillStyle = "#000";
@@ -448,7 +449,7 @@ export const createTileClient = (roomId: string) => {
         const own = judgement && ownPinches(judgement.results, identity.id);
         drawScene(ctx, view, {
           links: state.links,
-          media: media?.current?.frame(clock.now() - state.puzzle.startedAt) ?? null,
+          media: mediaFrame,
           pinch: judgement && own ? { ...own, sinceMs: clock.now() - judgement.at } : null,
           placements: state.puzzle.placements,
           reducedMotion: reducedMotion.matches,

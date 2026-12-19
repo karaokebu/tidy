@@ -1,0 +1,52 @@
+.root {
+  position: relative;
+  display: inline-flex;
+}
+
+.tip {
+  composes: glass from "#/shared/styles/glass.module.css";
+  position: absolute;
+  bottom: calc(100% + 0.5rem);
+  left: 50%;
+  z-index: 1;
+  visibility: hidden;
+  padding: 0.5rem 0.875rem;
+  font-weight: 700;
+  color: var(--color-ink);
+  white-space: nowrap;
+  border-radius: var(--radius-m);
+  opacity: 0;
+  translate: -50% 0;
+  transition:
+    opacity 0.12s,
+    visibility 0.12s;
+}
+
+.root:has(:focus-visible) .tip {
+  visibility: visible;
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  .root:hover .tip {
+    visibility: visible;
+    opacity: 1;
+  }
+}
+
+.root[data-dismissed] .tip {
+  visibility: hidden;
+  opacity: 0;
+}
+
+@media (forced-colors: active) {
+  .tip {
+    border: 2px solid CanvasText;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tip {
+    transition: none;
+  }
+}

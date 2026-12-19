@@ -4,6 +4,7 @@ import { Link, useNavigation } from "react-router";
 
 import styles from "#/shared/ui/Button/Button.module.css";
 import { Spinner } from "#/shared/ui/Spinner/index.ts";
+import { Tooltip } from "#/shared/ui/Tooltip/index.ts";
 
 type ButtonProps = Omit<ComponentProps<"button">, "type"> & {
   to?: string;
@@ -12,6 +13,7 @@ type ButtonProps = Omit<ComponentProps<"button">, "type"> & {
   icon?: ReactNode;
   direction?: "forward" | "back";
   pending?: boolean;
+  tooltip?: string;
 };
 
 export const Button = ({
@@ -23,6 +25,7 @@ export const Button = ({
   direction,
   pending = false,
   disabled = false,
+  tooltip,
   children,
   onClick,
   ...props
@@ -31,41 +34,46 @@ export const Button = ({
   const base = variant === "primary" ? styles.primary : styles.button;
   const classes = className ? `${base} ${className}` : base;
 
-  return to === undefined ? (
-    <button
-      {...props}
-      type={type === "submit" ? "submit" : "button"}
-      className={classes}
-      disabled={disabled || pending}
-      aria-busy={pending}
-      onClick={(event) => {
-        if (direction) {
-          document.documentElement.dataset.direction = direction;
-        }
-        onClick?.(event);
-      }}
-    >
-      <span className={styles.content}>
-        {icon && <span className={styles.icon}>{icon}</span>}
-        {children}
-      </span>
-      <Spinner className={styles.spinner} />
-    </button>
-  ) : (
-    <Link
-      to={to}
-      prefetch="intent"
-      className={classes}
-      aria-busy={navigation.location?.pathname === to}
-      onClick={() => {
-        document.documentElement.dataset.direction = direction ?? "forward";
-      }}
-    >
-      <span className={styles.content}>
-        {icon && <span className={styles.icon}>{icon}</span>}
-        {children}
-      </span>
-      <Spinner className={styles.spinner} />
-    </Link>
-  );
+  const control =
+    to === undefined ? (
+      <button
+        aria-label={tooltip}
+        {...props}
+        type={type === "submit" ? "submit" : "button"}
+        className={classes}
+        disabled={disabled || pending}
+        aria-busy={pending}
+        onClick={(event) => {
+          if (direction) {
+            document.documentElement.dataset.direction = direction;
+          }
+          onClick?.(event);
+        }}
+      >
+        <span className={styles.content}>
+          {icon && <span className={styles.icon}>{icon}</span>}
+          {children}
+        </span>
+        <Spinner className={styles.spinner} />
+      </button>
+    ) : (
+      <Link
+        to={to}
+        aria-label={tooltip}
+        prefetch="intent"
+        className={classes}
+        aria-busy={navigation.location?.pathname === to}
+        onClick={() => {
+          document.documentElement.dataset.direction = direction ?? "forward";
+        }}
+      >
+        <span className={styles.content}>
+          {icon && <span className={styles.icon}>{icon}</span>}
+          {children}
+        </span>
+        <Spinner className={styles.spinner} />
+      </Link>
+    );
+
+  return tooltip === undefined ? control : <Tooltip label={tooltip}>{control}</Tooltip>;
 };

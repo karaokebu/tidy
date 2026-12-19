@@ -288,9 +288,12 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
   }
 
   private saveGame(game: Game) {
-    const before = JSON.stringify(this.game().puzzle?.placements ?? []);
+    const { puzzle: before } = this.game();
     this.ctx.storage.kv.put("game", game);
-    if (JSON.stringify(game.puzzle?.placements ?? []) !== before) {
+    if (
+      JSON.stringify([game.puzzle?.placements, game.puzzle?.startedAt]) !==
+      JSON.stringify([before?.placements, before?.startedAt])
+    ) {
       this.replan(game.puzzle?.placements ?? []);
     }
   }
@@ -330,6 +333,7 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
         ...plan,
         relayCat: await this.relayCat("publisher"),
         relayUrl: relayUrl(this.env.MOQ_RELAY_PUBLISH_TOKEN),
+        startAt: this.game().puzzle?.startedAt ?? 0,
         type: "plan",
       };
     }

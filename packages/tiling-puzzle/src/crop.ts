@@ -6,7 +6,6 @@ import {
   type Rect,
   type Rotation,
   type TileSpec,
-  type Vec,
 } from "#/geometry.ts";
 
 export type Size = { width: number; height: number };
@@ -31,24 +30,13 @@ export const fitOutput = (size: Size, limit: Size = size): Size => {
   return { height: even(size.height * scale), width: even(size.width * scale) };
 };
 
-export const CENTERED: Vec = { x: 0.5, y: 0.5 };
-
-export const planCrops = (
-  source: Size,
-  tiles: readonly CropTile[],
-  anchor: Vec = CENTERED,
-): TileCrop[] => {
+export const planCrops = (source: Size, tiles: readonly CropTile[]): TileCrop[] => {
   if (tiles.length === 0) {
     return [];
   }
   const views = tiles.map((tile) => viewRect(tile.placement, tile.spec));
   const wall = unionBounds(views);
-  const fitted = fitImage(wall, source, "cover");
-  const cover = {
-    ...fitted,
-    x: wall.x + (wall.width - fitted.width) * anchor.x,
-    y: wall.y + (wall.height - fitted.height) * anchor.y,
-  };
+  const cover = fitImage(wall, source, "cover");
   const pxPerMm = source.width / cover.width;
   return tiles.map(({ placement, resolution, track }, index) => {
     const view = views[index];
@@ -68,29 +56,4 @@ export const planCrops = (
       track,
     };
   });
-};
-
-const slide = ({
-  start,
-  length,
-  total,
-  by,
-}: Record<"start" | "length" | "total" | "by", number>) => {
-  const slack = total - length;
-  if (slack < 1) {
-    return { anchor: 0.5, offset: 0 };
-  }
-  const moved = Math.min(Math.max(start + by, 0), slack);
-  return { anchor: moved / slack, offset: moved - start };
-};
-
-export const dragCrops = (
-  source: Size,
-  crops: readonly TileCrop[],
-  delta: Vec,
-): { anchor: Vec; offset: Vec } => {
-  const wall = unionBounds(crops.map((crop) => crop.source));
-  const x = slide({ by: delta.x, length: wall.width, start: wall.x, total: source.width });
-  const y = slide({ by: delta.y, length: wall.height, start: wall.y, total: source.height });
-  return { anchor: { x: x.anchor, y: y.anchor }, offset: { x: x.offset, y: y.offset } };
 };

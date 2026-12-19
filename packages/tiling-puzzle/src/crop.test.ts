@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { dragCrops, fitOutput, planCrops } from "#/crop.ts";
+import { fitOutput, planCrops } from "#/crop.ts";
 
 const spec = { bodyHeightMm: 150, bodyWidthMm: 70, viewHeightMm: 140, viewWidthMm: 60 };
 const phone = { height: 2532, width: 1170 };
@@ -61,37 +61,7 @@ describe("planCrops", () => {
     expect(tile.output).toEqual({ height: 256, width: 600 });
   });
 
-  it("slides the wall along the overflow by the anchor", () => {
-    const left = planCrops({ height: 1080, width: 1920 }, sideBySide, { x: 0, y: 0.5 });
-    const right = planCrops({ height: 1080, width: 1920 }, sideBySide, { x: 1, y: 0.5 });
-    expect(left[0].source.x).toBeCloseTo(0);
-    expect(right[1].source.x + right[1].source.width).toBeCloseTo(1920);
-  });
-
   it("returns no crops without tiles", () => {
     expect(planCrops({ height: 1080, width: 1920 }, [])).toEqual([]);
-  });
-});
-
-describe("dragCrops", () => {
-  const source = { height: 1080, width: 1920 };
-  const crops = planCrops(source, sideBySide);
-  const wallWidth = crops[1].source.x + crops[1].source.width - crops[0].source.x;
-  const slack = source.width - wallWidth;
-
-  it("moves along the overflow and gives the anchor that plans the same place", () => {
-    const { anchor, offset } = dragCrops(source, crops, { x: -slack / 4, y: 50 });
-    expect(offset).toEqual({ x: -slack / 4, y: 0 });
-    expect(anchor.x).toBeCloseTo(0.25);
-    expect(anchor.y).toBe(0.5);
-    expect(planCrops(source, sideBySide, anchor)[0].source.x).toBeCloseTo(
-      crops[0].source.x + offset.x,
-    );
-  });
-
-  it("stops at the edge of the video", () => {
-    const { anchor, offset } = dragCrops(source, crops, { x: 5000, y: 0 });
-    expect(anchor.x).toBe(1);
-    expect(offset.x).toBeCloseTo(slack / 2);
   });
 });

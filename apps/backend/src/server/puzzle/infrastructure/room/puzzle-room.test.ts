@@ -143,11 +143,28 @@ describe("PuzzleRoom stream plan", () => {
         layoutVersion: 0,
         relayCat: null,
         relayUrl: RELAY.publish,
+        startAt: 0,
         switchAt: 0,
         tiles: [],
         type: "plan",
       },
     ]);
+  });
+
+  it("tells the publisher when a restarted round begins", async () => {
+    const room = openRoom();
+    const admin = room.admin();
+    const publisher = room.publisher();
+    room.tile(1);
+    room.tile(2);
+    admin.send(start);
+    await settle();
+    expect(publisher.ws.last("plan")?.startAt).toBe(10_200);
+
+    vi.setSystemTime(20_000);
+    admin.send(start);
+    await settle();
+    expect(publisher.ws.last("plan")?.startAt).toBe(20_000 + RESTART_COUNTDOWN_MS);
   });
 
   it("plans every placed tile on start and tells each tile its own track and rotation", async () => {
