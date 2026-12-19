@@ -180,10 +180,9 @@
   min-height: 0;
 }
 
-.addCompact {
+button.addCompact {
   min-height: 2.5rem;
-  padding-right: 0.875rem;
-  padding-left: 0.75rem;
+  padding: 0.25rem 0.875rem 0.25rem 0.75rem;
   font-size: 0.875rem;
 }
 
