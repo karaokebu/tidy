@@ -1,22 +1,16 @@
 import {
-  CLOSE_CODE,
   type ImageChoice,
   imageChoiceSchema,
-  parsePuzzleServerMessage,
   PUZZLE_LIMITS,
   type PuzzleClientMessage,
-  type PuzzleServerMessage,
   type PuzzleState,
 } from "websocket-contract";
 import { z } from "zod";
 
-import { loadImage, mediaUrl, socketUrl, uploadUrl } from "#/entities/puzzle/index.ts";
-import {
-  createRealtimeSocket,
-  type ConnectionStatus,
-  type RealtimeSocket,
-} from "#/shared/lib/realtime.ts";
+import { loadImage, mediaUrl, openPuzzleSocket, uploadUrl } from "#/entities/puzzle/index.ts";
 import { createStore } from "#/shared/lib/store.ts";
+
+import type { ConnectionStatus, RealtimeSocket } from "#/shared/lib/realtime.ts";
 
 export const MEDIA_MODES = ["picture", "video", "live"] as const;
 
@@ -102,8 +96,7 @@ export const createAdminClient = (roomId: string) => {
       }
     },
     subscribe: store.subscribeWith(() => {
-      const puzzleSocket = createRealtimeSocket<PuzzleServerMessage, PuzzleClientMessage>({
-        closeCodes: CLOSE_CODE,
+      const puzzleSocket = openPuzzleSocket(roomId, {
         onMessage: (message) => {
           if (message.type === "state") {
             const { type: _type, ...state } = message;
@@ -116,8 +109,6 @@ export const createAdminClient = (roomId: string) => {
         onStatus: (status) => {
           store.update({ status });
         },
-        parse: parsePuzzleServerMessage,
-        url: () => socketUrl(roomId),
       });
       socket = puzzleSocket;
       return () => {

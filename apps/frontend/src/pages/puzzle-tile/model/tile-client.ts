@@ -1,7 +1,5 @@
 import { ownPinches, pinchEdge, type Vec } from "tiling-puzzle";
 import {
-  CLOSE_CODE,
-  parsePuzzleServerMessage,
   PUZZLE_LIMITS,
   type PuzzleClientMessage,
   type PuzzleServerMessage,
@@ -10,7 +8,7 @@ import {
 } from "websocket-contract";
 import { z } from "zod";
 
-import { mediaUrl, socketUrl } from "#/entities/puzzle/index.ts";
+import { mediaUrl, openPuzzleSocket } from "#/entities/puzzle/index.ts";
 import { createCountdown } from "#/pages/puzzle-tile/model/countdown.ts";
 import {
   CARD_SHORT_SIDE_MM,
@@ -34,7 +32,6 @@ import {
   type Screen,
 } from "#/pages/puzzle-tile/model/render.ts";
 import {
-  createRealtimeSocket,
   createServerClock,
   type ConnectionStatus,
   type RealtimeSocket,
@@ -325,8 +322,7 @@ export const createTileClient = (roomId: string) => {
         },
       );
     };
-    const puzzleSocket = createRealtimeSocket<PuzzleServerMessage, PuzzleClientMessage>({
-      closeCodes: CLOSE_CODE,
+    const puzzleSocket = openPuzzleSocket(roomId, {
       onMessage: handleMessage,
       onOpen: () => {
         const { device, guided } = store.getSnapshot();
@@ -351,8 +347,6 @@ export const createTileClient = (roomId: string) => {
         );
         countdown.sync(store.getSnapshot().state?.puzzle?.startedAt ?? 0);
       },
-      parse: parsePuzzleServerMessage,
-      url: () => socketUrl(roomId),
     });
     const stopClock = clock.start((t0) => {
       puzzleSocket.send({ t0, type: "ping" });
