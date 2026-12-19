@@ -10,9 +10,9 @@ import {
   type Game,
   type Pinch,
   type Roster,
-} from "#/server/puzzle/game.ts";
+} from "#/server/puzzle/lib/game.ts";
 
-import type { OwnerRole } from "#/server/puzzle/room.ts";
+import type { OwnerRole } from "#/server/puzzle/lib/room.ts";
 
 export const readGame = (kv: SyncKvStorage): Game =>
   gameSchema.safeParse(kv.get("game")).data ?? LOBBY;

@@ -11,7 +11,7 @@ description: backend (Hono) に /api 配下のルートを追加し、zod + zVal
 
 - `apps/backend/src/index.ts`: Hono アプリ本体 (`basePath("/api")`)。`export type AppType` と `export default app`
 - `apps/backend/src/routes/<name>/index.ts`: リソースごとのサブアプリ (`puzzles/index.ts` など)。`index.ts` で `.route("/songs", songsRoute)` とつなぐ。**ここには入力の検証とレスポンスの組み立てだけを書き、処理は `server/<domain>/` の関数や Durable Object を呼ぶ**。リクエストの zod スキーマ (`xxxRequest`。param と header のように対象が分かれるときは `xxxRequestHeader` など) とレスポンスの型 (`XxxResponse`) は横の `schema.ts` に置き、`c.json(body satisfies XxxResponse)` で当てる (`satisfies` なら RPC の型推論は崩れない)
-- `apps/backend/src/server/<domain>/*.ts`: ドメインごとの処理。1 つの操作を 1 つの usecase クラス (`XxxUsecase`。コンストラクタで保存先を表す型を受け取り、`execute()` だけを公開する) にして 1 ファイルに書く。状態のスキーマと状態遷移の純粋関数は `puzzle/game.ts` のように別のファイルに置き、usecase から呼ぶ。Durable Object は `apps/backend/src/durable-objects/` に置き、usecase を呼ぶ (`apps/backend/README.md` 参照)
+- `apps/backend/src/server/<domain>/*.ts`: ドメインごとの処理。1 つの操作を 1 つの usecase クラス (`XxxUsecase`。コンストラクタで保存先を表す型を受け取り、`execute()` だけを公開する) にして 1 ファイルに書く。この階層には usecase だけを置き、usecase ではないもの (状態のスキーマと状態遷移の純粋関数 `puzzle/lib/game.ts`、usecase が受け取る型 `puzzle/lib/room.ts` など) は `server/<domain>/lib/` に置いて usecase から呼ぶ。Durable Object は `apps/backend/src/durable-objects/` に置き、usecase を呼ぶ (`apps/backend/README.md` 参照)
 - `apps/frontend/src/shared/api/`: RPC クライアントを入れる `apiContext` (React Router の context) と、その型 `ApiClient`。frontend は backend を **`import type { AppType }` でしか参照できない** (Oxlint で強制)
 - `apps/worker/src/worker.ts`: `/api/*` を backend に、それ以外を React Router に渡す。backend を直接呼ぶ RPC クライアントを `RouterContextProvider` の `apiContext` に入れて渡す (ネットワークを経由しない)
 

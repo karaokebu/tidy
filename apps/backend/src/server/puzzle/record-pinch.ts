@@ -1,7 +1,7 @@
 import { PUZZLE_LIMITS } from "websocket-contract";
 
-import type { Pinch } from "#/server/puzzle/game.ts";
-import type { Room } from "#/server/puzzle/room.ts";
+import type { Pinch } from "#/server/puzzle/lib/game.ts";
+import type { Room } from "#/server/puzzle/lib/room.ts";
 
 export class RecordPinchUsecase {
   private readonly room: Room;

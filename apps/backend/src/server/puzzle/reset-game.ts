@@ -1,6 +1,6 @@
-import { LOBBY } from "#/server/puzzle/game.ts";
+import { LOBBY } from "#/server/puzzle/lib/game.ts";
 
-import type { Room } from "#/server/puzzle/room.ts";
+import type { Room } from "#/server/puzzle/lib/room.ts";
 
 export class ResetGameUsecase {
   private readonly room: Room;

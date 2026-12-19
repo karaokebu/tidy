@@ -1,4 +1,4 @@
-import type { OwnerRole, Room } from "#/server/puzzle/room.ts";
+import type { OwnerRole, Room } from "#/server/puzzle/lib/room.ts";
 
 export class ClaimOwnerUsecase {
   private readonly room: Room;
