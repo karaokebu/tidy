@@ -5,7 +5,7 @@ export type VideoCapture = {
   image: CanvasImageSource;
   audible: HTMLMediaElement | null;
   stop: () => void;
-  playback: { toggle: () => Promise<void>; paused: () => boolean };
+  playback: { toggle: () => Promise<void>; paused: () => boolean; rewind: () => void };
 };
 
 const openCamera = async (frameRate: number): Promise<VideoCapture> => {
@@ -38,6 +38,7 @@ const openCamera = async (frameRate: number): Promise<VideoCapture> => {
     image: video,
     playback: {
       paused: () => video.srcObject === null,
+      rewind: () => {},
       toggle: async () => {
         if (video.srcObject) {
           turnOff();
@@ -68,6 +69,9 @@ const openFile = async (file: File): Promise<VideoCapture> => {
     image: video,
     playback: {
       paused: () => video.paused,
+      rewind: () => {
+        video.currentTime = 0;
+      },
       toggle: async () => {
         if (video.paused) {
           await video.play();

@@ -1,5 +1,7 @@
-import { addLinks, extendLayout } from "tiling-puzzle";
-import { PUZZLE_LIMITS, type TileDevice } from "websocket-contract";
+import { addLinks, extendLayout, generateLayout } from "tiling-puzzle";
+import { PUZZLE_LIMITS, RESTART_COUNTDOWN_MS, type TileDevice } from "websocket-contract";
+
+import { isPlaced } from "#/server/puzzle/domain/game.ts";
 
 import type { Room } from "#/server/puzzle/usecases/room.ts";
 
@@ -51,10 +53,37 @@ export class EnterGameUsecase {
     if (game.puzzle.placements.length >= PUZZLE_LIMITS.maxTiles) {
       return;
     }
+    const startedAt = Date.now() + RESTART_COUNTDOWN_MS;
+    if (game.phase === "solved") {
+      this.room.savePinches([]);
+      this.room.saveGame({
+        ...game,
+        arrangement: "scattered",
+        judgement: null,
+        links: [],
+        phase: "playing",
+        puzzle: {
+          ...game.puzzle,
+          placements: generateLayout(
+            roster.flatMap((t) =>
+              t.id === id || isPlaced(game, t.id) ? [{ id: t.id, spec: t.device.spec }] : [],
+            ),
+            {
+              arrangement: "scattered",
+              mediaAspect: game.puzzle.mediaAspect,
+              random: Math.random,
+            },
+          ),
+          startedAt,
+        },
+        solvedAt: null,
+      });
+      this.room.broadcast();
+      return;
+    }
     const specs = new Map(roster.map((t) => [t.id, t.device.spec]));
     this.room.saveGame({
       ...game,
-      phase: "playing",
       puzzle: {
         ...game.puzzle,
         placements: extendLayout(
@@ -62,8 +91,8 @@ export class EnterGameUsecase {
           { id, spec: joining.device.spec },
           Math.random,
         ),
+        startedAt,
       },
-      solvedAt: null,
     });
     this.room.broadcast();
   }
