@@ -1,8 +1,10 @@
 import { useId, useRef, useState, useSyncExternalStore } from "react";
+import { flushSync } from "react-dom";
 
 import { BackspaceIcon, QrCodeIcon, SignInIcon, XIcon } from "@phosphor-icons/react";
-import { Form, Navigate, useNavigation } from "react-router";
+import { Form, Navigate, useNavigate, useNavigation, useSubmit } from "react-router";
 
+import { confirmRoomCode, type JoinScanner } from "#/pages/puzzle-join/model/join.ts";
 import styles from "#/pages/puzzle-join/ui/PuzzleJoinPage/PuzzleJoinPage.module.css";
 import {
   BackButton,
@@ -14,8 +16,6 @@ import {
   Screen,
   VisuallyHidden,
 } from "#/shared/ui/index.ts";
-
-import type { JoinScanner } from "#/pages/puzzle-join/model/join.ts";
 
 type PuzzleJoinPageProps = {
   scanner: JoinScanner;
@@ -30,7 +30,10 @@ export const PuzzleJoinPage = ({ scanner, numpad, rejection }: PuzzleJoinPagePro
   const padTitleId = useId();
   const padRef = useRef<HTMLDialogElement>(null);
   const navigation = useNavigation();
+  const navigate = useNavigate();
+  const submit = useSubmit();
   const [code, setCode] = useState("");
+  const [checking, setChecking] = useState(false);
   const [answered, setAnswered] = useState(rejection);
   const [attempt, setAttempt] = useState(0);
   const [retyped, setRetyped] = useState(false);
@@ -142,8 +145,14 @@ export const PuzzleJoinPage = ({ scanner, numpad, rejection }: PuzzleJoinPagePro
               aria-invalid={rejection !== null && !alerted && !retyped}
               value={code}
               onChange={(event) => {
+                const next = event.currentTarget.value.replaceAll(/\D/g, "").slice(0, 4);
                 setRetyped(true);
-                setCode(event.currentTarget.value.replaceAll(/\D/g, "").slice(0, 4));
+                flushSync(() => {
+                  setCode(next);
+                });
+                if (next.length === 4 && next !== code) {
+                  event.currentTarget.form?.requestSubmit();
+                }
               }}
               onClick={() => {
                 if (numpad) {
@@ -175,7 +184,7 @@ export const PuzzleJoinPage = ({ scanner, numpad, rejection }: PuzzleJoinPagePro
             <LiveStatus className={styles.padStatus}>
               <VisuallyHidden>{code.split("").join(" ")}</VisuallyHidden>
             </LiveStatus>
-            <div className={styles.keys}>
+            <div className={styles.keys} inert={checking}>
               {["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"].map((digit) => (
                 <Button
                   key={digit}
@@ -183,9 +192,22 @@ export const PuzzleJoinPage = ({ scanner, numpad, rejection }: PuzzleJoinPagePro
                   onClick={() => {
                     const next = `${code}${digit}`.slice(0, 4);
                     setCode(next);
-                    if (next.length === 4) {
-                      padRef.current?.close();
+                    if (next.length < 4) {
+                      return;
                     }
+                    setChecking(true);
+                    confirmRoomCode(next, padRef.current)
+                      .then(async (roomId) => {
+                        setChecking(false);
+                        document.documentElement.dataset.direction = "forward";
+                        await (roomId === null
+                          ? submit({ code: next }, { method: "post" })
+                          : navigate(`/puzzles/${roomId}`));
+                      })
+                      .catch((error: unknown) => {
+                        console.warn("Joining with the room code failed", error);
+                        setChecking(false);
+                      });
                   }}
                 >
                   {digit}
