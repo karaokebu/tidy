@@ -109,9 +109,9 @@ export const createAdminClient = (roomId: string, showStill: (url: string) => Pr
             const { type: _type, ...state } = message;
             store.update({ state });
             const url =
-              state.puzzle && state.phase !== "lobby"
-                ? mediaUrl(state.puzzle.image, store.getSnapshot().uploadUrl)
-                : null;
+              state.phase === "lobby"
+                ? null
+                : mediaUrl(state.puzzle.image, store.getSnapshot().uploadUrl);
             if (url !== null) {
               showStill(url).catch((error: unknown) => {
                 console.warn("Failed to publish the puzzle image", error);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { parsePuzzleClientMessage } from "#/puzzle.ts";
+import { parsePuzzleClientMessage, parsePuzzleServerMessage } from "#/puzzle.ts";
 
 describe("parsePuzzleClientMessage", () => {
   it("accepts hello from every role", () => {
@@ -39,5 +39,43 @@ describe("parsePuzzleClientMessage", () => {
   it("accepts starting with a live stream", () => {
     const start = { image: { kind: "live" }, mediaAspect: 16 / 9, type: "start" };
     expect(parsePuzzleClientMessage(JSON.stringify(start))).toEqual(start);
+  });
+});
+
+describe("parsePuzzleServerMessage", () => {
+  const puzzle = {
+    image: { kind: "live" },
+    mediaAspect: 16 / 9,
+    placements: [{ id: "00000000-0000-4000-8000-000000000001", rotation: 0, x: 0, y: 0 }],
+    startedAt: 1000,
+  };
+  const state = {
+    adminConnected: true,
+    judgement: null,
+    links: [],
+    streamStopped: false,
+    tiles: [],
+    type: "state",
+  };
+
+  it("accepts a state whose puzzle matches its phase", () => {
+    for (const phase of [
+      { phase: "lobby", puzzle: null, solvedAt: null },
+      { phase: "playing", puzzle, solvedAt: null },
+      { phase: "solved", puzzle, solvedAt: 2000 },
+    ]) {
+      expect(parsePuzzleServerMessage(JSON.stringify({ ...state, ...phase }))).toMatchObject(phase);
+    }
+  });
+
+  it("rejects a state whose puzzle contradicts its phase", () => {
+    for (const phase of [
+      { phase: "lobby", puzzle, solvedAt: null },
+      { phase: "playing", puzzle: null, solvedAt: null },
+      { phase: "playing", puzzle, solvedAt: 2000 },
+      { phase: "solved", puzzle, solvedAt: null },
+    ]) {
+      expect(parsePuzzleServerMessage(JSON.stringify({ ...state, ...phase }))).toBeUndefined();
+    }
   });
 });

@@ -135,26 +135,36 @@ const judgementSchema = z.object({
 
 const linkSchema = z.object({ a: z.uuid(), b: z.uuid() });
 
-export const puzzleStateSchema = z.object({
-  adminConnected: z.boolean(),
-  judgement: judgementSchema.nullable(),
-  links: z.array(linkSchema).max(PUZZLE_LIMITS.maxTiles ** 2),
-  phase: z.enum(["lobby", "playing", "solved"]),
-  puzzle: z
-    .object({
-      image: imageChoiceSchema,
-      mediaAspect: mediaAspectSchema.default(16 / 10),
-      placements: z.array(placementSchema).max(PUZZLE_LIMITS.maxTiles),
-      startedAt: time,
-    })
-    .nullable(),
-  solvedAt: time.nullable(),
-  streamStopped: z.boolean().default(false),
-  tiles: z.array(roomTileSchema).max(PUZZLE_LIMITS.sockets),
+const puzzleSchema = z.object({
+  image: imageChoiceSchema,
+  mediaAspect: mediaAspectSchema.default(16 / 10),
+  placements: z.array(placementSchema).max(PUZZLE_LIMITS.maxTiles),
+  startedAt: time,
 });
 
+export const roundFields = {
+  judgement: judgementSchema.nullable(),
+  links: z.array(linkSchema).max(PUZZLE_LIMITS.maxTiles ** 2),
+  streamStopped: z.boolean().default(false),
+};
+
+export const withPhase = <Shape extends z.ZodRawShape>(shape: Shape) =>
+  z.discriminatedUnion("phase", [
+    z.object({ ...shape, phase: z.literal("lobby"), puzzle: z.null(), solvedAt: z.null() }),
+    z.object({ ...shape, phase: z.literal("playing"), puzzle: puzzleSchema, solvedAt: z.null() }),
+    z.object({ ...shape, phase: z.literal("solved"), puzzle: puzzleSchema, solvedAt: time }),
+  ]);
+
+const stateFields = {
+  ...roundFields,
+  adminConnected: z.boolean(),
+  tiles: z.array(roomTileSchema).max(PUZZLE_LIMITS.sockets),
+};
+
+const puzzleStateSchema = withPhase(stateFields);
+
 const serverMessageSchema = z.discriminatedUnion("type", [
-  puzzleStateSchema.extend({ type: z.literal("state") }),
+  withPhase({ ...stateFields, type: z.literal("state") }),
   z.object({ serverTime: z.number(), t0: z.number(), type: z.literal("pong") }),
   streamPlanSchema.extend({ ...relayFields, startAt: time, type: z.literal("plan") }),
   streamPlanSchema.pick({ layoutVersion: true, switchAt: true }).extend({
@@ -168,6 +178,7 @@ export type TileDevice = z.infer<typeof tileDeviceSchema>;
 export type ImageChoice = z.infer<typeof imageChoiceSchema>;
 export type RoomTile = z.infer<typeof roomTileSchema>;
 export type PuzzleState = z.infer<typeof puzzleStateSchema>;
+export type Puzzle = z.infer<typeof puzzleSchema>;
 export type PuzzleClientMessage = z.infer<typeof clientMessageSchema>;
 export type PuzzleServerMessage = z.infer<typeof serverMessageSchema>;
 

@@ -418,7 +418,7 @@ export const createTileClient = (roomId: string) => {
           placements: state.puzzle.placements,
           reducedMotion: reducedMotion.matches,
           self,
-          sinceSolvedMs: state.solvedAt === null ? null : clock.now() - state.solvedAt,
+          sinceSolvedMs: state.phase === "solved" ? clock.now() - state.solvedAt : null,
           specs: new Map(state.tiles.map((t) => [t.id, t.spec])),
           trail: [...new Set(trail.map((point) => point.trailId))].map((trailId) =>
             trail
