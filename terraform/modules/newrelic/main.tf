@@ -3,6 +3,11 @@ locals {
   spans        = "FROM Span WHERE service.name = '${var.worker_name}'"
   error_logs   = "FROM Log WHERE service.name = '${var.worker_name}' AND severity.text IN ('error', 'ERROR')"
   connections  = "FROM Log WHERE service.name = '${var.worker_name}' AND event = 'room_connections'"
+
+  browser_page_views = "FROM PageView WHERE appName = '${var.worker_name}'"
+  browser_timings    = "FROM PageViewTiming WHERE appName = '${var.worker_name}'"
+  browser_errors     = "FROM JavaScriptError WHERE appName = '${var.worker_name}'"
+  browser_requests   = "FROM AjaxRequest WHERE appName = '${var.worker_name}'"
 }
 
 resource "newrelic_one_dashboard" "this" {
@@ -161,6 +166,106 @@ resource "newrelic_one_dashboard" "this" {
 
       nrql_query {
         query = "SELECT timestamp, message ${local.error_logs} LIMIT 50"
+      }
+    }
+  }
+
+  page {
+    name = "Browser"
+
+    widget_billboard {
+      title  = "Core Web Vitals p75 (LCP と FCP は秒、INP はミリ秒)"
+      row    = 1
+      column = 1
+      width  = 6
+      height = 3
+
+      nrql_query {
+        query = "SELECT percentile(largestContentfulPaint, 75) AS 'LCP', percentile(firstContentfulPaint, 75) AS 'FCP', percentile(interactionToNextPaint, 75) AS 'INP', percentile(cumulativeLayoutShift, 75) AS 'CLS' ${local.browser_timings}"
+      }
+    }
+
+    widget_billboard {
+      title  = "ページビューとセッション"
+      row    = 1
+      column = 7
+      width  = 6
+      height = 3
+
+      nrql_query {
+        query = "SELECT count(*) AS 'ページビュー', uniqueCount(session) AS 'セッション' ${local.browser_page_views}"
+      }
+    }
+
+    widget_line {
+      title  = "ページの表示にかかった時間 (秒)"
+      row    = 4
+      column = 1
+      width  = 6
+      height = 3
+
+      nrql_query {
+        query = "SELECT percentile(duration, 50, 95) ${local.browser_page_views} TIMESERIES AUTO"
+      }
+    }
+
+    widget_line {
+      title  = "ページビューとセッションの数"
+      row    = 4
+      column = 7
+      width  = 6
+      height = 3
+
+      nrql_query {
+        query = "SELECT count(*) AS 'ページビュー', uniqueCount(session) AS 'セッション' ${local.browser_page_views} TIMESERIES AUTO"
+      }
+    }
+
+    widget_stacked_bar {
+      title  = "JavaScript のエラー"
+      row    = 7
+      column = 1
+      width  = 6
+      height = 3
+
+      nrql_query {
+        query = "SELECT count(*) ${local.browser_errors} FACET errorMessage TIMESERIES AUTO"
+      }
+    }
+
+    widget_table {
+      title  = "JavaScript のエラーの内訳"
+      row    = 7
+      column = 7
+      width  = 6
+      height = 3
+
+      nrql_query {
+        query = "SELECT count(*) AS '件数', uniqueCount(session) AS 'セッション', latest(pageUrl) AS '最後に出たページ' ${local.browser_errors} FACET errorClass, errorMessage LIMIT 50"
+      }
+    }
+
+    widget_table {
+      title  = "ブラウザからの通信 (秒)"
+      row    = 10
+      column = 1
+      width  = 8
+      height = 4
+
+      nrql_query {
+        query = "SELECT count(*) AS '件数', percentile(timeToLoadEventStart, 50, 95), percentage(count(*), WHERE httpResponseCode >= 400) AS '4xx / 5xx (%)' ${local.browser_requests} FACET httpMethod, hostname, httpResponseCode LIMIT 50"
+      }
+    }
+
+    widget_pie {
+      title  = "ブラウザと端末の種類"
+      row    = 10
+      column = 9
+      width  = 4
+      height = 4
+
+      nrql_query {
+        query = "SELECT count(*) ${local.browser_page_views} FACET userAgentName, deviceType"
       }
     }
   }
