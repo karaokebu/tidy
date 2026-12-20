@@ -55,8 +55,8 @@ describe("pinchEdge", () => {
 
   it("reads a long stroke toward an edge that lifts short of it", () => {
     const points = timed([
-      { x: 8, y: 70 },
-      { x: 24, y: 70 },
+      { x: 14, y: 70 },
+      { x: 26, y: 70 },
       { x: 40, y: 72 },
     ]);
     expect(pinchEdge(points, size)).toEqual({ edge: "right", offsetMm: 2, startAt: 1000 });
@@ -77,6 +77,15 @@ describe("pinchEdge", () => {
     const points = timed([
       { x: 63, y: 70 },
       { x: 54, y: 70 },
+    ]);
+    expect(pinchEdge(points, size)).toBeNull();
+  });
+
+  it("ignores a long stroke that starts near the opposite edge", () => {
+    const points = timed([
+      { x: 8, y: 70 },
+      { x: 24, y: 70 },
+      { x: 40, y: 70 },
     ]);
     expect(pinchEdge(points, size)).toBeNull();
   });

@@ -127,7 +127,7 @@ export const rectsOverlap = (a: Rect, b: Rect, tolerance = 0.5) =>
 
 const PINCH = {
   awayMm: 8,
-  edgeGestureMm: 4,
+  edgeGestureMm: 10,
   farApproachMm: 20,
   nearBorderMm: 12,
   restMm: 2,
