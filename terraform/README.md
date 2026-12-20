@@ -59,7 +59,7 @@ terraform apply
 
 Worker のログとトレースは OpenTelemetry で New Relic に届く (送り先の作り方は `dev-workflow` スキル)。`modules/newrelic` が、Worker の名前 (`service.name`) で絞ったダッシュボードとアラートを環境ごとに作る。
 
-- ダッシュボード: `/api/*` のルートごとの所要時間・件数・ステータス (アクセスログの `route` / `durationMs` / `status` から)、Worker 全体の所要時間と異常終了 (トレースから)、オンラインの部屋と端末の数 (部屋が出入りのたびに出す `room_connections` のログから)
+- ダッシュボード: `/api/*` のルートごとの所要時間・件数・ステータス (アクセスログの `route` / `durationMs` / `status` から)、Worker 全体の所要時間と異常終了 (トレースから)、オンラインの部屋と端末の数 (部屋が出入りのたびに出す `room_connections` のログから)、画面側の Core Web Vitals・表示時間・JavaScript のエラー・通信 (Browser monitoring から)
 - アラート: API の p95、5xx の件数、エラーログの件数、リクエスト数が、いつもの値 (ベースライン) から外れたときに開く。本番だけ Discord に通知する (Webhook の URL は secret `DISCORD_WEBHOOK_URL`。空なら通知しない)。dev は New Relic の画面に出るだけ
 
 ダッシュボードの URL は `terraform output newrelic_dashboard_url` で出る。
