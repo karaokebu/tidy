@@ -18,6 +18,7 @@ export {
   type Rect,
   type Rotation,
   type TileSpec,
+  type TimedVec,
   type Vec,
 } from "#/geometry.ts";
 export {

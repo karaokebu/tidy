@@ -1,4 +1,4 @@
-import { ownPinches, pinchEdge, type Vec } from "tiling-puzzle";
+import { ownPinches, pinchEdge, type TimedVec } from "tiling-puzzle";
 import {
   PUZZLE_LIMITS,
   type PuzzleClientMessage,
@@ -129,10 +129,7 @@ export const createTileClient = (roomId: string) => {
   let socket: RealtimeSocket<PuzzleClientMessage> | null = null;
   const clock = createServerClock();
   let media: { key: string; current: PuzzleMedia | null } | null = null;
-  const strokes = new Map<
-    number,
-    { points: Vec[]; startAt: number; trailId: number; x: number; y: number }
-  >();
+  const strokes = new Map<number, { points: TimedVec[]; trailId: number; x: number; y: number }>();
   let trail: { trailId: number; x: number; y: number; at: number }[] = [];
   let lastTrailId = 0;
   let enterTimer: ReturnType<typeof setTimeout> | null = null;
@@ -353,7 +350,7 @@ export const createTileClient = (roomId: string) => {
     };
   });
 
-  const finishStroke = (current: { points: Vec[]; startAt: number }) => {
+  const finishStroke = (points: TimedVec[]) => {
     const { detection, fullscreen } = store.getSnapshot();
     const { mmPerPx } = detection.size;
     const screenNow = currentScreen(mmPerPx);
@@ -371,14 +368,14 @@ export const createTileClient = (roomId: string) => {
       screenNow.angle,
     );
     const pinch = pinchEdge(
-      current.points,
+      points,
       { height: view.height * mmPerPx, width: view.width * mmPerPx },
       hidden,
     );
     if (pinch) {
       playFeedback("pinch");
       socket?.send({
-        stroke: { ...pinch, endAt: clock.now(), startAt: current.startAt },
+        stroke: { ...pinch, endAt: clock.now() },
         type: "pinch",
       });
     }
@@ -467,7 +464,7 @@ export const createTileClient = (roomId: string) => {
       );
       const stroke =
         phase === "down"
-          ? { points: [], startAt: clock.now(), trailId: ++lastTrailId, x: clientX, y: clientY }
+          ? { points: [], trailId: ++lastTrailId, x: clientX, y: clientY }
           : strokes.get(pointerId);
       if (!stroke) {
         return;
@@ -479,13 +476,14 @@ export const createTileClient = (roomId: string) => {
         stroke.points.length >= 1500
           ? [...stroke.points.slice(0, 50), ...stroke.points.slice(-1000)]
           : stroke.points;
-      strokes.set(pointerId, { ...stroke, points: [...kept, point], x: clientX, y: clientY });
+      const timedPoint = { ...point, at: clock.now() };
+      strokes.set(pointerId, { ...stroke, points: [...kept, timedPoint], x: clientX, y: clientY });
       if (phase === "down") {
         playFeedback("touch");
       } else if (phase !== "move") {
         strokes.delete(pointerId);
         unlockFeedback();
-        finishStroke({ ...stroke, points: [...kept, point] });
+        finishStroke([...kept, timedPoint]);
       }
     },
   };

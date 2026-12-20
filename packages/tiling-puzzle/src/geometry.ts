@@ -125,7 +125,15 @@ export const rectsOverlap = (a: Rect, b: Rect, tolerance = 0.5) =>
   overlap([a.x, a.x + a.width], [b.x, b.x + b.width]) > tolerance &&
   overlap([a.y, a.y + a.height], [b.y, b.y + b.height]) > tolerance;
 
-const PINCH = { awayMm: 8, nearBorderMm: 12 } as const;
+const PINCH = {
+  awayMm: 8,
+  edgeGestureMm: 4,
+  farApproachMm: 20,
+  nearBorderMm: 12,
+  restMm: 2,
+} as const;
+
+export type TimedVec = Vec & { at: number };
 
 const edgesByHeading = (from: Vec, to: Vec, size: { width: number; height: number }): Edge[] => {
   const dx = to.x - from.x;
@@ -154,10 +162,10 @@ export const isVerticalEdge = (edge: Edge) => edge === "left" || edge === "right
 const NO_INSETS: Record<Edge, number> = { bottom: 0, left: 0, right: 0, top: 0 };
 
 export const pinchEdge = (
-  points: readonly Vec[],
+  points: readonly TimedVec[],
   size: { width: number; height: number },
   hidden = NO_INSETS,
-): { edge: Edge; offsetMm: number } | null => {
+): { edge: Edge; offsetMm: number; startAt: number } | null => {
   const visible = {
     height: size.height - hidden.top - hidden.bottom,
     width: size.width - hidden.left - hidden.right,
@@ -170,13 +178,19 @@ export const pinchEdge = (
   }
   const reached = distancesToBorder(last, visible);
   const approached = new Set(
-    EDGES.filter(
-      (candidate) =>
-        reached[candidate] <= PINCH.nearBorderMm &&
-        shown.some(
-          (p) => distancesToBorder(p, visible)[candidate] - reached[candidate] >= PINCH.awayMm,
-        ),
-    ),
+    EDGES.filter((candidate) => {
+      const span = isVerticalEdge(candidate) ? visible.width : visible.height;
+      const farthest = Math.max(...shown.map((p) => distancesToBorder(p, visible)[candidate]));
+      const approach = farthest - reached[candidate];
+      if (reached[candidate] <= PINCH.nearBorderMm) {
+        return approach >= PINCH.awayMm;
+      }
+      return (
+        reached[candidate] < span / 2 &&
+        farthest < span - PINCH.edgeGestureMm &&
+        approach >= PINCH.farApproachMm
+      );
+    }),
   );
   const before = shown.findLast((p) => Math.hypot(p.x - last.x, p.y - last.y) >= PINCH.awayMm);
   const edge =
@@ -184,8 +198,12 @@ export const pinchEdge = (
   if (!edge) {
     return null;
   }
+  const distances = shown.map((p) => distancesToBorder(p, visible)[edge]);
+  const farthest = Math.max(...distances);
+  const approachFrom = distances.findLastIndex((d) => d >= farthest - PINCH.restMm);
   return {
     edge,
     offsetMm: isVerticalEdge(edge) ? end.y - size.height / 2 : end.x - size.width / 2,
+    startAt: points[approachFrom].at,
   };
 };
