@@ -87,11 +87,11 @@ const currentScreen = (mmPerPx: number): Screen => {
   };
 };
 
-const fullscreenState = (): TileSnapshot["fullscreen"] => {
+const fullscreenState = (platform: Detection["platform"]): TileSnapshot["fullscreen"] => {
   if (isIosHomeScreenApp()) {
     return "standalone";
   }
-  if (!document.fullscreenEnabled) {
+  if (platform === "iPad" || !document.fullscreenEnabled) {
     return "unsupported";
   }
   return document.fullscreenElement ? "on" : "off";
@@ -162,7 +162,7 @@ export const createTileClient = (roomId: string) => {
     countdown: null,
     detection: initialDetection,
     device: deviceFor(initialDetection),
-    fullscreen: fullscreenState(),
+    fullscreen: fullscreenState(initialDetection.platform),
     guided: sessionStorage.getItem(GUIDED_KEY) === "1",
     mediaStatus: "none",
     screenAngle: currentScreen(initialDetection.size.mmPerPx).angle,
@@ -209,7 +209,7 @@ export const createTileClient = (roomId: string) => {
     update({
       detection,
       device,
-      fullscreen: fullscreenState(),
+      fullscreen: fullscreenState(detection.platform),
       screenAngle: currentScreen(detection.size.mmPerPx).angle,
     });
     socket?.send({ device, type: "device" });
