@@ -258,6 +258,9 @@ importers:
       '@moq/net':
         specifier: 0.22.1
         version: 0.22.1(patch_hash=10f52365da730ae8211eda0a80c31a7924159199059ac0c6e0c88cc8f0bfcd0e)
+      '@newrelic/browser-agent':
+        specifier: 1.325.0
+        version: 1.325.0
       '@phosphor-icons/react':
         specifier: 2.1.10
         version: 2.1.10(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -1033,6 +1036,25 @@ packages:
       '@emnapi/core': ^1.7.1 || 2.0.0-beta.2 || 2.0.0-beta.3
       '@emnapi/runtime': ^1.7.1 || 2.0.0-beta.2 || 2.0.0-beta.3
 
+  '@newrelic/browser-agent@1.325.0':
+    resolution: {integrity: sha512-HgfDMftvg8MqvdITMMywAlExdGogbQjzkiHdZilkpo/YE5a3FHIJR/2dZouQvXbEwLfF6nFwbrhzie/4pmiAIA==}
+    engines: {node: '>=12.17.0 < 13.0.0 || >=13.7.0'}
+
+  '@newrelic/rrdom@1.1.2':
+    resolution: {integrity: sha512-fL49rcPCxT4sgCv6xIvopsq+fVHDRbp8Hb9C7QMVvk3G94wB5UKyVDkI+ubL/5HXLqaX6D06f7SWXJcxmoPZKw==}
+
+  '@newrelic/rrweb-snapshot@1.1.2':
+    resolution: {integrity: sha512-iaKS4WSoDGkYdOy3GaqqYneeHz+2GcbQDEl2sR52nNkyEzt6ewiesBYcDCFkGk5QmqoYCQnokry66baJfCyUzw==}
+
+  '@newrelic/rrweb-types@1.1.2':
+    resolution: {integrity: sha512-OEQBcT2J4xxArFQ45EYkDVBc9NT3fS7DIgganl4mZS6mZdLnK4UVrR3iSfSiEetIqGp/q6X+hCOqcgJll7NPjQ==}
+
+  '@newrelic/rrweb-utils@1.1.2':
+    resolution: {integrity: sha512-L1X22OJbJCExp3IEClx6Nh1+sw3O+t79oAgGlBLlkDV/saFSbMpg09K2NLIWpkSxZs7yzouvRSeHh8QiDlA9bg==}
+
+  '@newrelic/rrweb@1.1.2':
+    resolution: {integrity: sha512-OU66VA1PjC9UsFo7NzHgyp2OZIt4QHidbl45tAAUf+JQESwiLF6WvzJvajju7374D7TgZzV+L9cq3f+sIxKFXQ==}
+
   '@opentelemetry/api@1.10.0':
     resolution: {integrity: sha512-lMkyes8iHrG+mk6WH7X70MdCLI2RS0FwNBY1PyQ8UemaijE2m5mv5A0Niy3HtbYTFrgkUEQjFMXmSAk2hQDuPQ==}
     engines: {node: '>=8.0.0'}
@@ -1721,6 +1743,9 @@ packages:
   '@types/chai@5.2.3':
     resolution: {integrity: sha512-Mw558oeA9fFbv65/y4mHtXDs9bPnFMZAL/jxdPFUpOHHIXX91mcgEHbS5Lahr+pwZFR8A7GQleRWeI6cGFC2UA==}
 
+  '@types/css-font-loading-module@0.0.7':
+    resolution: {integrity: sha512-nl09VhutdjINdWyXxHWN/w9zlNCfr60JUqJbd24YXUuCwgeL0TpFSdElCwb6cxfB6ybE19Gjj4g0jsgkXxKv1Q==}
+
   '@types/deep-eql@4.0.2':
     resolution: {integrity: sha512-c9h9dVVMigMPc4bwTvC5dxqtqJZwQPePsWjPlpSOnojbor6pGqdk541lfA7AqFQr5pB1BRdq0juY9db81BwyFw==}
 
@@ -1888,6 +1913,9 @@ packages:
       react:
         optional: true
 
+  '@xstate/fsm@1.6.5':
+    resolution: {integrity: sha512-b5o1I6aLNeYlU/3CPlj/Z91ybk1gUsKT+5NAJI+2W4UjvS5KLG28K9v5UvNoFVjHV8PajVZ00RH3vnjyQO7ZAw==}
+
   argparse@3.0.4:
     resolution: {integrity: sha512-fwWK3Zq22l4XJJjx5mcBHGikIk+hJqO+32dPm0Jur7+rtG5x1scOjSfdT9ZKeWHPpsya/l0HHK4tDImBkTrtvA==}
 
@@ -1897,6 +1925,10 @@ packages:
 
   babel-dead-code-elimination@1.0.12:
     resolution: {integrity: sha512-GERT7L2TiYcYDtYk1IpD+ASAYXjKbLTDPhBtYj7X1NuRMDTMtAx9kyBenub1Ev41lo91OHCKdmP+egTDmfQ7Ig==}
+
+  base64-arraybuffer@1.0.2:
+    resolution: {integrity: sha512-I3yl4r9QB5ZRY3XuJVEPfc2XhZO6YweFPI+UovAzn+8/hb3oJ6lnysaFcjVpkCPfVWFUDvoZ8kmVDP7WyRtYtQ==}
+    engines: {node: '>= 0.6.0'}
 
   baseline-browser-mapping@2.11.43:
     resolution: {integrity: sha512-eIcauK+vxL4+QPckplIkzxBlJtVec3UlcoOQJIDr43rq+SmUTdfw/qzGx7MqjBYoE5VbwyZU4QYP7qlm9wI+9w==}
@@ -2039,6 +2071,9 @@ packages:
     peerDependenciesMeta:
       picomatch:
         optional: true
+
+  fflate@0.8.3:
+    resolution: {integrity: sha512-tbZNuJrLwGUp3zshBtdy4W+ORxZuIh8a5ilyIEQDC5rY1f3U20JMry0Ll3WBzU58EZKsEuJFXhb5gwv8CsPvgA==}
 
   formatly@0.12.3:
     resolution: {integrity: sha512-jGtjZLVw6OXvfwqxrxYBc+x+CxmOcMT/KjZagmkrYCQTEtQxJPablRqZPFSNq75drNsHsadjb1djIsE9KE705w==}
@@ -2204,6 +2239,9 @@ packages:
     peerDependenciesMeta:
       kerberos:
         optional: true
+
+  mitt@3.0.1:
+    resolution: {integrity: sha512-vKivATfr97l2/QBCYAkXYDbrIWPM2IIKEl7YPhjCvKlG3kE2gm+uBo6nEXK3M5/Ffh/FLpKExzOQ3JJoJGFKBw==}
 
   modern-tar@0.7.7:
     resolution: {integrity: sha512-t9VmxaqrmANnEOBhpSDI6HD192Ge48k8vmWqQQL7hSFEqHEYwZbbsu49+aKLWZeRvFs3j1pMhXOqqF4kPlvjkQ==}
@@ -2740,6 +2778,9 @@ packages:
   walk-up-path@4.0.0:
     resolution: {integrity: sha512-3hu+tD8YzSLGuFYtPRb48vdhKMi0KQV5sn+uWr8+7dMEq/2G/dtLrdDinkLjqq5TIbIBjYJ4Ax/n3YiaW7QM8A==}
     engines: {node: 20 || >=22}
+
+  web-vitals@6.2.3:
+    resolution: {integrity: sha512-Dmy+vdO1UPMqXiAtZSNayhl4f794Bxfd94W4HIj2HlYtczEQfEOon969memlcpcHrTuOKLa5baFjX7WbgmOq+A==}
 
   why-is-node-running@3.2.1:
     resolution: {integrity: sha512-Tb2FUhB4vUsGQlfSquQLYkApkuPAFQXGFzxWKHHumVz2dK+X1RUm/HnID4+TfIGYJ1kTcwOaCk/buYCEJr6YjQ==}
@@ -3306,6 +3347,35 @@ snapshots:
       '@tybys/wasm-util': 0.10.5
     optional: true
 
+  '@newrelic/browser-agent@1.325.0':
+    dependencies:
+      '@newrelic/rrweb': 1.1.2
+      fflate: 0.8.3
+      web-vitals: 6.2.3
+
+  '@newrelic/rrdom@1.1.2':
+    dependencies:
+      '@newrelic/rrweb-snapshot': 1.1.2
+
+  '@newrelic/rrweb-snapshot@1.1.2':
+    dependencies:
+      postcss: 8.5.35
+
+  '@newrelic/rrweb-types@1.1.2': {}
+
+  '@newrelic/rrweb-utils@1.1.2': {}
+
+  '@newrelic/rrweb@1.1.2':
+    dependencies:
+      '@newrelic/rrdom': 1.1.2
+      '@newrelic/rrweb-snapshot': 1.1.2
+      '@newrelic/rrweb-types': 1.1.2
+      '@newrelic/rrweb-utils': 1.1.2
+      '@types/css-font-loading-module': 0.0.7
+      '@xstate/fsm': 1.6.5
+      base64-arraybuffer: 1.0.2
+      mitt: 3.0.1
+
   '@opentelemetry/api@1.10.0': {}
 
   '@oxc-parser/binding-android-arm-eabi@0.162.0':
@@ -3694,6 +3764,8 @@ snapshots:
       '@types/deep-eql': 4.0.2
       assertion-error: 2.0.1
 
+  '@types/css-font-loading-module@0.0.7': {}
+
   '@types/deep-eql@4.0.2': {}
 
   '@types/estree@1.0.11': {}
@@ -3794,6 +3866,8 @@ snapshots:
     optionalDependencies:
       react: 19.3.1
 
+  '@xstate/fsm@1.6.5': {}
+
   argparse@3.0.4: {}
 
   assertion-error@2.0.1: {}
@@ -3806,6 +3880,8 @@ snapshots:
       '@babel/types': 7.29.17
     transitivePeerDependencies:
       - supports-color
+
+  base64-arraybuffer@1.0.2: {}
 
   baseline-browser-mapping@2.11.43: {}
 
@@ -3941,6 +4017,8 @@ snapshots:
   fdir@6.5.0(picomatch@4.0.7):
     optionalDependencies:
       picomatch: 4.0.7
+
+  fflate@0.8.3: {}
 
   formatly@0.12.3:
     dependencies:
@@ -4084,6 +4162,8 @@ snapshots:
       - '@types/node'
       - bufferutil
       - utf-8-validate
+
+  mitt@3.0.1: {}
 
   modern-tar@0.7.7: {}
 
@@ -4503,6 +4583,8 @@ snapshots:
       - msw
 
   walk-up-path@4.0.0: {}
+
+  web-vitals@6.2.3: {}
 
   why-is-node-running@3.2.1: {}
 

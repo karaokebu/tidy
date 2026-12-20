@@ -36,6 +36,7 @@ jobs:
         run: pnpm exec cf build
         env:
           KARAOKEBU_ENV: production
+          NEW_RELIC_BROWSER_CONFIG: ${{ vars.NEW_RELIC_BROWSER_CONFIG }}
       - working-directory: apps/worker
         run: pnpm exec cf deploy --prebuilt
         env:

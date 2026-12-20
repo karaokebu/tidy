@@ -15,6 +15,7 @@
   "dependencies": {
     "@fontsource/space-grotesk": "5.3.1",
     "@moq/net": "0.22.1",
+    "@newrelic/browser-agent": "1.325.0",
     "@phosphor-icons/react": "2.1.10",
     "@web-kits/audio": "0.2.0",
     "hono": "5.0.3",

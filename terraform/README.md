@@ -64,6 +64,22 @@ Worker のログとトレースは OpenTelemetry で New Relic に届く (送り
 
 ダッシュボードの URL は `terraform output newrelic_dashboard_url` で出る。
 
+### Browser monitoring
+
+`modules/newrelic` は、Worker と同じ名前のブラウザアプリ (`newrelic_browser_application`) も環境ごとに作る。画面側は `@newrelic/browser-agent` を `apps/frontend/src/app/entry.client.tsx` で起動し、ページの表示時間、JavaScript のエラー、`fetch` の所要時間を送る。セッションリプレイは送らない。
+
+エージェントの設定 (ライセンスキーやアプリの ID。ページに埋め込まれる公開の値) は、ビルドのときに環境変数 `NEW_RELIC_BROWSER_CONFIG` から読む。デプロイのワークフローは GitHub の Environment (`dev` / `production`) の変数から渡すので、ブラウザアプリを作った・作り直したときに一度だけ入れる。
+
+```sh
+cd terraform/environments/dev
+terraform output -raw newrelic_browser_config | gh variable set NEW_RELIC_BROWSER_CONFIG --env dev
+
+cd ../production
+terraform output -raw newrelic_browser_config | gh variable set NEW_RELIC_BROWSER_CONFIG --env production
+```
+
+変数が空のビルド (手元、PR プレビュー) ではエージェントは動かない。変数を入れたあとの次のデプロイから届き始める。
+
 ## relay のトークン
 
 relay のトークンは Terraform の外で、`scripts/issue-relay-tokens.sh` が Cloudflare API で発行する。値は発行したときのレスポンスにしか出ないので、state には残さず、そのまま Worker の secret に入れる。
