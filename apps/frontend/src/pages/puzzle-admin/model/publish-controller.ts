@@ -103,7 +103,7 @@ export const createPublishController = (roomId: string) => {
   };
 
   const open = async (source: Source) => {
-    const { relayCat, relayUrl } = store.getSnapshot();
+    const { relayUrl } = store.getSnapshot();
     if (!relayUrl) {
       return "The relay is not set up on this server";
     }
@@ -123,18 +123,56 @@ export const createPublishController = (roomId: string) => {
           : openCamera(timing.frameRate));
       cleanup.add(capture.stop);
 
-      const publisher = await openStreamPublisher({
-        onClosed: (error) => {
-          if (isCurrent()) {
-            console.error("Lost the connection to the relay", error);
-            fail(still, "Lost the connection to the relay");
+      const relay: {
+        publisher: Awaited<ReturnType<typeof openStreamPublisher>> | null;
+        tracks: readonly string[];
+        connecting: boolean;
+      } = { connecting: false, publisher: null, tracks: [] };
+      const connectRelay = async () => {
+        relay.connecting = true;
+        try {
+          const latest = store.getSnapshot();
+          const attempt = { lost: false };
+          const opened = await openStreamPublisher({
+            onClosed: (error) => {
+              console.warn("Lost the connection to the relay", error);
+              attempt.lost = true;
+              relay.publisher?.close();
+              relay.publisher = null;
+            },
+            relayCat: latest.relayCat,
+            streamId: roomId,
+            url: new URL(latest.relayUrl ?? relayUrl),
+          });
+          if (attempt.lost || !cleanup.isPending()) {
+            opened.close();
+            return;
           }
-        },
-        relayCat,
-        streamId: roomId,
-        url: new URL(relayUrl),
+          try {
+            opened.setTracks(relay.tracks);
+          } catch (error) {
+            opened.close();
+            throw error;
+          }
+          relay.publisher = opened;
+        } finally {
+          relay.connecting = false;
+        }
+      };
+      await connectRelay();
+      cleanup.add(() => {
+        relay.publisher?.close();
       });
-      cleanup.add(publisher.close);
+      const reconnecting = setInterval(() => {
+        if (relay.publisher === null && !relay.connecting) {
+          connectRelay().catch((error: unknown) => {
+            console.warn("Failed to reconnect to the relay", error);
+          });
+        }
+      }, 2000);
+      cleanup.add(() => {
+        clearInterval(reconnecting);
+      });
 
       const encoders = createTileEncoders({
         bitsPerPixel: timing.bitsPerPixel,
@@ -143,9 +181,12 @@ export const createPublishController = (roomId: string) => {
           console.error(`Publishing ${track} failed`, error);
           fail(still, "The video stopped");
         },
-        onFrame: publisher.publish,
+        onFrame: (track, frame) => {
+          relay.publisher?.publish(track, frame);
+        },
         onSwitch: (crops) => {
-          publisher.setTracks(crops.map((crop) => crop.track));
+          relay.tracks = crops.map((crop) => crop.track);
+          relay.publisher?.setTracks(relay.tracks);
           if (!still) {
             update({ crops });
           }
@@ -197,7 +238,7 @@ export const createPublishController = (roomId: string) => {
                 }
                 for (const crop of crops) {
                   const center = crop.source.x + crop.source.width / 2;
-                  publisher.publishAudio(crop.track, {
+                  relay.publisher?.publishAudio(crop.track, {
                     capturedAt: block.capturedAt,
                     samples: mixForPosition(block, center / capture.size.width),
                   });
