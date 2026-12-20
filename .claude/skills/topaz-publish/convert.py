@@ -1,4 +1,5 @@
 import argparse
+import html
 import json
 import sys
 
@@ -16,6 +17,23 @@ def find_tab(doc, title):
         if tab["tabProperties"]["title"] == title:
             return tab["documentTab"]
     sys.exit(f"tab not found: {title}")
+
+
+def image_only(paragraph):
+    objects = [e["inlineObjectElement"]["inlineObjectId"] for e in paragraph["elements"] if "inlineObjectElement" in e]
+    text = "".join(e.get("textRun", {}).get("content", "") for e in paragraph["elements"]).strip()
+    return objects[0] if len(objects) == 1 and not text else None
+
+
+def image_alt(tab, object_id, alts):
+    embedded = tab["inlineObjects"][object_id]["inlineObjectProperties"]["embeddedObject"]
+    return alts.get(object_id) or embedded.get("description") or embedded.get("title") or object_id
+
+
+def figure_html(src, alt, caption):
+    img = f'<img src="{html.escape(src)}" alt="{html.escape(alt)}">'
+    sub = f"<br><sub>{html.escape(caption)}</sub>" if caption else ""
+    return f'<p align="center">{img}{sub}</p>'
 
 
 def paragraph_markdown(paragraph, images, alts):
@@ -90,6 +108,14 @@ def collect_blocks(tab, images, alts):
             continue
         if style == "TITLE":
             continue
+        object_id = image_only(paragraph)
+        if object_id:
+            blocks.append(["fig", images.get(object_id, "IMG:" + object_id), image_alt(tab, object_id, alts), ""])
+            continue
+        centered = paragraph["paragraphStyle"].get("alignment") == "CENTER"
+        if centered and raw.strip() and blocks and blocks[-1][0] == "fig" and not blocks[-1][3]:
+            blocks[-1][3] = raw.strip().replace("\u000b", " ")
+            continue
         text = paragraph_markdown(paragraph, images, alts)
         if text.startswith("【編集メモ】"):
             continue
@@ -126,7 +152,9 @@ def render(blocks):
     out = []
     previous = None
     for block in blocks:
-        if block[0] == "li" and previous == "li":
+        if block[0] == "fig":
+            out.append(figure_html(*block[1:]))
+        elif block[0] == "li" and previous == "li":
             out[-1] += "\n" + block[1]
         else:
             out.append(block[1])
