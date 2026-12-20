@@ -5,3 +5,7 @@ output "moq_relay_id" {
 output "newrelic_dashboard_url" {
   value = module.newrelic.dashboard_url
 }
+
+output "newrelic_browser_config" {
+  value = module.newrelic.browser_config
+}

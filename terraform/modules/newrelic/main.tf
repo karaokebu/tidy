@@ -357,3 +357,7 @@ resource "newrelic_workflow" "discord" {
     channel_id = newrelic_notification_channel.discord[0].id
   }
 }
+
+resource "newrelic_browser_application" "this" {
+  name = var.worker_name
+}
