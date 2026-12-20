@@ -70,7 +70,45 @@
   border-top: 1.5px solid currentcolor;
 }
 
-.phone svg {
+.tablet {
+  box-sizing: border-box;
+  display: grid;
+  width: 15rem;
+  padding: 0.5rem 0.75rem 1.5rem;
+  color: var(--color-ink);
+  border: 2px solid currentcolor;
+  border-bottom: 0;
+  border-radius: 1.25rem 1.25rem 0 0;
+  mask-image: linear-gradient(to top, transparent, var(--color-ink) 2rem);
+}
+
+.tabletBar {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  height: 1.75rem;
+}
+
+.address {
+  flex: 1;
+  height: 1.125rem;
+  border: 1.5px solid currentcolor;
+  border-radius: var(--radius-s);
+  opacity: 0.35;
+}
+
+.popover {
+  display: grid;
+  justify-self: end;
+  width: 10.5rem;
+  padding: 0 0.5rem;
+  margin-top: 0.375rem;
+  border: 1.5px solid currentcolor;
+  border-radius: 0.75rem;
+}
+
+.phone svg,
+.tablet svg {
   flex: none;
   width: 1.125rem;
   height: 1.125rem;
