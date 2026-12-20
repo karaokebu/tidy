@@ -19,11 +19,17 @@ const fontCss = ["@fontsource/space-grotesk/700.css", "@fontsource/noto-sans-jp/
 );
 
 const params = new URLSearchParams();
-for (const key of ["img", "t", "align"]) {
+for (const key of ["img", "t", "align", "layout", "brand", "k", "ox", "oy"]) {
   const value = process.env[key.toUpperCase()];
   if (value) {
     params.set(key, value);
   }
+}
+if (process.env.PHOTO) {
+  params.set("photo", pathToFileURL(resolve(process.env.PHOTO)).href);
+}
+if (process.env.PHOTO_Y) {
+  params.set("photoy", process.env.PHOTO_Y);
 }
 const out = resolve(process.env.OUT ?? "out/thumbnail.png");
 const scale = Number(process.env.SCALE ?? 1);

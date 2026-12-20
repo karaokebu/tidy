@@ -39,16 +39,17 @@ description: Google ドキュメントの Tidy 記事 (Topaz ドラフト) を�
 4. Chrome で `https://topaz.dev/projects/hfrb9cnbbybapssq/edit` を開き、本文の欄 (`textarea` で、クラス名に `bodyInput` を含む) を JavaScript で読む
    - 1,000 文字を超える文字列は途中で切れるので、900 文字ずつの配列にして読む
    - 読んだ本文は `backup-<日時>.md` に保存しておく (戻すとき用)
-   - 本文の `![...](/uploads/project/...)` は、すでにアップロード済みの画像。`curl https://topaz.dev/uploads/project/<名前>` で落とし、`sips -g pixelWidth -g pixelHeight` で大きさを比べ、縮小して目でも見比べる。同じ絵なら、アップロードし直さずにその URL を使う
+   - 本文の `<img src="/uploads/project/...">` (古い本文では `![...](/uploads/project/...)`) は、すでにアップロード済みの画像。`curl https://topaz.dev/uploads/project/<名前>` で落とし、`sips -g pixelWidth -g pixelHeight` で大きさを比べ、縮小して目でも見比べる。同じ絵なら、アップロードし直さずにその URL を使う
 5. 新しい画像は、内容が分かる英数字のファイル名にコピーしてから (`tidy-infra-v2.png` など)、本文の欄の下の `input[type=file]` (multiple のもの) に `file_upload` でまとめて渡す。数秒待つと本文の末尾に `![ファイル名](/uploads/project/<hash>.<拡張子>)` が足されるので、JavaScript で読み取る
-6. `imgmap.json` (`{"<objectId>": "/uploads/project/..."}`) と `alts.json` (`{"<objectId>": "画像の説明"}`) を作り、Markdown に変換する
+6. `imgmap.json` (`{"<objectId>": "/uploads/project/..."}`) を作り、Markdown に変換する。代替テキストとキャプションはドラフトから取る (「画像の代替テキストとキャプション」を参照)
 
    ```sh
-   python3 .claude/skills/topaz-publish/convert.py doc.json --images imgmap.json --alts alts.json > body.md
+   python3 .claude/skills/topaz-publish/convert.py doc.json --images imgmap.json > body.md
    grep -c 'IMG:' body.md
+   grep -c 'alt="kix\.' body.md
    ```
 
-   `IMG:` が 0 件で、TODO が残っていないことを確かめる。前回反映した `body.md` が手元にあれば `diff` を取り、何が変わったかをつかんでおく
+   `IMG:` と `alt="kix.` が 0 件で、TODO が残っていないことを確かめる。`alt="kix.` が残るのは、ドラフトの画像に代替テキストがないとき。画像を見て説明を書き、ドラフトに入れてから変換し直す。前回反映した `body.md` が手元にあれば `diff` を取り、何が変わったかをつかんでおく
 
 7. 本文を入れ替える。**本文の欄は共同編集で同期されているので、`value` を直接書き換えてはいけない** (古い本文と混ざって二重に保存される)。必ず `execCommand('insertText')` で入れる
    - 変わった行が少ないときは、その行だけを `setSelectionRange` で選んで `insertText` で置き換える
@@ -68,7 +69,7 @@ description: Google ドキュメントの Tidy 記事 (Topaz ドラフト) を�
 9. 本文の欄の「プレビュー」で画像がすべて読み込まれているか確かめ (`img.naturalWidth > 0`)、「内容を更新する」を押す
 10. 公開ページ `https://topaz.dev/projects/hfrb9cnbbybapssq` を開き直し、次を確かめる
     - `article` の見出しがドラフトの章立てと一致し、古い本文が残っていない
-    - 画像がすべて表示されている
+    - 画像がすべて表示され、`alt` が入り、キャプションが画像の下に出ている
     - 「TODO」「編集メモ」と、太字になりそこねた `**` が含まれていない
 11. **反映し終えたら、ドラフトをもう一度読み直して差分を見る。** 反映している間に誰かが編集しているかもしれないため
     - `revisionId` が手順 2 と同じなら、編集はされていない
@@ -83,3 +84,13 @@ description: Google ドキュメントの Tidy 記事 (Topaz ドラフト) を�
 - 太字の端にかぎかっこや句読点があると `**` が表示されてしまうので、それらは `**` の外に出す (`**「…」**` → `「**…**」`)
 - ドキュメントのコードブロック (私用領域の文字 `U+E907` で挟まれた段落) は ` ``` ` で囲む
 - 表は Markdown の表にする
+- 画像だけの段落は `<p align="center"><img src="…" alt="…"><br><sub>キャプション</sub></p>` にする。Topa'z は `<figure>` と `<figcaption>` を取り除いてキャプションが画像の横に並んでしまうので使わない
+
+## 画像の代替テキストとキャプション
+
+代替テキストとキャプションは別のものとして、どちらもドラフトに書く。
+
+- **代替テキスト**: 画像を見られない人に向けて、図の中の文字や流れまで文章で書く。ドラフトでは、画像を選んで `⌘ + Option + Y` (または右クリック →「代替テキスト」) で開く欄に入れる。`convert.py` はこれを `alt` にする
+- **キャプション**: 画像のすぐ下に置く、中央寄せの短い段落。`convert.py` はこれを `<sub>` にして画像の下に出す。中央寄せでない段落は本文として扱う
+
+Google Docs API では画像の代替テキストを書き込めない。ドラフトにないときは、Chrome でドラフトを開き、画像をクリックして `⌘ + Option + Y` で出る「画像オプション」の「画像の説明」に入れる。入れたら `read_doc` で `inlineObjects.<objectId>.inlineObjectProperties.embeddedObject.description` に入ったことを確かめる。急ぐときは `--alts alts.json` (`{"<objectId>": "説明"}`) で変換時に上書きできるが、次の反映で消えるので、ドラフトにも入れておく
