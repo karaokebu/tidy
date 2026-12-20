@@ -4,9 +4,10 @@ import {
   CLOSE_CODE,
   pinchStrokeSchema,
   PUZZLE_LIMITS,
-  puzzleStateSchema,
   RESTART_COUNTDOWN_MS,
+  roundFields,
   tileDeviceSchema,
+  withPhase,
   type PuzzleClientMessage,
   type PuzzleState,
   type TileDevice,
@@ -28,18 +29,14 @@ export const rosterSchema = z.array(
 
 export type Roster = z.infer<typeof rosterSchema>;
 
-export const gameSchema = puzzleStateSchema
-  .pick({
-    judgement: true,
-    links: true,
-    phase: true,
-    puzzle: true,
-    solvedAt: true,
-    streamStopped: true,
-  })
-  .extend({ arrangement: z.enum(ARRANGEMENTS).default("packed") });
+export const gameSchema = withPhase({
+  ...roundFields,
+  arrangement: z.enum(ARRANGEMENTS).default("packed"),
+});
 
 export type Game = z.infer<typeof gameSchema>;
+
+type PlacedGame = Exclude<Game, { phase: "lobby" }>;
 
 export const LOBBY: Game = {
   arrangement: "packed",
@@ -179,10 +176,10 @@ export const enterGame = ({
   now: number;
 }): { game: Game; roster: Roster } | null => {
   const joining = roster.find((t) => t.id === id);
-  const { puzzle } = game;
-  if (!joining?.ready || !puzzle || isPlaced(game, id)) {
+  if (!joining?.ready || game.phase === "lobby" || isPlaced(game, id)) {
     return null;
   }
+  const { puzzle } = game;
   const absent = roster.find(
     ({ device, id: other }) =>
       other !== id &&
@@ -265,7 +262,7 @@ export const judgePinches = ({
   strokes: Pinch[];
   now: number;
 }): Game | null => {
-  if (game.phase !== "playing" || !game.puzzle || strokes.length === 0) {
+  if (game.phase !== "playing" || strokes.length === 0) {
     return null;
   }
   const { placements } = game.puzzle;
@@ -281,20 +278,17 @@ export const judgePinches = ({
       placements.map((p) => p.id),
       links,
     ) - 1;
-  return {
-    ...game,
-    judgement: { at: now, remaining, results },
-    links,
-    phase: remaining === 0 ? "solved" : "playing",
-    solvedAt: remaining === 0 ? now + 800 : null,
-  };
+  const judged = { ...game, judgement: { at: now, remaining, results }, links };
+  return remaining === 0
+    ? { ...judged, phase: "solved", solvedAt: now + 800 }
+    : { ...judged, phase: "playing", solvedAt: null };
 };
 
 export const withoutTile = (
-  game: Game,
-  puzzle: NonNullable<Game["puzzle"]>,
+  game: PlacedGame,
   { id, roster }: { id: string; roster: Roster },
 ): Game => {
+  const { puzzle } = game;
   const specs = specsOf(roster);
   const kept = shrinkLayout(puzzle.placements, specs, id);
   if (kept.length < PUZZLE_LIMITS.minTiles) {
@@ -323,11 +317,8 @@ export const withoutTile = (
       kept.map((p) => p.id),
       links,
     ) === 1;
-  return {
-    ...game,
-    links,
-    phase: solved ? "solved" : "playing",
-    puzzle: { ...puzzle, placements: kept },
-    solvedAt: solved ? (game.solvedAt ?? Date.now()) : null,
-  };
+  const shrunk = { ...game, links, puzzle: { ...puzzle, placements: kept } };
+  return solved
+    ? { ...shrunk, phase: "solved", solvedAt: game.solvedAt ?? Date.now() }
+    : { ...shrunk, phase: "playing", solvedAt: null };
 };

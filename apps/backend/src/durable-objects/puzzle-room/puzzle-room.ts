@@ -4,6 +4,7 @@ import {
   CLOSE_CODE,
   parsePuzzleClientMessage,
   PUZZLE_LIMITS,
+  type Puzzle,
   type PuzzleClientMessage,
 } from "websocket-contract";
 
@@ -316,7 +317,7 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
     }
   }
 
-  private replan(placements: NonNullable<Game["puzzle"]>["placements"]) {
+  private replan(placements: Puzzle["placements"]) {
     const { kv } = this.ctx.storage;
     const plan = nextStreamPlan(readPlan(kv), {
       devices: new Map(readRoster(kv).map((t) => [t.id, t.device])),

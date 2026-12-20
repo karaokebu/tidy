@@ -12,7 +12,7 @@ export class RecordPinchUsecase {
 
   public execute(pinch: Pinch) {
     const game = this.room.game();
-    if (game.phase !== "playing" || !game.puzzle || Date.now() < game.puzzle.startedAt) {
+    if (game.phase !== "playing" || Date.now() < game.puzzle.startedAt) {
       return;
     }
     this.room.savePinches(
