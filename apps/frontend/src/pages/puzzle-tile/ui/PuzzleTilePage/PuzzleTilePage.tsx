@@ -205,7 +205,9 @@ export const PuzzleTilePage = ({ roomId, client, debug }: PuzzleTilePageProps) =
           {step === "ready" &&
             phase === "lobby" &&
             tile.fullscreen === "unsupported" &&
-            tile.detection.platform === "iPhone" && <AddToHomeScreen />}
+            (tile.detection.platform === "iPhone" || tile.detection.platform === "iPad") && (
+              <AddToHomeScreen platform={tile.detection.platform} />
+            )}
         </Screen>
       ) : (
         <main
