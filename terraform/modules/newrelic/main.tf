@@ -276,33 +276,44 @@ resource "newrelic_alert_policy" "this" {
   incident_preference = "PER_CONDITION"
 }
 
-resource "newrelic_nrql_alert_condition" "api_duration" {
-  policy_id          = newrelic_alert_policy.this.id
-  name               = "API の所要時間 p95 がいつもより長い"
-  type               = "baseline"
-  baseline_direction = "upper_only"
+resource "newrelic_synthetics_monitor" "ping" {
+  name                = "${var.worker_name} の死活監視"
+  type                = "SIMPLE"
+  status              = "ENABLED"
+  period              = "EVERY_MINUTE"
+  uri                 = var.url
+  locations_public    = ["AP_NORTHEAST_1", "AP_SOUTHEAST_1", "US_WEST_1"]
+  verify_ssl          = true
+  bypass_head_request = true
+}
 
-  aggregation_window = 300
+resource "newrelic_nrql_alert_condition" "ping" {
+  policy_id = newrelic_alert_policy.this.id
+  name      = "外から開けない (2 か所以上の監視地点で失敗)"
+  type      = "static"
+
+  aggregation_window = 120
   aggregation_method = "event_flow"
   aggregation_delay  = 120
+  fill_option        = "static"
+  fill_value         = 0
 
   nrql {
-    query = "SELECT percentile(durationMs, 95) ${local.api_requests}"
+    query = "SELECT uniqueCount(location) FROM SyntheticCheck WHERE monitorName = '${newrelic_synthetics_monitor.ping.name}' AND result = 'FAILED'"
   }
 
   critical {
-    operator              = "above"
-    threshold             = 3
-    threshold_duration    = 600
+    operator              = "above_or_equals"
+    threshold             = 2
+    threshold_duration    = 240
     threshold_occurrences = "all"
   }
 }
 
 resource "newrelic_nrql_alert_condition" "api_server_errors" {
-  policy_id          = newrelic_alert_policy.this.id
-  name               = "API の 5xx がいつもより多い"
-  type               = "baseline"
-  baseline_direction = "upper_only"
+  policy_id = newrelic_alert_policy.this.id
+  name      = "API が 5xx を返している"
+  type      = "static"
 
   aggregation_window = 300
   aggregation_method = "event_flow"
@@ -315,18 +326,40 @@ resource "newrelic_nrql_alert_condition" "api_server_errors" {
   }
 
   critical {
-    operator              = "above"
-    threshold             = 3
+    operator              = "above_or_equals"
+    threshold             = 5
+    threshold_duration    = 300
+    threshold_occurrences = "all"
+  }
+}
+
+resource "newrelic_nrql_alert_condition" "abnormal_outcomes" {
+  policy_id = newrelic_alert_policy.this.id
+  name      = "Worker が例外や資源の上限で落ちている"
+  type      = "static"
+
+  aggregation_window = 300
+  aggregation_method = "event_flow"
+  aggregation_delay  = 120
+  fill_option        = "static"
+  fill_value         = 0
+
+  nrql {
+    query = "SELECT count(*) ${local.spans} AND cloudflare.outcome IN ('exception', 'exceededCpu', 'exceededMemory')"
+  }
+
+  critical {
+    operator              = "above_or_equals"
+    threshold             = 5
     threshold_duration    = 300
     threshold_occurrences = "all"
   }
 }
 
 resource "newrelic_nrql_alert_condition" "error_logs" {
-  policy_id          = newrelic_alert_policy.this.id
-  name               = "エラーログがいつもより多い"
-  type               = "baseline"
-  baseline_direction = "upper_only"
+  policy_id = newrelic_alert_policy.this.id
+  name      = "エラーログが続けて出ている"
+  type      = "static"
 
   aggregation_window = 300
   aggregation_method = "event_flow"
@@ -339,33 +372,9 @@ resource "newrelic_nrql_alert_condition" "error_logs" {
   }
 
   critical {
-    operator              = "above"
-    threshold             = 3
+    operator              = "above_or_equals"
+    threshold             = 5
     threshold_duration    = 300
-    threshold_occurrences = "all"
-  }
-}
-
-resource "newrelic_nrql_alert_condition" "requests" {
-  policy_id          = newrelic_alert_policy.this.id
-  name               = "リクエスト数がいつもと違う"
-  type               = "baseline"
-  baseline_direction = "upper_and_lower"
-
-  aggregation_window = 300
-  aggregation_method = "event_flow"
-  aggregation_delay  = 120
-  fill_option        = "static"
-  fill_value         = 0
-
-  nrql {
-    query = "SELECT count(*) ${local.spans}"
-  }
-
-  critical {
-    operator              = "above"
-    threshold             = 4
-    threshold_duration    = 600
     threshold_occurrences = "all"
   }
 }

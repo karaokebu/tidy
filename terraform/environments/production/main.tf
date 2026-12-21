@@ -7,5 +7,6 @@ module "newrelic" {
   source = "../../modules/newrelic"
 
   worker_name         = "karaokebu"
+  url                 = "https://tidy.stream"
   discord_webhook_url = var.discord_webhook_url
 }

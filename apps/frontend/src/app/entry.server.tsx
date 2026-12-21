@@ -1,6 +1,11 @@
 import { isbot } from "isbot";
 import { renderToReadableStream } from "react-dom/server";
-import { ServerRouter, type EntryContext } from "react-router";
+import {
+  isRouteErrorResponse,
+  ServerRouter,
+  type EntryContext,
+  type HandleErrorFunction,
+} from "react-router";
 
 const handleRequest = async (
   request: Request,
@@ -31,6 +36,13 @@ const handleRequest = async (
 
   responseHeaders.set("Content-Type", "text/html");
   return new Response(body, { headers: responseHeaders, status });
+};
+
+export const handleError: HandleErrorFunction = (error, { request }) => {
+  if (request.signal.aborted || (isRouteErrorResponse(error) && error.status < 500)) {
+    return;
+  }
+  console.error(error);
 };
 
 export default handleRequest;

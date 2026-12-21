@@ -79,5 +79,5 @@ pnpm --filter triage build   # コンテナのイメージも組むので Docker
 ```sh
 curl -X POST https://<Worker の URL>/newrelic \
   -H "Authorization: Bearer $ALERT_WEBHOOK_TOKEN" -H "Content-Type: application/json" \
-  -d '{"issueId":"test-1","issueUrl":"https://one.newrelic.com/","state":"ACTIVATED","title":"テストのアラート","priority":"Critical","conditionName":"API の 5xx がいつもより多い","worker":"karaokebu"}'
+  -d '{"issueId":"test-1","issueUrl":"https://one.newrelic.com/","state":"ACTIVATED","title":"テストのアラート","priority":"Critical","conditionName":"API が 5xx を返している","worker":"karaokebu"}'
 ```
