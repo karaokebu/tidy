@@ -7,4 +7,5 @@ module "newrelic" {
   source = "../../modules/newrelic"
 
   worker_name = "karaokebu-dev"
+  url         = "https://dev.tidy.stream"
 }

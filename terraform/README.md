@@ -60,7 +60,17 @@ terraform apply
 Worker のログとトレースは OpenTelemetry で New Relic に届く (送り先の作り方は `dev-workflow` スキル)。`modules/newrelic` が、Worker の名前 (`service.name`) で絞ったダッシュボードとアラートを環境ごとに作る。
 
 - ダッシュボード: `/api/*` のルートごとの所要時間・件数・ステータス (アクセスログの `route` / `durationMs` / `status` から)、Worker 全体の所要時間と異常終了 (トレースから)、オンラインの部屋と端末の数 (部屋が出入りのたびに出す `room_connections` のログから)、画面側の Core Web Vitals・表示時間・JavaScript のエラー・通信 (Browser monitoring から)
-- アラート: API の p95、5xx の件数、エラーログの件数、リクエスト数が、いつもの値 (ベースライン) から外れたときに開く。本番だけ Discord に通知する (Webhook の URL は secret `DISCORD_WEBHOOK_URL`。空なら通知しない)。dev は New Relic の画面に出るだけ
+- 死活監視: Synthetics の ping が、利用者が開く URL (`https://tidy.stream` / `https://dev.tidy.stream`) を東京・シンガポール・米国西海岸から 1 分おきに開く。証明書の期限切れも失敗になる
+- アラート: 利用者に影響が出ているときだけ開く。しきい値は固定で、いつもの値との比較 (ベースライン) は使わない。本番だけ Discord に通知する (Webhook の URL は secret `DISCORD_WEBHOOK_URL`。空なら通知しない)。dev は New Relic の画面に出るだけ
+
+  | 条件                                  | 開くとき                                                                      |
+  | ------------------------------------- | ----------------------------------------------------------------------------- |
+  | 外から開けない                        | 2 か所以上の監視地点で ping が失敗し、それが 4 分続いた                       |
+  | API が 5xx を返している               | `/api/*` の 5xx が 5 分間に 5 件以上                                          |
+  | Worker が例外や資源の上限で落ちている | 例外・CPU 時間・メモリの上限で終わったリクエストが 5 分間に 5 件以上          |
+  | エラーログが続けて出ている            | `console.error` が 5 分間に 5 件以上。存在しないパスへの 404 はログに出さない |
+
+  所要時間とリクエスト数はアラートにせず、ダッシュボードで見る
 
 ダッシュボードの URL は `terraform output newrelic_dashboard_url` で出る。
 
