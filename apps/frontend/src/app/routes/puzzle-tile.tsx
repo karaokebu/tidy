@@ -30,6 +30,9 @@ export const loader = async ({ context, params }: Route.LoaderArgs) => {
   const res = await context
     .get(apiContext)
     .api.puzzles[":roomId"].$get({ param: { roomId: roomId.data } });
+  if (res.status === 429) {
+    throw data(null, { status: 429, statusText: "Too many tries. Wait a minute and try again" });
+  }
   if (!res.ok) {
     throw data("Room not found", { status: 404 });
   }
