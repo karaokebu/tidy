@@ -17,6 +17,7 @@ export default {
     const bindings: AppBindings = {
       PUZZLE_ROOM: ctx.exports.PuzzleRoom,
       ROOM_CONNECT_LIMIT: env.ROOM_CONNECT_LIMIT,
+      ROOM_CREATE_LIMIT: env.ROOM_CREATE_LIMIT,
       ROOM_LOOKUP_LIMIT: env.ROOM_LOOKUP_LIMIT,
     };
     if (new URL(request.url).pathname.startsWith("/api/")) {

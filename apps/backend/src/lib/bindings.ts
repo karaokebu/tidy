@@ -12,5 +12,6 @@ export type AppBindings = {
     getByName: (roomId: string) => PuzzleRoomStub;
   };
   ROOM_CONNECT_LIMIT: RateLimiter;
+  ROOM_CREATE_LIMIT: RateLimiter;
   ROOM_LOOKUP_LIMIT: RateLimiter;
 };

@@ -12,7 +12,7 @@ import {
 import type { AppBindings } from "#/lib/bindings.ts";
 
 export const puzzlesRoute = new Hono<{ Bindings: AppBindings }>()
-  .post("/", async (c) => {
+  .post("/", roomAccessLimit("ROOM_CREATE_LIMIT"), async (c) => {
     const secret = crypto.randomUUID();
     for (let attempt = 0; attempt < 20; attempt += 1) {
       const roomId = Array.from(crypto.getRandomValues(new Uint32Array(4)), (n) => n % 10).join("");

@@ -5,7 +5,7 @@ import type { AppBindings } from "#/lib/bindings.ts";
 
 export const CLIENT_IP_HEADER = "CF-Connecting-IP";
 
-export const roomAccessLimit = (limiter: "ROOM_CONNECT_LIMIT" | "ROOM_LOOKUP_LIMIT") =>
+export const roomAccessLimit = (limiter: Exclude<keyof AppBindings, "PUZZLE_ROOM">) =>
   defineMiddleware<{ Bindings: AppBindings }>(async (c, next) => {
     const ip = c.req.header(CLIENT_IP_HEADER);
     if (ip !== undefined) {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import app from "#/index.ts";
+import app, { CLIENT_IP_HEADER } from "#/index.ts";
 
 import type { AppBindings } from "#/lib/bindings.ts";
 
@@ -29,6 +29,7 @@ const bindings = (taken: (roomId: string) => boolean) => {
       }),
     },
     ROOM_CONNECT_LIMIT: { limit: allow },
+    ROOM_CREATE_LIMIT: { limit: allow },
     ROOM_LOOKUP_LIMIT: { limit: allow },
   };
   return { env, opened };
@@ -43,6 +44,24 @@ describe("creating a room", () => {
     expect(opened).toHaveLength(1);
     expect(opened[0]?.roomId).toMatch(/^\d{4}$/);
     expect(body).toEqual(opened[0]);
+  });
+
+  it("opens no room for a client that has created too many", async () => {
+    const { env, opened } = bindings(() => false);
+    const keys: string[] = [];
+    const limit = async ({ key }: { key: string }) => {
+      await Promise.resolve();
+      keys.push(key);
+      return { success: false };
+    };
+    const res = await app.request(
+      "/api/puzzles",
+      { headers: { [CLIENT_IP_HEADER]: "192.0.2.1" }, method: "POST" },
+      { ...env, ROOM_CREATE_LIMIT: { limit } },
+    );
+    expect(res.status).toBe(429);
+    expect(keys).toEqual(["192.0.2.1"]);
+    expect(opened).toHaveLength(0);
   });
 
   it("tries another code while the drawn one is already in use", async () => {

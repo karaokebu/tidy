@@ -51,7 +51,8 @@ export const loadImage = async (url: string) => {
 
 export const createRoom = async () => {
   const res = await hc<AppType>(window.location.origin).api.puzzles.$post();
-  return res.json();
+  const status: number = res.status;
+  return { room: status === 201 ? await res.json() : null, status };
 };
 
 export const openPuzzleSocket = (

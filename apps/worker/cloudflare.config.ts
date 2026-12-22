@@ -20,6 +20,10 @@ export default defineConfig(() => ({
         namespace: isProduction ? "1003" : "1004",
         simple: { limit: 300, period: 60 },
       }),
+      ROOM_CREATE_LIMIT: bindings.rateLimit({
+        namespace: isProduction ? "1005" : "1006",
+        simple: { limit: 30, period: 60 },
+      }),
       ROOM_LOOKUP_LIMIT: bindings.rateLimit({
         namespace: isProduction ? "1001" : "1002",
         simple: { limit: 120, period: 60 },
