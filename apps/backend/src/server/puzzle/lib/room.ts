@@ -1,7 +1,5 @@
 import type { Game, Pinch, Roster } from "#/server/puzzle/lib/game.ts";
 
-export type OwnerRole = "admin" | "publisher";
-
 export type Room = {
   readonly game: () => Game;
   readonly saveGame: (game: Game) => void;
@@ -11,8 +9,8 @@ export type Room = {
   readonly savePinches: (pinches: Pinch[]) => void;
   readonly closeAt: () => number | undefined;
   readonly saveCloseAt: (closeAt: number | null) => void;
-  readonly ownerSecret: (role: OwnerRole) => string | undefined;
-  readonly saveOwnerSecret: (role: OwnerRole, secret: string) => void;
+  readonly adminSecret: () => string | undefined;
+  readonly saveAdminSecret: (secret: string) => void;
   readonly connectedTileIds: () => Set<string>;
   readonly disconnectTile: (id: string, close: { code: number; reason: string }) => void;
   readonly broadcast: () => void;

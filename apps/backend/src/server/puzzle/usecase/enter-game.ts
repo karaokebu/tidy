@@ -12,7 +12,6 @@ export class EnterGameUsecase {
   public execute(id: string) {
     const game = this.room.game();
     const entered = enterGame({
-      connected: this.room.connectedTileIds(),
       game,
       id,
       now: Date.now(),

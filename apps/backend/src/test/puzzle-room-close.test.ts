@@ -113,9 +113,18 @@ describe("PuzzleRoom left idle", () => {
   });
 
   it("does not keep a room for a socket that was turned away", async () => {
-    const room = openRoom();
+    const room = openRoom({}, { opened: false });
     expect(room.tile(1).ws.closedWith).toBe("room is not open");
     await settle();
     expect(room.alarmAt()).toBeNull();
+  });
+
+  it("closes a created room whose host never connects", async () => {
+    const room = openRoom();
+    await settle();
+    expect(room.alarmAt()).toBe(Date.now() + 30_000);
+    vi.setSystemTime(Date.now() + 30_000);
+    await room.alarm();
+    expect(room.admin().ws.closedWith).toBe("room is not open");
   });
 });

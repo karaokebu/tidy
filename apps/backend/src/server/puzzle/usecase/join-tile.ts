@@ -18,7 +18,7 @@ export class JoinTileUsecase {
       connected: this.room.connectedTileIds(),
       game: this.room.game(),
       hello,
-      open: this.room.ownerSecret("admin") !== undefined,
+      open: this.room.adminSecret() !== undefined,
       roster: this.room.roster(),
     });
     if ("reason" in joined) {

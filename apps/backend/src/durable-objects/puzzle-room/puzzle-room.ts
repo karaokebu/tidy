@@ -18,16 +18,16 @@ import {
 } from "#/durable-objects/puzzle-room/sockets.ts";
 import {
   readActiveAt,
+  readAdminSecret,
   readCloseAt,
   readGame,
-  readOwnerSecret,
   readPinches,
   readPlan,
   readRoster,
   writeActiveAt,
+  writeAdminSecret,
   writeCloseAt,
   writeGame,
-  writeOwnerSecret,
   writePinches,
   writePlan,
   writeRoster,
@@ -41,6 +41,7 @@ import { JoinTileUsecase } from "#/server/puzzle/usecase/join-tile.ts";
 import { JudgePinchesUsecase } from "#/server/puzzle/usecase/judge-pinches.ts";
 import { LeaveTileUsecase } from "#/server/puzzle/usecase/leave-tile.ts";
 import { MarkTileReadyUsecase } from "#/server/puzzle/usecase/mark-tile-ready.ts";
+import { OpenRoomUsecase } from "#/server/puzzle/usecase/open-room.ts";
 import { RecordPinchUsecase } from "#/server/puzzle/usecase/record-pinch.ts";
 import { RemoveTileUsecase } from "#/server/puzzle/usecase/remove-tile.ts";
 import { ResetGameUsecase } from "#/server/puzzle/usecase/reset-game.ts";
@@ -70,7 +71,7 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
   public override fetch(request: Request): Response {
     if (!new URL(request.url).pathname.endsWith("/ws")) {
       return new Response(null, {
-        status: readOwnerSecret(this.ctx.storage.kv, "admin") === undefined ? 404 : 204,
+        status: readAdminSecret(this.ctx.storage.kv) === undefined ? 404 : 204,
       });
     }
     if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") {
@@ -85,6 +86,10 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
     }
     this.logConnections();
     return new Response(null, { status: 101, webSocket: client });
+  }
+
+  public open(secret: string) {
+    return new OpenRoomUsecase(this.room()).execute(secret);
   }
 
   public override webSocketMessage(ws: WebSocket, raw: string | ArrayBuffer) {
@@ -130,6 +135,7 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
   private room(exclude?: WebSocket): Room {
     const { kv } = this.ctx.storage;
     return {
+      adminSecret: () => readAdminSecret(kv),
       broadcast: () => {
         this.broadcast(exclude);
       },
@@ -139,17 +145,16 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
         closeTileSockets(this.ctx, id, close);
       },
       game: () => readGame(kv),
-      ownerSecret: (role) => readOwnerSecret(kv, role),
       pinches: () => readPinches(kv),
       roster: () => readRoster(kv),
+      saveAdminSecret: (secret) => {
+        writeAdminSecret(kv, secret);
+      },
       saveCloseAt: (closeAt) => {
         writeCloseAt(kv, closeAt);
       },
       saveGame: (game) => {
         this.saveGame(game);
-      },
-      saveOwnerSecret: (role, secret) => {
-        writeOwnerSecret(kv, role, secret);
       },
       savePinches: (pinches) => {
         writePinches(kv, pinches);
@@ -237,8 +242,9 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
     ws: WebSocket,
     { role, secret }: Extract<PuzzleClientMessage, { role: "admin" | "publisher" }>,
   ) {
-    if (!new ClaimOwnerUsecase(this.room()).execute(role, secret)) {
-      ws.close(CLOSE_CODE.rejected, `this room already has a ${role}`);
+    const rejected = new ClaimOwnerUsecase(this.room()).execute(role, secret);
+    if (rejected) {
+      ws.close(rejected.code, rejected.reason);
       return;
     }
     ws.serializeAttachment({ role } satisfies Attachment);

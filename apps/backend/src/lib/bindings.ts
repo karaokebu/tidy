@@ -1,5 +1,6 @@
 type PuzzleRoomStub = {
   fetch: (request: Request) => Promise<Response>;
+  open: (secret: string) => Promise<boolean>;
 };
 
 type RateLimiter = {

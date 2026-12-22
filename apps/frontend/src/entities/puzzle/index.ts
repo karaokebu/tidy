@@ -1,4 +1,5 @@
 export {
+  createRoom,
   loadImage,
   mediaUrl,
   openPuzzleSocket,

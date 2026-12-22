@@ -3,11 +3,27 @@ import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 
 import { roomAccessLimit } from "#/lib/room-access-limit.ts";
-import { type GetRoomResponse, roomRequest } from "#/routes/puzzles/schema.ts";
+import {
+  type CreateRoomResponse,
+  type GetRoomResponse,
+  roomRequest,
+} from "#/routes/puzzles/schema.ts";
 
 import type { AppBindings } from "#/lib/bindings.ts";
 
 export const puzzlesRoute = new Hono<{ Bindings: AppBindings }>()
+  .post("/", async (c) => {
+    const secret = crypto.randomUUID();
+    for (let attempt = 0; attempt < 20; attempt += 1) {
+      const roomId = Array.from(crypto.getRandomValues(new Uint32Array(4)), (n) => n % 10).join("");
+      // oxlint-disable-next-line no-await-in-loop -- 空いている番号が見つかるまで 1 つずつ試す
+      if (await c.env.PUZZLE_ROOM.getByName(roomId).open(secret)) {
+        return c.json({ roomId, secret } satisfies CreateRoomResponse, 201);
+      }
+    }
+    throw new HTTPException(503, { message: "No room is free" });
+  })
+
   .get(
     "/:roomId",
     roomAccessLimit("ROOM_LOOKUP_LIMIT"),

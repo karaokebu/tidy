@@ -165,13 +165,11 @@ export const startGame = ({
 export const enterGame = ({
   game,
   roster,
-  connected,
   id,
   now,
 }: {
   game: Game;
   roster: Roster;
-  connected: Set<string>;
   id: string;
   now: number;
 }): { game: Game; roster: Roster } | null => {
@@ -180,34 +178,6 @@ export const enterGame = ({
     return null;
   }
   const { puzzle } = game;
-  const absent = roster.find(
-    ({ device, id: other }) =>
-      other !== id &&
-      !connected.has(other) &&
-      isPlaced(game, other) &&
-      device.label === joining.device.label &&
-      device.resolution.width === joining.device.resolution.width &&
-      device.resolution.height === joining.device.resolution.height &&
-      device.spec.bodyWidthMm === joining.device.spec.bodyWidthMm &&
-      device.spec.bodyHeightMm === joining.device.spec.bodyHeightMm,
-  );
-  if (absent) {
-    const renamed = (other: string) => (other === absent.id ? id : other);
-    return {
-      game: {
-        ...game,
-        links: addLinks(
-          [],
-          game.links.map((l) => ({ a: renamed(l.a), b: renamed(l.b) })),
-        ),
-        puzzle: {
-          ...puzzle,
-          placements: puzzle.placements.map((p) => ({ ...p, id: renamed(p.id) })),
-        },
-      },
-      roster: roster.filter((t) => t.id !== absent.id),
-    };
-  }
   if (puzzle.placements.length >= PUZZLE_LIMITS.maxTiles) {
     return null;
   }

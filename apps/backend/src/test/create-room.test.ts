@@ -1,0 +1,65 @@
+import { describe, expect, it } from "vitest";
+
+import app from "#/index.ts";
+
+import type { AppBindings } from "#/lib/bindings.ts";
+
+const allow = async () => {
+  await Promise.resolve();
+  return { success: true };
+};
+
+const bindings = (taken: (roomId: string) => boolean) => {
+  const opened: { roomId: string; secret: string }[] = [];
+  const env: AppBindings = {
+    PUZZLE_ROOM: {
+      getByName: (roomId) => ({
+        fetch: async () => {
+          await Promise.resolve();
+          return new Response(null, { status: 204 });
+        },
+        open: async (secret) => {
+          await Promise.resolve();
+          if (taken(roomId)) {
+            return false;
+          }
+          opened.push({ roomId, secret });
+          return true;
+        },
+      }),
+    },
+    ROOM_CONNECT_LIMIT: { limit: allow },
+    ROOM_LOOKUP_LIMIT: { limit: allow },
+  };
+  return { env, opened };
+};
+
+describe("creating a room", () => {
+  it("opens a room under a fresh code and hands its host secret only to the creator", async () => {
+    const { env, opened } = bindings(() => false);
+    const res = await app.request("/api/puzzles", { method: "POST" }, env);
+    expect(res.status).toBe(201);
+    const body: unknown = await res.json();
+    expect(opened).toHaveLength(1);
+    expect(opened[0]?.roomId).toMatch(/^\d{4}$/);
+    expect(body).toEqual(opened[0]);
+  });
+
+  it("tries another code while the drawn one is already in use", async () => {
+    let calls = 0;
+    const { env, opened } = bindings(() => {
+      calls += 1;
+      return calls <= 2;
+    });
+    const res = await app.request("/api/puzzles", { method: "POST" }, env);
+    expect(res.status).toBe(201);
+    expect(calls).toBe(3);
+    expect(opened).toHaveLength(1);
+  });
+
+  it("gives up with a 503 when no code comes up free", async () => {
+    const { env } = bindings(() => true);
+    const res = await app.request("/api/puzzles", { method: "POST" }, env);
+    expect(res.status).toBe(503);
+  });
+});

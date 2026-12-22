@@ -12,8 +12,6 @@ import {
   type Roster,
 } from "#/server/puzzle/lib/game.ts";
 
-import type { OwnerRole } from "#/server/puzzle/lib/room.ts";
-
 export const readGame = (kv: SyncKvStorage): Game =>
   gameSchema.safeParse(kv.get("game")).data ?? LOBBY;
 
@@ -62,9 +60,8 @@ export const writeActiveAt = (kv: SyncKvStorage, activeAt: number) => {
   kv.put("activeAt", activeAt);
 };
 
-export const readOwnerSecret = (kv: SyncKvStorage, role: OwnerRole) =>
-  kv.get<string>(`${role}Secret`);
+export const readAdminSecret = (kv: SyncKvStorage) => kv.get<string>("adminSecret");
 
-export const writeOwnerSecret = (kv: SyncKvStorage, role: OwnerRole, secret: string) => {
-  kv.put(`${role}Secret`, secret);
+export const writeAdminSecret = (kv: SyncKvStorage, secret: string) => {
+  kv.put("adminSecret", secret);
 };

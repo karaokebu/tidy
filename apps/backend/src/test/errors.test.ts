@@ -13,7 +13,15 @@ const bindings = (
   fetch: (request: Request) => Promise<Response>,
   limits: Partial<Omit<AppBindings, "PUZZLE_ROOM">> = {},
 ): AppBindings => ({
-  PUZZLE_ROOM: { getByName: () => ({ fetch }) },
+  PUZZLE_ROOM: {
+    getByName: () => ({
+      fetch,
+      open: async () => {
+        await Promise.resolve();
+        return false;
+      },
+    }),
+  },
   ROOM_CONNECT_LIMIT: { limit: allow },
   ROOM_LOOKUP_LIMIT: { limit: allow },
   ...limits,
