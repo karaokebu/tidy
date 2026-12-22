@@ -5,7 +5,15 @@ import app from "#/index.ts";
 import type { AppBindings } from "#/lib/bindings.ts";
 
 const bindings = (fetch: (request: Request) => Promise<Response>): AppBindings => ({
-  PUZZLE_ROOM: { getByName: () => ({ fetch }) },
+  PUZZLE_ROOM: {
+    getByName: () => ({
+      fetch,
+      open: async () => {
+        await Promise.resolve();
+        return false;
+      },
+    }),
+  },
 });
 
 const found = async () => {

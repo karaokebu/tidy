@@ -1,6 +1,17 @@
 import { redirect } from "react-router";
 
-export const loader = () => {
-  const code = Array.from(crypto.getRandomValues(new Uint32Array(4)), (n) => n % 10).join("");
-  return redirect(`/puzzles/${code}/admin`);
+import { createRoom } from "#/entities/puzzle/index.ts";
+import { saveHostSecret } from "#/pages/puzzle-admin/index.ts";
+import { LoadingScreen } from "#/shared/ui/index.ts";
+
+export const clientLoader = async () => {
+  const { roomId, secret } = await createRoom();
+  saveHostSecret(roomId, secret);
+  return redirect(`/puzzles/${roomId}/admin`);
 };
+
+export const HydrateFallback = () => <LoadingScreen message="Creating a room…" />;
+
+const PuzzleNew = () => null;
+
+export default PuzzleNew;

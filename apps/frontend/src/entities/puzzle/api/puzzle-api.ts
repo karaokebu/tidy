@@ -49,6 +49,11 @@ export const loadImage = async (url: string) => {
   return image;
 };
 
+export const createRoom = async () => {
+  const res = await hc<AppType>(window.location.origin).api.puzzles.$post();
+  return res.json();
+};
+
 export const openPuzzleSocket = (
   roomId: string,
   handlers: {

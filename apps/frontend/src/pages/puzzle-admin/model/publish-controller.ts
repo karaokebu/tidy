@@ -2,7 +2,7 @@ import { EMPTY_STREAM_PLAN, STREAM_TIMING, type StreamPlan, type TileCrop } from
 import { z } from "zod";
 
 import { openPuzzleSocket } from "#/entities/puzzle/index.ts";
-import { readOrCreateSecret } from "#/pages/puzzle-admin/model/admin-client.ts";
+import { readHostSecret } from "#/pages/puzzle-admin/model/admin-client.ts";
 import { mixForPosition, openAudioCapture } from "#/pages/puzzle-admin/model/audio-capture.ts";
 import {
   createEffectStage,
@@ -56,7 +56,7 @@ type Session = {
 };
 
 export const createPublishController = (roomId: string) => {
-  const secret = readOrCreateSecret(`karaokebu:puzzle-publisher:${roomId}`);
+  const secret = readHostSecret(roomId);
   const clock = createServerClock();
   let session: Session | null = null;
   let announce: ((live: boolean) => void) | null = null;

@@ -1,3 +1,7 @@
-export { createAdminClient, MEDIA_MODES } from "#/pages/puzzle-admin/model/admin-client.ts";
+export {
+  createAdminClient,
+  MEDIA_MODES,
+  saveHostSecret,
+} from "#/pages/puzzle-admin/model/admin-client.ts";
 export { createPublishController } from "#/pages/puzzle-admin/model/publish-controller.ts";
 export { PuzzleAdminPage } from "#/pages/puzzle-admin/ui/PuzzleAdminPage/index.ts";

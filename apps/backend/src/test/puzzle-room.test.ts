@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MOQ_RELAY_URL, RESTART_COUNTDOWN_MS } from "websocket-contract";
 
-import { openRoom, phone, SECRET, settle, tileId } from "#/test/open-room.ts";
+import { ADMIN_SECRET, openRoom, phone, settle, tileId } from "#/test/open-room.ts";
 
 const RELAY = {
   publish: `${MOQ_RELAY_URL}/publish-token`,
@@ -232,11 +232,12 @@ describe("PuzzleRoom stream plan", () => {
     expect(admin.ws.last("state")?.puzzle?.placements).toHaveLength(3);
   });
 
-  it("keeps tiles out until an admin has opened the room", () => {
-    const room = openRoom();
+  it("keeps tiles out of a room until it has been created", () => {
+    const room = openRoom({}, { opened: false });
     const early = room.tile(1);
     expect(early.ws.closedWith).toBe("room is not open");
     expect(early.ws.received).toEqual([]);
+    room.open(ADMIN_SECRET);
     const admin = room.admin();
     const tile = room.tile(2);
     expect(tile.ws.closedWith).toBeNull();
@@ -304,12 +305,45 @@ describe("PuzzleRoom stream plan", () => {
     expect(publisherCat).not.toBe(subscriberCat);
   });
 
-  it("lets only the first publisher secret in", () => {
+  it("lets in only an admin or publisher that holds the host secret handed out on creation", () => {
     const room = openRoom();
-    room.publisher();
-    const other = room.publisher("someone-else-0123456789");
-    expect(other.ws.closedWith).toBe("this room already has a publisher");
-    expect(other.ws.received).toEqual([]);
+    const admin = room.admin("someone-else-0123456789");
+    const publisher = room.publisher("someone-else-0123456789");
+    expect(admin.ws.closedWith).toBe("wrong host secret");
+    expect(publisher.ws.closedWith).toBe("wrong host secret");
+    expect([...admin.ws.received, ...publisher.ws.received]).toEqual([]);
+    expect(room.admin().ws.closedWith).toBeNull();
+    expect(room.publisher().ws.closedWith).toBeNull();
+  });
+
+  it("turns away an admin of a room nobody has created, so a code can't be claimed ahead", () => {
+    const room = openRoom({}, { opened: false });
+    expect(room.admin().ws.closedWith).toBe("room is not open");
+    expect(room.open("host-secret-0123456789")).toBe(true);
+    expect(room.admin().ws.closedWith).toBe("wrong host secret");
+  });
+
+  it("does not open a room that is already open", () => {
+    const room = openRoom();
+    expect(room.open("someone-else-0123456789")).toBe(false);
+    expect(room.admin().ws.closedWith).toBeNull();
+  });
+
+  it("does not hand a dropped tile's seat to a newcomer that copies its device", () => {
+    const room = openRoom();
+    const admin = room.admin();
+    const victim = room.tile(1);
+    room.tile(2);
+    admin.send(start);
+    victim.close();
+    const thief = room.tile(3);
+    thief.send({ type: "enter" });
+    const placed = admin.ws.last("state")?.puzzle?.placements.map((p) => p.id);
+    expect(placed).toContain(tileId(1));
+    expect(placed).toContain(tileId(3));
+    const back = room.tile(1);
+    expect(back.ws.closedWith).toBeNull();
+    expect(admin.ws.last("state")?.puzzle?.placements.map((p) => p.id)).toContain(tileId(1));
   });
 
   it("ignores a second hello on a socket that has already joined", () => {
@@ -323,7 +357,7 @@ describe("PuzzleRoom stream plan", () => {
       secret: "tile-secret-2-0123456789",
       type: "hello",
     });
-    tile.send({ role: "publisher", secret: SECRET.publisher, type: "hello" });
+    tile.send({ role: "publisher", secret: ADMIN_SECRET, type: "hello" });
     expect(admin.ws.last("state")?.tiles.map((t) => t.id)).toEqual([tileId(1)]);
     expect(room.publisher().ws.closedWith).toBeNull();
   });

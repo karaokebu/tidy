@@ -48,12 +48,12 @@ export const phone: TileDevice = {
 };
 
 export const tileId = (n: number) => `00000000-0000-4000-8000-00000000000${n}`;
-export const SECRET = { admin: "admin-secret-0123456789", publisher: "publisher-secret-0123456" };
+export const ADMIN_SECRET = "admin-secret-0123456789";
 
 export const settle = async () => {
   await vi.advanceTimersByTimeAsync(0);
 };
-export const openRoom = (env: Record<string, string> = {}) => {
+export const openRoom = (env: Record<string, string> = {}, { opened = true } = {}) => {
   const sockets: FakeSocket[] = [];
   const storage = new Map<string, unknown>();
   let alarmAt: number | null = null;
@@ -84,6 +84,9 @@ export const openRoom = (env: Record<string, string> = {}) => {
     MOQ_RELAY_SUBSCRIBE_TOKEN: "subscribe-token",
     ...env,
   });
+  if (opened) {
+    room.open(ADMIN_SECRET);
+  }
   const connect = (hello: object) => {
     const ws = new FakeSocket();
     sockets.push(ws);
@@ -102,12 +105,13 @@ export const openRoom = (env: Record<string, string> = {}) => {
     };
   };
   return {
-    admin: () => connect({ role: "admin", secret: SECRET.admin }),
+    admin: (secret = ADMIN_SECRET) => connect({ role: "admin", secret }),
     alarm: async () => {
       await room.alarm();
     },
     alarmAt: () => alarmAt,
-    publisher: (secret = SECRET.publisher) => connect({ role: "publisher", secret }),
+    open: (secret: string) => room.open(secret),
+    publisher: (secret = ADMIN_SECRET) => connect({ role: "publisher", secret }),
     tile: (n: number, ready = true) => {
       const tile = connect({
         device: phone,
