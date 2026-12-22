@@ -12,5 +12,6 @@ const app = new Hono<{ Bindings: AppBindings }>()
 
 export type AppType = typeof app;
 export type { AppBindings } from "#/lib/bindings.ts";
+export { CLIENT_IP_HEADER } from "#/lib/room-access-limit.ts";
 
 export default app;

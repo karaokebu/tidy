@@ -1,4 +1,4 @@
-import api, { type AppBindings } from "backend";
+import api, { type AppBindings, CLIENT_IP_HEADER } from "backend";
 import { apiContext, createApiClient } from "frontend";
 import { createRequestHandler, RouterContextProvider } from "react-router";
 
@@ -13,8 +13,11 @@ const handleRequest = createRequestHandler(
 );
 
 export default {
-  async fetch(request, _env, ctx) {
-    const bindings: AppBindings = { PUZZLE_ROOM: ctx.exports.PuzzleRoom };
+  async fetch(request, env, ctx) {
+    const bindings: AppBindings = {
+      PUZZLE_ROOM: ctx.exports.PuzzleRoom,
+      ROOM_ACCESS_LIMIT: env.ROOM_ACCESS_LIMIT,
+    };
     if (new URL(request.url).pathname.startsWith("/api/")) {
       const res = await api.fetch(request, bindings, ctx);
       return res;
@@ -23,7 +26,12 @@ export default {
     context.set(
       apiContext,
       createApiClient(async (input, init) => {
-        const res = await api.fetch(new Request(input, init), bindings, ctx);
+        const apiRequest = new Request(input, init);
+        const ip = request.headers.get(CLIENT_IP_HEADER);
+        if (ip !== null) {
+          apiRequest.headers.set(CLIENT_IP_HEADER, ip);
+        }
+        const res = await api.fetch(apiRequest, bindings, ctx);
         return res;
       }),
     );
