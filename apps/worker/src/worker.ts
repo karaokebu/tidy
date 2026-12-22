@@ -16,7 +16,8 @@ export default {
   async fetch(request, env, ctx) {
     const bindings: AppBindings = {
       PUZZLE_ROOM: ctx.exports.PuzzleRoom,
-      ROOM_ACCESS_LIMIT: env.ROOM_ACCESS_LIMIT,
+      ROOM_CONNECT_LIMIT: env.ROOM_CONNECT_LIMIT,
+      ROOM_LOOKUP_LIMIT: env.ROOM_LOOKUP_LIMIT,
     };
     if (new URL(request.url).pathname.startsWith("/api/")) {
       const res = await api.fetch(request, bindings, ctx);

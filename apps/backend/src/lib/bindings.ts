@@ -2,11 +2,14 @@ type PuzzleRoomStub = {
   fetch: (request: Request) => Promise<Response>;
 };
 
+type RateLimiter = {
+  limit: (options: { key: string }) => Promise<{ success: boolean }>;
+};
+
 export type AppBindings = {
   PUZZLE_ROOM: {
     getByName: (roomId: string) => PuzzleRoomStub;
   };
-  ROOM_ACCESS_LIMIT: {
-    limit: (options: { key: string }) => Promise<{ success: boolean }>;
-  };
+  ROOM_CONNECT_LIMIT: RateLimiter;
+  ROOM_LOOKUP_LIMIT: RateLimiter;
 };
