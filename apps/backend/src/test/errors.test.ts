@@ -1,10 +1,18 @@
 import { describe, expect, it, vi } from "vitest";
 
-import app from "#/index.ts";
+import app, { CLIENT_IP_HEADER } from "#/index.ts";
 
 import type { AppBindings } from "#/lib/bindings.ts";
 
-const bindings = (fetch: (request: Request) => Promise<Response>): AppBindings => ({
+const allow = async () => {
+  await Promise.resolve();
+  return { success: true };
+};
+
+const bindings = (
+  fetch: (request: Request) => Promise<Response>,
+  limits: Partial<Omit<AppBindings, "PUZZLE_ROOM">> = {},
+): AppBindings => ({
   PUZZLE_ROOM: {
     getByName: () => ({
       fetch,
@@ -14,6 +22,10 @@ const bindings = (fetch: (request: Request) => Promise<Response>): AppBindings =
       },
     }),
   },
+  ROOM_CONNECT_LIMIT: { limit: allow },
+  ROOM_CREATE_LIMIT: { limit: allow },
+  ROOM_LOOKUP_LIMIT: { limit: allow },
+  ...limits,
 });
 
 const found = async () => {
@@ -49,6 +61,28 @@ describe("the API's error responses", () => {
     expect(res.status).toBe(426);
     await expect(res.text()).resolves.toBe("Expected WebSocket upgrade");
   });
+
+  it.each([
+    { limiter: "ROOM_LOOKUP_LIMIT", path: "/api/puzzles/1234" },
+    { limiter: "ROOM_CONNECT_LIMIT", path: "/api/puzzles/1234/ws" },
+  ])(
+    "stops $path before it reaches the room once $limiter is used up",
+    async ({ limiter, path }) => {
+      const room = vi.fn(found);
+      const limit = vi.fn(async () => {
+        await Promise.resolve();
+        return { success: false };
+      });
+      const res = await app.request(
+        path,
+        { headers: { [CLIENT_IP_HEADER]: "192.0.2.1", Upgrade: "websocket" } },
+        bindings(room, { [limiter]: { limit } }),
+      );
+      expect(res.status).toBe(429);
+      expect(limit).toHaveBeenCalledExactlyOnceWith({ key: "192.0.2.1" });
+      expect(room).not.toHaveBeenCalled();
+    },
+  );
 
   it("hides the details of an unexpected failure and logs its status", async () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});

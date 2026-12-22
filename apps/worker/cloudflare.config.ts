@@ -16,6 +16,18 @@ export default defineConfig(() => ({
       MOQ_RELAY_ID: bindings.secret(),
       MOQ_RELAY_PUBLISH_TOKEN: bindings.secret(),
       MOQ_RELAY_SUBSCRIBE_TOKEN: bindings.secret(),
+      ROOM_CONNECT_LIMIT: bindings.rateLimit({
+        namespace: isProduction ? "1003" : "1004",
+        simple: { limit: 300, period: 60 },
+      }),
+      ROOM_CREATE_LIMIT: bindings.rateLimit({
+        namespace: isProduction ? "1005" : "1006",
+        simple: { limit: 30, period: 60 },
+      }),
+      ROOM_LOOKUP_LIMIT: bindings.rateLimit({
+        namespace: isProduction ? "1001" : "1002",
+        simple: { limit: 120, period: 60 },
+      }),
     },
     exports: {
       PuzzleRoom: exports.durableObject({ storage: "sqlite" }),

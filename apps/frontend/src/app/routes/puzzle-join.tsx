@@ -1,4 +1,4 @@
-import { redirect } from "react-router";
+import { data, redirect } from "react-router";
 
 import {
   createJoinScanner,
@@ -22,6 +22,9 @@ export const action = async ({ context, request }: Route.ActionArgs) => {
     return { rejected: "invalid" as const };
   }
   const res = await context.get(apiContext).api.puzzles[":roomId"].$get({ param: { roomId } });
+  if (res.status === 429) {
+    throw data(null, { status: 429, statusText: "Too many tries. Wait a minute and try again" });
+  }
   if (!res.ok) {
     return { rejected: "missing" as const };
   }
