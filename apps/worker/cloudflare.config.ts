@@ -22,7 +22,7 @@ export default defineConfig(() => ({
       }),
       ROOM_LOOKUP_LIMIT: bindings.rateLimit({
         namespace: isProduction ? "1001" : "1002",
-        simple: { limit: 60, period: 60 },
+        simple: { limit: 120, period: 60 },
       }),
     },
     exports: {
