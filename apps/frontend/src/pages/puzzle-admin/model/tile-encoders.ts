@@ -144,7 +144,11 @@ export const createTileEncoders = ({
       }
     },
     prepare: async ({ switchAt, tiles }: StreamPlan) => {
-      const layout: Layout = { crops: planCrops(source, tiles), encoders: null, switchAt };
+      const layout: Layout = {
+        crops: planCrops(source, tiles, frameRate),
+        encoders: null,
+        switchAt,
+      };
       closeEncoders(pending);
       pending = layout;
       const opened = await Promise.allSettled(
