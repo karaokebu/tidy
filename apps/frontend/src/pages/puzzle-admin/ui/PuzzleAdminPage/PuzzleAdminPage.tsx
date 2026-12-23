@@ -13,7 +13,7 @@ import {
   ShuffleIcon,
   SwapIcon,
 } from "@phosphor-icons/react";
-import { Link } from "react-router";
+import { Link, Navigate } from "react-router";
 import { PUZZLE_LIMITS } from "websocket-contract";
 
 import { mediaUrl } from "#/entities/puzzle/index.ts";
@@ -126,6 +126,7 @@ export const PuzzleAdminPage = ({
 
   return (
     <>
+      {admin.status === "closed" && <Navigate to="/" replace />}
       <Screen
         step={view === "media" && mode ? mode : view}
         fit
@@ -134,7 +135,7 @@ export const PuzzleAdminPage = ({
             <LiveStatus className={styles.connection}>
               {
                 {
-                  closed: "This room was closed",
+                  closed: "",
                   connecting: "Connecting…",
                   full: "This room is full",
                   open: "",
