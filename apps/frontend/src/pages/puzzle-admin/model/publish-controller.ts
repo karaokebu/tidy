@@ -269,6 +269,17 @@ export const createPublishController = (roomId: string) => {
         stop: cleanup.run,
       };
       if (source.kind !== "still") {
+        const leaving = new AbortController();
+        window.addEventListener(
+          "beforeunload",
+          (event) => {
+            event.preventDefault();
+          },
+          { signal: leaving.signal },
+        );
+        cleanup.add(() => {
+          leaving.abort();
+        });
         update({
           crops: [],
           kind: source.kind,
