@@ -2,31 +2,76 @@
   display: grid;
   flex: 1;
   grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+  align-content: center;
   align-self: stretch;
+  touch-action: none;
+  user-select: none;
+}
+
+.controls {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0.75rem;
+}
+
+.controls > .step {
+  width: 3.5rem;
+  height: 3.5rem;
+  padding: 0;
+  touch-action: none;
+}
+
+.ruler {
+  position: relative;
+  display: grid;
+  overflow: hidden;
+  touch-action: none;
+  cursor: ew-resize;
+  background: var(--color-well);
+  border-radius: var(--radius-m);
+  box-shadow: var(--shadow-well);
+}
+
+.ruler::after {
+  position: absolute;
+  inset: 0.375rem 0;
+  width: 0.25rem;
+  margin: auto;
+  content: "";
+  background: var(--color-accent);
+  border-radius: var(--radius-full);
+}
+
+.ruler:focus-visible {
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: 3px;
+}
+
+.ticks {
+  background-image:
+    linear-gradient(to right, var(--color-ink) 2px, transparent 2px),
+    linear-gradient(to right, var(--color-ink) 2px, transparent 2px);
+  background-repeat: repeat-x;
+  background-position-y: center;
+  background-size:
+    10px 1rem,
+    50px 1.75rem;
+  mask-image: linear-gradient(to right, transparent, var(--color-surface) 50%, transparent);
 }
 
 .stage {
-  align-self: center;
-  height: min(30rem, 56dvh);
+  height: calc(min(30rem, 56dvh) - 4rem);
   margin: 0 -0.75rem;
   overflow: hidden;
-  touch-action: pan-y;
-  cursor: pointer;
-  user-select: none;
   mask-image: linear-gradient(to bottom, var(--color-surface) 55%, transparent);
 }
 
-.stage:focus-visible {
-  outline: 3px solid var(--color-focus-ring);
-  outline-offset: -3px;
-}
-
 .card {
-  position: relative;
   box-sizing: border-box;
   max-width: 100%;
   height: 100%;
-  padding-top: 3.5rem;
+  padding-top: 1rem;
   border-right: 2px solid var(--color-accent);
 }
 
@@ -36,28 +81,13 @@
   opacity: 0.45;
 }
 
-.handle {
-  position: absolute;
-  top: 0;
-  right: -1px;
-  display: grid;
-  place-items: center;
-  width: 2.75rem;
-  height: 2.75rem;
-  color: var(--color-on-surface);
-  touch-action: none;
-  background: var(--color-accent);
-  border-radius: 50%;
-  translate: 50% 0;
-}
-
-.handle svg {
-  width: 1.5rem;
-  height: 1.5rem;
-}
-
 @media (forced-colors: active) {
-  .handle {
+  .ruler {
     border: 2px solid CanvasText;
+  }
+
+  .ruler::after {
+    forced-color-adjust: none;
+    background: Highlight;
   }
 }

@@ -57,6 +57,75 @@ export const lightDismiss = (root: HTMLBodyElement) => {
   };
 };
 
+export const holdToRepeat = (button: HTMLElement | null) => {
+  const controller = new AbortController();
+  const { signal } = controller;
+  let pointerId: number | null = null;
+  let pressed = false;
+  let repeated = false;
+  let timer = 0;
+  const cleanup = () => {
+    clearTimeout(timer);
+    controller.abort();
+  };
+  if (button === null) {
+    return cleanup;
+  }
+  const repeat = () => {
+    repeated = true;
+    button.click();
+    timer = window.setTimeout(repeat, 50);
+  };
+  button.addEventListener(
+    "pointerdown",
+    (event) => {
+      if (pointerId !== null || event.button !== 0) {
+        return;
+      }
+      ({ pointerId } = event);
+      pressed = true;
+      repeated = false;
+      button.setPointerCapture(event.pointerId);
+      timer = window.setTimeout(repeat, 400);
+    },
+    { signal },
+  );
+  button.addEventListener(
+    "pointerup",
+    (event) => {
+      if (
+        event.pointerId === pointerId &&
+        !repeated &&
+        button.contains(document.elementFromPoint(event.clientX, event.clientY))
+      ) {
+        button.click();
+      }
+    },
+    { signal },
+  );
+  button.addEventListener(
+    "lostpointercapture",
+    (event) => {
+      if (event.pointerId === pointerId) {
+        clearTimeout(timer);
+        pointerId = null;
+      }
+    },
+    { signal },
+  );
+  button.addEventListener(
+    "click",
+    (event) => {
+      if (event.isTrusted && event.detail > 0 && pressed) {
+        pressed = false;
+        event.stopPropagation();
+      }
+    },
+    { capture: true, signal },
+  );
+  return cleanup;
+};
+
 export const restoreFocus = (root: HTMLElement | null) => {
   if (
     root !== null &&
