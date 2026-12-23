@@ -25,6 +25,7 @@ import styles from "#/pages/puzzle-admin/ui/PuzzleAdminPage/PuzzleAdminPage.modu
 import { QrCode } from "#/pages/puzzle-admin/ui/QrCode/index.ts";
 import { RollingNumber } from "#/pages/puzzle-admin/ui/RollingNumber/index.ts";
 import { RoomCode } from "#/pages/puzzle-admin/ui/RoomCode/index.ts";
+import { ShuffleDialog } from "#/pages/puzzle-admin/ui/ShuffleDialog/index.ts";
 import { UploadErrorDialog } from "#/pages/puzzle-admin/ui/UploadErrorDialog/index.ts";
 import {
   BackButton,
@@ -68,6 +69,7 @@ export const PuzzleAdminPage = ({
   const pickFormId = useId();
   const addPhoneRef = useRef<HTMLDialogElement>(null);
   const helpRef = useRef<HTMLDialogElement>(null);
+  const shuffleRef = useRef<HTMLDialogElement>(null);
   const changeVideoId = useId();
   const [upload, uploadAction, uploading] = useActionState(
     async (_previous: { at: number; message: string }, form: FormData) => ({
@@ -79,6 +81,9 @@ export const PuzzleAdminPage = ({
   const [startMessage, startAction, starting] = useActionState(
     async (_previous: string, form: FormData) => {
       const message = await client.start(form, publishing.source);
+      if (message === "") {
+        shuffleRef.current?.close();
+      }
       return message;
     },
     "",
@@ -406,21 +411,13 @@ export const PuzzleAdminPage = ({
                 publishing={publishing}
                 source={source}
                 changeVideoId={changeVideoId}
-                dialogActions={
-                  videoPlaying && (
-                    <form action={startAction}>
-                      <input type="hidden" name="image" value="live" />
-                      <Button
-                        type="submit"
-                        className={styles.shuffleCompact}
-                        pending={starting}
-                        disabled={!canStart}
-                        tooltip="Shuffle"
-                      >
-                        <ShuffleIcon weight="bold" aria-hidden="true" />
-                      </Button>
-                    </form>
-                  )
+                canShuffle={canStart}
+                onShuffle={
+                  videoPlaying
+                    ? () => {
+                        shuffleRef.current?.showModal();
+                      }
+                    : undefined
                 }
               />
             )}
@@ -474,6 +471,13 @@ export const PuzzleAdminPage = ({
               </div>
               <RoomCode roomId={roomId} surface="glass" />
             </GlassDialog>
+            <ShuffleDialog
+              ref={shuffleRef}
+              startAction={startAction}
+              starting={starting}
+              canStart={canStart}
+              message={startMessage}
+            />
           </>
         )}
       </Screen>

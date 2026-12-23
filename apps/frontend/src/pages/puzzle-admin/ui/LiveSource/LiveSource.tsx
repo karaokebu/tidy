@@ -1,4 +1,4 @@
-import { useActionState, useRef, useState, type ReactNode } from "react";
+import { useActionState, useRef, useState } from "react";
 
 import { ArrowsOutSimpleIcon, CameraIcon, FilmStripIcon } from "@phosphor-icons/react";
 
@@ -21,7 +21,8 @@ type LiveSourceProps = {
   source: "camera" | "file";
   crops?: "toggle" | "shown";
   changeVideoId?: string;
-  dialogActions?: ReactNode;
+  canShuffle?: boolean;
+  onShuffle?: () => void;
 };
 
 export const LiveSource = ({
@@ -30,7 +31,8 @@ export const LiveSource = ({
   source,
   crops,
   changeVideoId,
-  dialogActions,
+  canShuffle,
+  onShuffle,
 }: LiveSourceProps) => {
   const [started, startAction, starting] = useActionState(
     async (_previous: { at: number; message: string }, form: FormData) => ({
@@ -83,7 +85,8 @@ export const LiveSource = ({
             crops={cropsShown}
             playing={crops !== undefined}
             changeVideoId={changeVideoId}
-            actions={dialogActions}
+            canShuffle={canShuffle}
+            onShuffle={onShuffle}
           >
             {cropsToggle}
           </StageDialog>
