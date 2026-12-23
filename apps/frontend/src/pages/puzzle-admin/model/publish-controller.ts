@@ -26,6 +26,7 @@ import type { PuzzleServerMessage } from "websocket-contract";
 export type PublishSnapshot = {
   status: "idle" | "starting" | "live" | "failed";
   message: string;
+  progress: number | null;
   room: ConnectionStatus;
   plan: StreamPlan | null;
   relayUrl: string | null;
@@ -70,6 +71,7 @@ export const createPublishController = (roomId: string) => {
     message: "",
     paused: false,
     plan: null,
+    progress: null,
     relayCat: null,
     relayUrl: null,
     room: "connecting",
@@ -111,7 +113,7 @@ export const createPublishController = (roomId: string) => {
     const timing = still ? TIMING.still : TIMING.video;
     stop();
     if (!still) {
-      update({ message: "", status: "starting" });
+      update({ message: "", progress: null, status: "starting" });
     }
     const cleanup = createCleanup("the publisher");
     const isCurrent = () => session?.stop === cleanup.run;
@@ -229,7 +231,13 @@ export const createPublishController = (roomId: string) => {
       const audible =
         source.kind === "file" && capture.audible
           ? await openAudioCapture(
-              { file: source.file, media: capture.audible },
+              {
+                file: source.file,
+                media: capture.audible,
+                onProgress: (progress) => {
+                  update({ progress });
+                },
+              },
               clock.now,
               (block) => {
                 const { crops, sound } = store.getSnapshot();

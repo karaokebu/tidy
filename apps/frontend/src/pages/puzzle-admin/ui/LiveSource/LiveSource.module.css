@@ -16,6 +16,7 @@
 }
 
 .form {
+  position: relative;
   width: 100%;
   min-height: 0;
 }
@@ -73,6 +74,48 @@
   line-height: 1.4;
 }
 
+.progress {
+  position: absolute;
+  inset: auto 1.5rem 1.5rem;
+  width: calc(100% - 3rem);
+  height: 0.5rem;
+  overflow: hidden;
+  appearance: none;
+  background: var(--color-well);
+  border: 0;
+  border-radius: var(--radius-full);
+}
+
+.progress::-webkit-progress-bar {
+  background: transparent;
+}
+
+.progress::-webkit-progress-value {
+  background: var(--color-ink);
+  border-radius: var(--radius-full);
+}
+
+.progress::-moz-progress-bar {
+  background: var(--color-ink);
+  border-radius: var(--radius-full);
+}
+
+.progress:indeterminate {
+  background: linear-gradient(var(--color-ink), var(--color-ink)) 0 0 / 40% 100% no-repeat
+    var(--color-well);
+  animation: slide 1.2s ease-in-out infinite alternate;
+}
+
+.progress:indeterminate::-moz-progress-bar {
+  background: transparent;
+}
+
+@keyframes slide {
+  to {
+    background-position-x: 100%;
+  }
+}
+
 .status {
   min-height: 1.5em;
   font-size: 0.875rem;
@@ -81,4 +124,20 @@
 
 .live .status:empty {
   display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress:indeterminate {
+    animation-duration: 4s;
+  }
+}
+
+@media (forced-colors: active) {
+  .progress {
+    forced-color-adjust: none;
+    border: 1px solid CanvasText;
+
+    --color-ink: CanvasText;
+    --color-well: Canvas;
+  }
 }

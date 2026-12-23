@@ -5,6 +5,7 @@ export type StereoBlock = { capturedAt: number; left: Float32Array; right: Float
 const CAPTURE = {
   chunkFrames: (STREAM_AUDIO.sampleRate * STREAM_AUDIO.chunkMs) / 1000,
   maxSeconds: 600,
+  readBytes: 16 * 1024 * 1024,
   resyncFrames: (STREAM_AUDIO.sampleRate * 40) / 1000,
   tickMs: 10,
 } as const;
@@ -22,15 +23,31 @@ export const mixForPosition = (
 };
 
 export const openAudioCapture = async (
-  { file, media }: { file: File; media: HTMLMediaElement },
+  {
+    file,
+    media,
+    onProgress,
+  }: {
+    file: File;
+    media: HTMLMediaElement;
+    onProgress: (ratio: number | null) => void;
+  },
   now: () => number,
   onBlock: (block: StereoBlock) => void,
 ) => {
   if (!(media.duration <= CAPTURE.maxSeconds)) {
     throw new Error(`The video is longer than ${CAPTURE.maxSeconds} seconds`);
   }
+  const bytes = new Uint8Array(file.size);
+  for (let offset = 0; offset < file.size; offset += CAPTURE.readBytes) {
+    // oxlint-disable-next-line no-await-in-loop -- 並列に読むと、動画全体がメモリに二重に載る
+    const chunk = await file.slice(offset, offset + CAPTURE.readBytes).arrayBuffer();
+    bytes.set(new Uint8Array(chunk), offset);
+    const loaded = offset + chunk.byteLength;
+    onProgress(loaded < file.size ? loaded / file.size : null);
+  }
   const decoder = new OfflineAudioContext(2, 1, STREAM_AUDIO.sampleRate);
-  const decoded = await decoder.decodeAudioData(await file.arrayBuffer());
+  const decoded = await decoder.decodeAudioData(bytes.buffer);
   const left = decoded.getChannelData(0);
   const right = decoded.numberOfChannels > 1 ? decoded.getChannelData(1) : left;
   const take = (channel: Float32Array, start: number) =>
