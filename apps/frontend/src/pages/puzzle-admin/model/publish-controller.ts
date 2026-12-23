@@ -1,22 +1,28 @@
-import { EMPTY_STREAM_PLAN, STREAM_TIMING, type StreamPlan, type TileCrop } from "tiling-puzzle";
+import {
+  EMPTY_STREAM_PLAN,
+  STREAM_TIMING,
+  WALL_TRACK,
+  type StreamPlan,
+  type TileCrop,
+} from "tiling-puzzle";
 import { z } from "zod";
 
 import { openPuzzleSocket } from "#/entities/puzzle/index.ts";
 import { readHostSecret } from "#/pages/puzzle-admin/model/admin-client.ts";
-import { mixForPosition, openAudioCapture } from "#/pages/puzzle-admin/model/audio-capture.ts";
+import { openAudioCapture } from "#/pages/puzzle-admin/model/audio-capture.ts";
 import {
   createEffectStage,
   VIDEO_EFFECTS,
   type VideoEffect,
 } from "#/pages/puzzle-admin/model/effects.ts";
 import { openStreamPublisher } from "#/pages/puzzle-admin/model/stream-publisher.ts";
-import { createTileEncoders, type TileEncoders } from "#/pages/puzzle-admin/model/tile-encoders.ts";
 import {
   openCamera,
   openFile,
   openStill,
   type VideoCapture,
 } from "#/pages/puzzle-admin/model/video-capture.ts";
+import { createWallEncoder, type WallEncoder } from "#/pages/puzzle-admin/model/wall-encoder.ts";
 import { createCleanup } from "#/shared/lib/cleanup.ts";
 import { createServerClock, type ConnectionStatus } from "#/shared/lib/realtime.ts";
 import { createStore } from "#/shared/lib/store.ts";
@@ -50,7 +56,7 @@ const startFormSchema = z.object({ source: z.enum(["camera", "file"]) });
 
 type Session = {
   capture: VideoCapture;
-  encoders: TileEncoders;
+  encoder: WallEncoder;
   output: () => CanvasImageSource;
   still: boolean;
   stop: () => void;
@@ -96,7 +102,7 @@ export const createPublishController = (roomId: string) => {
   };
 
   const follow = (current: Session, plan: StreamPlan) => {
-    current.encoders.prepare(plan).catch((error: unknown) => {
+    current.encoder.prepare(plan).catch((error: unknown) => {
       console.error("Failed to prepare the new crop plan", error);
       if (session === current) {
         fail(current.still, "Couldn't switch the layout");
@@ -176,18 +182,18 @@ export const createPublishController = (roomId: string) => {
         clearInterval(reconnecting);
       });
 
-      const encoders = createTileEncoders({
+      const encoder = createWallEncoder({
         bitsPerPixel: timing.bitsPerPixel,
         frameRate: timing.frameRate,
-        onError: (track, error) => {
-          console.error(`Publishing ${track} failed`, error);
+        onError: (error) => {
+          console.error("Publishing the video failed", error);
           fail(still, "The video stopped");
         },
-        onFrame: (track, frame) => {
-          relay.publisher?.publish(track, frame);
+        onFrame: (frame) => {
+          relay.publisher?.publish(WALL_TRACK, frame);
         },
         onSwitch: (crops) => {
-          relay.tracks = crops.map((crop) => crop.track);
+          relay.tracks = crops.length > 0 ? [WALL_TRACK] : [];
           relay.publisher?.setTracks(relay.tracks);
           if (!still) {
             update({ crops });
@@ -195,7 +201,7 @@ export const createPublishController = (roomId: string) => {
         },
         source: capture.size,
       });
-      cleanup.add(encoders.close);
+      cleanup.add(encoder.close);
 
       const applyEffect = still ? null : createEffectStage(capture.size);
       let output: CanvasImageSource = capture.image;
@@ -222,7 +228,7 @@ export const createPublishController = (roomId: string) => {
         output = applyEffect
           ? applyEffect(capture.image, store.getSnapshot().effect)
           : capture.image;
-        encoders.encode({ capturedAt, image: output, keyFrame });
+        encoder.encode({ capturedAt, image: output, keyFrame });
       }, 1000 / timing.frameRate);
       cleanup.add(() => {
         clearInterval(ticker);
@@ -240,16 +246,8 @@ export const createPublishController = (roomId: string) => {
               },
               clock.now,
               (block) => {
-                const { crops, sound } = store.getSnapshot();
-                if (!sound || !isCurrent()) {
-                  return;
-                }
-                for (const crop of crops) {
-                  const center = crop.source.x + crop.source.width / 2;
-                  relay.publisher?.publishAudio(crop.track, {
-                    capturedAt: block.capturedAt,
-                    samples: mixForPosition(block, center / capture.size.width),
-                  });
+                if (store.getSnapshot().sound && isCurrent()) {
+                  relay.publisher?.publishAudio(WALL_TRACK, block);
                 }
               },
             ).catch((error: unknown) => {
@@ -263,7 +261,7 @@ export const createPublishController = (roomId: string) => {
 
       session = {
         capture,
-        encoders,
+        encoder,
         output: () => output,
         still,
         stop: cleanup.run,

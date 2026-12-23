@@ -10,50 +10,97 @@ import {
 
 export type Size = { width: number; height: number };
 
-export type CropTile = { track: string; placement: Placement; spec: TileSpec; resolution: Size };
+export type CropTile = { placement: Placement; spec: TileSpec; resolution: Size };
 
-export type TileCrop = { track: string; rotation: Rotation; source: Rect; output: Size };
+export type TileCrop = { id: string; rotation: Rotation; source: Rect };
 
-const ENCODE_CAP = { long: 1920, short: 1080 } as const;
+export type WallEncoding = { codec: string; frameRate: number; size: Size };
+
+export type WallCrop = { source: Rect; encodings: WallEncoding[]; tiles: TileCrop[] };
+
+const WALL_TIERS = [
+  { codec: "avc1.42e033", frameRate: 30, pixels: 3840 * 2160, side: 3840 },
+  { codec: "avc1.42e02a", frameRate: 60, pixels: 1920 * 1080, side: 1920 },
+] as const;
 
 const even = (n: number) => Math.max(2, Math.floor(n / 2) * 2);
 
-export const fitOutput = (size: Size, limit: Size = size): Size => {
-  const landscape = size.width >= size.height;
-  const scale = Math.min(
-    1,
-    limit.width / size.width,
-    limit.height / size.height,
-    (landscape ? ENCODE_CAP.long : ENCODE_CAP.short) / size.width,
-    (landscape ? ENCODE_CAP.short : ENCODE_CAP.long) / size.height,
-  );
-  return { height: even(size.height * scale), width: even(size.width * scale) };
+export const wallEncodings = (size: Size, frameRate: number): WallEncoding[] => {
+  const [large, small] = WALL_TIERS.map((tier) => {
+    const scale = Math.min(
+      1,
+      tier.side / size.width,
+      tier.side / size.height,
+      Math.sqrt(tier.pixels / (size.width * size.height)),
+    );
+    return {
+      encoding: {
+        codec: tier.codec,
+        frameRate: Math.min(frameRate, tier.frameRate),
+        size: { height: even(size.height * scale), width: even(size.width * scale) },
+      },
+      scale,
+    };
+  });
+  return small.scale === 1 ? [small.encoding] : [large.encoding, small.encoding];
 };
 
-export const planCrops = (source: Size, tiles: readonly CropTile[]): TileCrop[] => {
+export const planWall = (
+  source: Size,
+  tiles: readonly CropTile[],
+  frameRate: number,
+): WallCrop | null => {
   if (tiles.length === 0) {
-    return [];
+    return null;
   }
   const views = tiles.map((tile) => viewRect(tile.placement, tile.spec));
   const wall = unionBounds(views);
   const cover = fitImage(wall, source, "cover");
   const pxPerMm = source.width / cover.width;
-  return tiles.map(({ placement, resolution, track }, index) => {
-    const view = views[index];
-    const left = Math.max(0, (view.x - cover.x) * pxPerMm);
-    const top = Math.max(0, (view.y - cover.y) * pxPerMm);
-    const right = Math.min(source.width, (view.x + view.width - cover.x) * pxPerMm);
-    const bottom = Math.min(source.height, (view.y + view.height - cover.y) * pxPerMm);
-    const crop = { height: bottom - top, width: right - left, x: left, y: top };
-    const screen =
-      placement.rotation % 180 === 0
-        ? resolution
-        : { height: resolution.width, width: resolution.height };
-    return {
-      output: fitOutput(crop, screen),
+  const toSource = (rect: Rect): Rect => {
+    const left = Math.max(0, (rect.x - cover.x) * pxPerMm);
+    const top = Math.max(0, (rect.y - cover.y) * pxPerMm);
+    const right = Math.min(source.width, (rect.x + rect.width - cover.x) * pxPerMm);
+    const bottom = Math.min(source.height, (rect.y + rect.height - cover.y) * pxPerMm);
+    return { height: bottom - top, width: right - left, x: left, y: top };
+  };
+  const crops = views.map((view) => toSource(view));
+  const sharpest = Math.max(
+    ...tiles.map(({ placement, resolution }, index) => {
+      const sideways = placement.rotation % 180 !== 0;
+      return Math.min(
+        (sideways ? resolution.height : resolution.width) / crops[index].width,
+        (sideways ? resolution.width : resolution.height) / crops[index].height,
+      );
+    }),
+  );
+  const scale = Math.min(1, sharpest);
+  const wallSource = toSource(wall);
+  return {
+    encodings: wallEncodings(
+      { height: wallSource.height * scale, width: wallSource.width * scale },
+      frameRate,
+    ),
+    source: wallSource,
+    tiles: tiles.map(({ placement }, index) => ({
+      id: placement.id,
       rotation: placement.rotation,
-      source: crop,
-      track,
-    };
-  });
+      source: crops[index],
+    })),
+  };
+};
+
+export const wallRegion = (tiles: readonly CropTile[], id: string): Rect | null => {
+  const own = tiles.find((tile) => tile.placement.id === id);
+  if (!own) {
+    return null;
+  }
+  const wall = unionBounds(tiles.map((tile) => viewRect(tile.placement, tile.spec)));
+  const view = viewRect(own.placement, own.spec);
+  return {
+    height: view.height / wall.height,
+    width: view.width / wall.width,
+    x: (view.x - wall.x) / wall.width,
+    y: (view.y - wall.y) / wall.height,
+  };
 };

@@ -1,6 +1,8 @@
 import type { CropTile, Size } from "#/crop.ts";
 import type { Placement, TileSpec } from "#/geometry.ts";
 
+export const WALL_TRACK = "wall";
+
 export const STREAM_TIMING = { groupMs: 1000, playoutDelayMs: 250, switchLeadMs: 500 } as const;
 
 export type StreamPlan = { layoutVersion: number; switchAt: number; tiles: CropTile[] };
@@ -30,7 +32,6 @@ export const nextStreamPlan = (
             placement,
             resolution: device.resolution,
             spec: device.spec,
-            track: `tile/${placement.id}`,
           },
         ]
       : [];

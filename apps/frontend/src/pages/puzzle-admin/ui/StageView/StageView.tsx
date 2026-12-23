@@ -52,7 +52,7 @@ export const StageView = ({
             aria-label={`Where the ${publishing.crops.length} phones are in the video`}
           >
             {cropMarks(source, publishing.crops).map((mark) => (
-              <g key={mark.track}>
+              <g key={mark.id}>
                 <rect {...mark.rect} />
                 <line {...mark.marker} />
               </g>

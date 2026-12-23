@@ -30,7 +30,7 @@ export type Scene = {
   placements: readonly Placement[];
   links: readonly Link[];
   specs: ReadonlyMap<string, TileSpec>;
-  media: MediaFrame | null;
+  media: { frame: MediaFrame; region: Rect } | null;
   sinceSolvedMs: number | null;
   pinch: {
     outcome: PinchOutcome;
@@ -320,7 +320,18 @@ export const drawScene = (ctx: CanvasRenderingContext2D, screen: Screen, scene: 
   const selfSpec = scene.specs.get(scene.self.id);
   const mediaRect = selfSpec && viewRect(scene.self, selfSpec);
   if (scene.media && mediaRect) {
-    ctx.drawImage(scene.media.source, mediaRect.x, mediaRect.y, mediaRect.width, mediaRect.height);
+    const { frame, region } = scene.media;
+    ctx.drawImage(
+      frame.source,
+      region.x * frame.width,
+      region.y * frame.height,
+      region.width * frame.width,
+      region.height * frame.height,
+      mediaRect.x,
+      mediaRect.y,
+      mediaRect.width,
+      mediaRect.height,
+    );
   }
   if (scene.sinceSolvedMs === null || scene.sinceSolvedMs < 0) {
     drawLinkedEdges(ctx, scene);

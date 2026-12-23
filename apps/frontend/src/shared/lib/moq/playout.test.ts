@@ -7,7 +7,7 @@ import type { StreamFrame } from "#/shared/lib/moq/stream-frame.ts";
 
 type Arrival = { frame: StreamFrame; at: number };
 
-const setup = { codec: "avc1.42e02a", codedHeight: 1280, codedWidth: 720 };
+const setup = { codec: "avc1.42e02a", codedHeight: 1280, codedWidth: 720, layoutVersion: 1 };
 const frameAt = (capturedAt: number): StreamFrame => ({
   capturedAt,
   data: new Uint8Array(),
