@@ -1,3 +1,4 @@
+import { ms, perSecond, type DebugRow } from "#/shared/lib/debug-rows.ts";
 import { createStore } from "#/shared/lib/store.ts";
 
 import type { TileClient } from "#/pages/puzzle-tile/model/tile-client.ts";
@@ -24,8 +25,6 @@ export type DebugSample = {
   };
 };
 
-export type DebugRow = { label: string; value: string };
-
 const timeFormat = new Intl.DateTimeFormat("en-GB", {
   fractionalSecondDigits: 3,
   hour: "2-digit",
@@ -33,11 +32,6 @@ const timeFormat = new Intl.DateTimeFormat("en-GB", {
   minute: "2-digit",
   second: "2-digit",
 });
-
-const ms = (value: number | null) => (value === null ? "–" : `${Math.round(value)}ms`);
-
-const perSecond = (current: number, previous: number, elapsedMs: number) =>
-  elapsedMs > 0 ? (Math.max(0, current - previous) * 1000) / elapsedMs : 0;
 
 export const debugRows = (sample: DebugSample, previous: DebugSample | null): DebugRow[] => {
   const elapsed = previous ? sample.at - previous.at : 0;

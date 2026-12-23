@@ -30,6 +30,7 @@ import {
   BackButton,
   Button,
   ClayBadge,
+  DebugOverlay,
   GlassDialog,
   VisuallyHidden,
   LiveStatus,
@@ -39,12 +40,14 @@ import { HowToPlay } from "#/widgets/how-to-play/index.ts";
 
 import type { AdminClient, MEDIA_MODES } from "#/pages/puzzle-admin/model/admin-client.ts";
 import type { PublishController } from "#/pages/puzzle-admin/model/publish-controller.ts";
+import type { PublishMonitor } from "#/pages/puzzle-admin/model/publish-stats.ts";
 
 type PuzzleAdminPageProps = {
   roomId: string;
   joinUrl: string;
   client: AdminClient;
   publisher: PublishController;
+  debug: PublishMonitor | null;
   chosenMode: (typeof MEDIA_MODES)[number] | null;
   gathering: boolean;
   image: string | null;
@@ -55,6 +58,7 @@ export const PuzzleAdminPage = ({
   joinUrl,
   client,
   publisher,
+  debug,
   chosenMode,
   gathering,
   image,
@@ -490,6 +494,7 @@ export const PuzzleAdminPage = ({
             `${state.tiles.length} ${state.tiles.length === 1 ? "phone" : "phones"} in the room`}
         </VisuallyHidden>
       </LiveStatus>
+      {debug && <DebugOverlay monitor={debug} />}
       {upload.message !== "" && (
         <UploadErrorDialog
           key={upload.at}

@@ -11,7 +11,20 @@ export type EncodedFrame = {
 
 type EncodeRequest = { image: CanvasImageSource; capturedAt: number; keyFrame: boolean };
 
-type FrameEncoder = { encode: (request: EncodeRequest) => void; close: () => void };
+export type EncoderCounters = {
+  track: string;
+  width: number;
+  height: number;
+  frames: number;
+  bytes: number;
+  skipped: number;
+};
+
+type FrameEncoder = {
+  encode: (request: EncodeRequest) => void;
+  close: () => void;
+  counters: () => EncoderCounters;
+};
 
 type Layout = {
   switchAt: number;
@@ -29,7 +42,7 @@ type TileEncodersOptions = {
 };
 
 const openFrameEncoder = async ({
-  crop: { source, output },
+  crop: { source, output, track },
   frameRate,
   bitsPerPixel,
   onFrame,
@@ -60,6 +73,7 @@ const openFrameEncoder = async ({
     throw new Error("Could not set up the canvas");
   }
   let setup: DecoderSetup | null = null;
+  const counted = { bytes: 0, frames: 0, skipped: 0 };
   const encoder = new VideoEncoder({
     error: onError,
     output: (chunk, metadata) => {
@@ -73,6 +87,8 @@ const openFrameEncoder = async ({
       }
       const data = new Uint8Array(chunk.byteLength);
       chunk.copyTo(data);
+      counted.frames++;
+      counted.bytes += chunk.byteLength;
       const key = chunk.type === "key";
       onFrame({ capturedAt: chunk.timestamp / 1000, data, key, setup: key ? setup : null });
     },
@@ -85,8 +101,10 @@ const openFrameEncoder = async ({
         encoder.close();
       }
     },
+    counters: () => ({ ...counted, height: output.height, track, width: output.width }),
     encode: ({ image, capturedAt, keyFrame }) => {
       if (!keyFrame && encoder.encodeQueueSize > 2) {
+        counted.skipped++;
         return;
       }
       ctx.drawImage(
@@ -131,6 +149,7 @@ export const createTileEncoders = ({
       active = null;
       pending = null;
     },
+    counters: () => (active?.encoders ?? []).map((encoder) => encoder.counters()),
     encode: ({ image, capturedAt, keyFrame }: EncodeRequest) => {
       const switching = pending?.encoders && capturedAt >= pending.switchAt ? pending : null;
       if (switching) {

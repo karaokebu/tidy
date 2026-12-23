@@ -21,6 +21,8 @@ import { createCleanup } from "#/shared/lib/cleanup.ts";
 import { createServerClock, type ConnectionStatus } from "#/shared/lib/realtime.ts";
 import { createStore } from "#/shared/lib/store.ts";
 
+import type { PublishSample } from "#/pages/puzzle-admin/model/publish-stats.ts";
+
 import type { PuzzleServerMessage } from "websocket-contract";
 
 export type PublishSnapshot = {
@@ -52,6 +54,7 @@ type Session = {
   capture: VideoCapture;
   encoders: TileEncoders;
   output: () => CanvasImageSource;
+  sample: () => Promise<PublishSample>;
   still: boolean;
   stop: () => void;
 };
@@ -202,7 +205,12 @@ export const createPublishController = (roomId: string) => {
       let lastGroup = -1;
       let lastCapturedAt = 0;
       let heldFor = 0;
+      let lastTickAt: number | null = null;
+      const pace = { gapMaxMs: 0, ticks: 0, workMaxMs: 0, workMs: 0 };
       const ticker = setInterval(() => {
+        const tickAt = performance.now();
+        pace.gapMaxMs = Math.max(pace.gapMaxMs, tickAt - (lastTickAt ?? tickAt));
+        lastTickAt = tickAt;
         const waiting = source.kind === "file" && clock.now() < startAt;
         const holding = waiting && heldFor !== startAt && !capture.playback.paused();
         const releasing = !waiting && heldFor !== 0;
@@ -223,6 +231,10 @@ export const createPublishController = (roomId: string) => {
           ? applyEffect(capture.image, store.getSnapshot().effect)
           : capture.image;
         encoders.encode({ capturedAt, image: output, keyFrame });
+        const workMs = performance.now() - tickAt;
+        pace.ticks++;
+        pace.workMs += workMs;
+        pace.workMaxMs = Math.max(pace.workMaxMs, workMs);
       }, 1000 / timing.frameRate);
       cleanup.add(() => {
         clearInterval(ticker);
@@ -265,6 +277,20 @@ export const createPublishController = (roomId: string) => {
         capture,
         encoders,
         output: () => output,
+        sample: async () => {
+          const taken = {
+            at: performance.now(),
+            frameRate: timing.frameRate,
+            kind: source.kind,
+            source: capture.size,
+            tick: { ...pace },
+            tracks: encoders.counters(),
+          };
+          pace.gapMaxMs = 0;
+          pace.workMaxMs = 0;
+          const transport = await (relay.publisher?.counters().catch(() => null) ?? null);
+          return { ...taken, transport };
+        },
         still,
         stop: cleanup.run,
       };
@@ -389,6 +415,10 @@ export const createPublishController = (roomId: string) => {
       };
     },
     getSnapshot: store.getSnapshot,
+    inspect: async () => {
+      const sample = await (session?.sample() ?? null);
+      return sample;
+    },
     rotateEffect: () => {
       const next = VIDEO_EFFECTS.indexOf(store.getSnapshot().effect) + 1;
       update({ effect: VIDEO_EFFECTS[next % VIDEO_EFFECTS.length] });
