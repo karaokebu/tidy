@@ -34,7 +34,7 @@ export const StageView = ({
         className={styles.stage}
         style={{
           aspectRatio: aspect,
-          width: `min(100cqw, (100cqh - var(--stage-reserve, 0px)) * ${aspect})`,
+          width: `min(100cqw - var(--stage-reserve-inline, 0px), (100cqh - var(--stage-reserve, 0px)) * ${aspect})`,
         }}
         data-camera-off={publishing.kind === "camera" && publishing.paused ? "" : undefined}
       >

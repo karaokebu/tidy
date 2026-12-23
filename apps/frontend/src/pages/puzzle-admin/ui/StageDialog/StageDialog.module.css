@@ -27,6 +27,25 @@
   pointer-events: none;
 }
 
+@media (pointer: coarse) and (aspect-ratio <= 7 / 10) {
+  .dialog:not([data-portrait-source]) {
+    --stage-reserve: 0px;
+    --stage-reserve-inline: 3.75rem;
+
+    grid-template-columns: minmax(0, 1fr);
+    container-type: size;
+  }
+
+  .dialog:not([data-portrait-source]) > * {
+    grid-auto-flow: column;
+    place-self: center;
+    align-items: center;
+    width: 100cqh;
+    height: 100cqw;
+    rotate: 90deg;
+  }
+}
+
 .dialog > * > * {
   pointer-events: auto;
 }
@@ -69,6 +88,15 @@
   gap: 0.75rem;
   align-items: center;
   justify-content: center;
+}
+
+@media (pointer: coarse) and (aspect-ratio <= 7 / 10) {
+  .dialog:not([data-portrait-source]) .controls {
+    --tooltip-inset: 50% calc(100% + 0.5rem) auto auto;
+    --tooltip-translate: 0 -50%;
+
+    flex-flow: column nowrap;
+  }
 }
 
 .control {

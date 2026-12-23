@@ -1,4 +1,8 @@
-export const morphStageDialog = (dialog: HTMLDialogElement | null, open: boolean) => {
+export const morphStageDialog = (
+  dialog: HTMLDialogElement | null,
+  open: boolean,
+  onSettled?: () => void,
+) => {
   if (!dialog || dialog.open === open) {
     return;
   }
@@ -14,11 +18,13 @@ export const morphStageDialog = (dialog: HTMLDialogElement | null, open: boolean
     matchMedia("(prefers-reduced-motion: reduce)").matches
   ) {
     apply();
+    onSettled?.();
     return;
   }
   const root = document.documentElement;
   const settle = () => {
     delete root.dataset.stageMorph;
+    onSettled?.();
   };
   root.dataset.stageMorph = open ? "open" : "close";
   document.startViewTransition(apply).finished.then(settle, settle);
