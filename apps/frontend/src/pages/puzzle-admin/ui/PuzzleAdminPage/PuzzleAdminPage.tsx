@@ -63,7 +63,6 @@ export const PuzzleAdminPage = ({
   const publishing = useSyncExternalStore(publisher.subscribe, publisher.getSnapshot);
   const streaming = publishing.plan === null || publishing.relayUrl !== null;
   const mode = streaming ? chosenMode : "picture";
-  const live = publishing.status === "live";
   const adminPath = `/puzzles/${roomId}/admin`;
   const startFormId = useId();
   const pickFormId = useId();
@@ -86,6 +85,9 @@ export const PuzzleAdminPage = ({
   );
   const { state } = admin;
   const phase = state?.phase ?? "lobby";
+  const modeSource = mode === "video" ? "file" : "camera";
+  const source = phase === "lobby" ? modeSource : (publishing.kind ?? modeSource);
+  const live = publishing.status === "live" && publishing.kind === source;
   const connected = state?.tiles.filter((t) => t.connected) ?? [];
   const canStart =
     admin.status === "open" &&
@@ -108,7 +110,6 @@ export const PuzzleAdminPage = ({
             ? "gather"
             : "media"
       : phase;
-  const source = publishing.kind ?? (mode === "video" ? "file" : "camera");
   const videoPlaying =
     view === "playing" && state?.puzzle?.image.kind === "live" && source === "file";
   const placedIds = state?.puzzle?.placements.map((p) => p.id) ?? [];
