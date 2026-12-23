@@ -42,7 +42,8 @@ export const LiveSource = ({
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [revealed, setRevealed] = useState(false);
   const cropsShown = crops === "shown" || (crops === "toggle" && revealed);
-  const live = publishing.status === "live";
+  const current = publishing.kind === source;
+  const live = current && publishing.status === "live";
   const cropsToggle = crops === "toggle" && (
     <CropsToggle
       shown={revealed}
@@ -128,7 +129,7 @@ export const LiveSource = ({
       )}
       <LiveStatus className={styles.status}>
         {(source === "camera" && started.message) ||
-          (publishing.status === "failed" && publishing.message)}
+          (current && publishing.status === "failed" && publishing.message)}
       </LiveStatus>
       <VisuallyHidden>
         <span role="status">
