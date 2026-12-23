@@ -78,4 +78,27 @@ describe("parsePuzzleServerMessage", () => {
       expect(parsePuzzleServerMessage(JSON.stringify({ ...state, ...phase }))).toBeUndefined();
     }
   });
+
+  it("accepts a tile's share of the wall track and rejects one outside the frame", () => {
+    const track = {
+      layoutVersion: 3,
+      relayCat: null,
+      relayUrl: null,
+      switchAt: 11_000,
+      type: "track",
+    };
+    const region = { height: 1, width: 0.25, x: 0.75, y: 0 };
+    const own = { ...track, track: { name: "wall", region } };
+    expect(parsePuzzleServerMessage(JSON.stringify(own))).toEqual(own);
+    expect(parsePuzzleServerMessage(JSON.stringify({ ...track, track: null }))).toMatchObject({
+      track: null,
+    });
+    for (const bad of [
+      { name: "wall", region: { ...region, x: 1.2 } },
+      { name: "tile/a", region },
+      { name: "wall" },
+    ]) {
+      expect(parsePuzzleServerMessage(JSON.stringify({ ...track, track: bad }))).toBeUndefined();
+    }
+  });
 });

@@ -1,9 +1,10 @@
+import { WALL_TRACK, wallRegion, type StreamPlan } from "tiling-puzzle";
+
 import { readGame } from "#/durable-objects/puzzle-room/storage.ts";
 
 import type { Attachment } from "#/durable-objects/puzzle-room/sockets.ts";
 import type { IssueRelayAccessUsecase } from "#/server/puzzle/usecase/issue-relay-access.ts";
 
-import type { StreamPlan } from "tiling-puzzle";
 import type { PuzzleServerMessage } from "websocket-contract";
 
 export const planMessage = async (
@@ -17,12 +18,12 @@ export const planMessage = async (
   }
   if (attachment.role === "tile") {
     const access = await relayAccess.execute("subscriber");
-    const own = plan.tiles.find((tile) => tile.placement.id === attachment.id);
+    const region = wallRegion(plan.tiles, attachment.id);
     return {
       ...access,
       layoutVersion: plan.layoutVersion,
       switchAt: plan.switchAt,
-      track: own ? { name: own.track, rotation: own.placement.rotation } : null,
+      track: region ? { name: WALL_TRACK, region } : null,
       type: "track",
     };
   }

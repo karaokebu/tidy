@@ -14,12 +14,12 @@ const placements = [
 ] as const;
 
 describe("nextStreamPlan", () => {
-  it("gives every placed tile its own track with its size and placement", () => {
+  it("lists every placed tile with its size and placement", () => {
     const plan = nextStreamPlan(EMPTY_STREAM_PLAN, { devices, now: 0, placements });
     expect(plan.layoutVersion).toBe(1);
     expect(plan.tiles).toEqual([
-      { placement: placements[0], resolution, spec, track: "tile/a" },
-      { placement: placements[1], resolution, spec, track: "tile/b" },
+      { placement: placements[0], resolution, spec },
+      { placement: placements[1], resolution, spec },
     ]);
   });
 
@@ -44,6 +44,6 @@ describe("nextStreamPlan", () => {
       now: 0,
       placements,
     });
-    expect(plan.tiles.map((tile) => tile.track)).toEqual(["tile/a"]);
+    expect(plan.tiles.map((tile) => tile.placement.id)).toEqual(["a"]);
   });
 });

@@ -1,4 +1,4 @@
-import { openAudioPlayout } from "#/pages/puzzle-tile/model/audio-playout.ts";
+import { mixForPosition, openAudioPlayout } from "#/pages/puzzle-tile/model/audio-playout.ts";
 import {
   openFrameDecoder,
   openStreamSubscriber,
@@ -11,6 +11,7 @@ export type MediaFrame = {
   source: CanvasImageSource;
   width: number;
   height: number;
+  layoutVersion: number | null;
 };
 
 export type PuzzleMedia = {
@@ -25,8 +26,15 @@ type LiveMediaStatus = "loading" | "ready" | "error";
 
 export const openLiveMedia = (
   { relayUrl, relayCat, streamId, track }: LiveSource,
-  now: () => number,
-  onStatus: (status: LiveMediaStatus) => void,
+  {
+    now,
+    position,
+    onStatus,
+  }: {
+    now: () => number;
+    position: () => number | null;
+    onStatus: (status: LiveMediaStatus) => void;
+  },
 ): PuzzleMedia => {
   let disposed = false;
   let decoder: FrameDecoder | null = null;
@@ -69,7 +77,12 @@ export const openLiveMedia = (
     const current = openFrameDecoder(now, scheduleRetry);
     decoder = current;
     openStreamSubscriber({
-      onAudio: sound.push,
+      onAudio: (chunk) => {
+        const at = position();
+        if (at !== null) {
+          sound.push({ capturedAt: chunk.capturedAt, samples: mixForPosition(chunk, at) });
+        }
+      },
       onClosed: scheduleRetry,
       onFrame: (frame) => {
         current.decode(frame);
@@ -105,9 +118,10 @@ export const openLiveMedia = (
       failures = 0;
       report("ready");
       return {
-        height: latest.displayHeight,
-        source: latest,
-        width: latest.displayWidth,
+        height: latest.frame.displayHeight,
+        layoutVersion: latest.layoutVersion,
+        source: latest.frame,
+        width: latest.frame.displayWidth,
       };
     },
     stats: () => decoder?.stats() ?? null,
