@@ -27,6 +27,20 @@
   pointer-events: none;
 }
 
+@media (pointer: coarse) and (aspect-ratio <= 7 / 10) {
+  .dialog:not([data-portrait-source]) {
+    grid-template-columns: minmax(0, 1fr);
+    container-type: size;
+  }
+
+  .dialog:not([data-portrait-source]) > * {
+    place-self: center;
+    width: 100cqh;
+    height: 100cqw;
+    rotate: 90deg;
+  }
+}
+
 .dialog > * > * {
   pointer-events: auto;
 }

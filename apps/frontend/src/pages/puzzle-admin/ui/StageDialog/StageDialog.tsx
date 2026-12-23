@@ -46,6 +46,9 @@ export const StageDialog = ({
   <dialog
     ref={ref}
     className={styles.dialog}
+    data-portrait-source={
+      publishing.source && publishing.source.height > publishing.source.width ? "" : undefined
+    }
     aria-label={publishing.kind === "camera" ? "Camera settings" : "Video settings"}
     onCancel={(event) => {
       event.preventDefault();
