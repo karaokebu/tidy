@@ -98,7 +98,11 @@ export const LiveSource = ({
             disabled={starting}
             data-busy={starting ? "" : undefined}
           >
-            {starting ? <Spinner /> : <CameraIcon weight="duotone" aria-hidden="true" />}
+            {starting ? (
+              <Spinner size="large" />
+            ) : (
+              <CameraIcon weight="duotone" aria-hidden="true" />
+            )}
             <span className={styles.tileLabel}>Turn on the camera</span>
           </button>
         </form>
@@ -122,9 +126,16 @@ export const LiveSource = ({
                 event.currentTarget.form?.requestSubmit();
               }}
             />
-            {starting ? <Spinner /> : <FilmStripIcon weight="duotone" aria-hidden="true" />}
+            <FilmStripIcon weight="duotone" aria-hidden="true" />
             <span className={styles.tileLabel}>Choose a video</span>
           </label>
+          {starting && (
+            <progress
+              className={styles.progress}
+              aria-label="Loading the video"
+              value={publishing.progress ?? undefined}
+            />
+          )}
         </form>
       )}
       <LiveStatus className={styles.status}>
