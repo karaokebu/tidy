@@ -10,6 +10,7 @@ import {
 } from "@phosphor-icons/react";
 
 import styles from "#/pages/puzzle-tile/ui/AddToHomeScreen/AddToHomeScreen.module.css";
+import { Ink } from "#/shared/ui/index.ts";
 
 type AddToHomeScreenProps = {
   platform: "iPhone" | "iPad";
@@ -18,7 +19,9 @@ type AddToHomeScreenProps = {
 export const AddToHomeScreen = ({ platform }: AddToHomeScreenProps) => (
   <div className={styles.guide}>
     <p className={styles.lead}>
-      To go full screen... <span aria-hidden="true">↓</span>
+      <Ink>
+        To go full screen... <span aria-hidden="true">↓</span>
+      </Ink>
     </p>
     {platform === "iPad" ? (
       <div

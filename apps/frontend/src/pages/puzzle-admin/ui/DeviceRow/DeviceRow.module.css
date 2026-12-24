@@ -1,0 +1,107 @@
+.device {
+  composes: frost from "#/shared/styles/glass.module.css";
+  display: flex;
+  flex-shrink: 0;
+  gap: 0.75rem;
+  align-items: center;
+  min-width: 0;
+  height: 3.5rem;
+  padding: 0.375rem 0.375rem 0.375rem 0.625rem;
+  overflow: clip;
+  line-height: 1.4;
+  text-align: left;
+  border-radius: var(--radius-m);
+}
+
+.device + .device {
+  margin-top: 0.5rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .device {
+    transition:
+      height 0.3s ease-out,
+      margin-top 0.3s ease-out,
+      padding-block 0.3s ease-out,
+      opacity 0.3s ease-out;
+  }
+
+  @starting-style {
+    .device {
+      height: 0;
+      padding-block: 0;
+      margin-top: 0;
+      opacity: 0;
+    }
+  }
+}
+
+.letter {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  font-weight: 700;
+  background: var(--color-glass);
+  border-radius: var(--radius-s);
+}
+
+.label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 0.875rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.status {
+  flex-shrink: 0;
+  padding: 0 0.5rem;
+  font-size: 0.875rem;
+  background: var(--color-danger);
+  border-radius: var(--radius-s);
+}
+
+.remove {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  color: var(--color-ink);
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-m);
+}
+
+.remove:focus-visible {
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: -3px;
+}
+
+.removeIcon,
+.removeIconHover {
+  grid-area: 1 / 1;
+  width: 1.375rem;
+  height: 1.375rem;
+}
+
+.removeIconHover,
+.remove:is(:hover, :focus-visible) .removeIcon {
+  visibility: hidden;
+}
+
+.remove:is(:hover, :focus-visible) .removeIconHover {
+  visibility: visible;
+}
+
+@media (forced-colors: active) {
+  .device {
+    border: 2px solid CanvasText;
+  }
+}

@@ -1,12 +1,15 @@
-import type { Game, Pinch, Roster } from "#/server/puzzle/lib/game.ts";
+import type { Game, Pinch, Roster, Seats } from "#/server/puzzle/lib/game.ts";
 
 export type Room = {
   readonly game: () => Game;
   readonly saveGame: (game: Game) => void;
   readonly roster: () => Roster;
   readonly saveRoster: (roster: Roster) => void;
+  readonly seats: () => Seats;
+  readonly saveSeats: (seats: Seats) => void;
   readonly pinches: () => Pinch[];
   readonly savePinches: (pinches: Pinch[]) => void;
+  readonly saveLettersUntil: (at: number) => void;
   readonly closeAt: () => number | undefined;
   readonly saveCloseAt: (closeAt: number | null) => void;
   readonly adminSecret: () => string | undefined;

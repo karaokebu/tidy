@@ -154,6 +154,21 @@
   animation: pop-in 0.5s ease-out;
 }
 
+.letter {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  place-content: center;
+  pointer-events: none;
+  background: var(--color-scrim);
+}
+
+.letterBadge {
+  width: 12rem;
+  height: 12rem;
+}
+
 .bufferingText {
   padding: 0.25rem 1rem;
   margin: 0;

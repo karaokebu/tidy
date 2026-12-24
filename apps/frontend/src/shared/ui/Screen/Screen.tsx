@@ -15,6 +15,7 @@ type ScreenProps = {
   status?: ReactNode;
   brand?: boolean;
   fit?: boolean;
+  side?: "hidden" | "shown";
   step?: string;
   children: ReactNode;
 };
@@ -26,13 +27,14 @@ export const Screen = ({
   status,
   brand = true,
   fit = false,
+  side,
   step = "",
   children,
 }: ScreenProps) => {
   const headingId = useId();
   return (
     <>
-      <header className={styles.header}>
+      <header className={fit ? styles.headerFit : styles.header}>
         {brand && (
           <Link
             to="/"
@@ -56,7 +58,14 @@ export const Screen = ({
           ref={restoreFocus}
           tabIndex={-1}
           aria-labelledby={heading ? headingId : undefined}
-          className={fit ? `${styles.body} ${styles.fit}` : styles.body}
+          className={[
+            styles.body,
+            fit && styles.fit,
+            side && styles.split,
+            side === "shown" && styles.sideShown,
+          ]
+            .filter(Boolean)
+            .join(" ")}
         >
           {heading && (
             <div id={headingId} className={styles.heading}>

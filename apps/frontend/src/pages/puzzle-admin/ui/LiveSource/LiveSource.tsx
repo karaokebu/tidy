@@ -8,7 +8,7 @@ import styles from "#/pages/puzzle-admin/ui/LiveSource/LiveSource.module.css";
 import { StageDialog } from "#/pages/puzzle-admin/ui/StageDialog/index.ts";
 import { StageView } from "#/pages/puzzle-admin/ui/StageView/index.ts";
 import { UploadErrorDialog } from "#/pages/puzzle-admin/ui/UploadErrorDialog/index.ts";
-import { LiveStatus, Spinner, VisuallyHidden } from "#/shared/ui/index.ts";
+import { Ink, LiveStatus, Spinner, VisuallyHidden } from "#/shared/ui/index.ts";
 
 import type {
   PublishController,
@@ -46,6 +46,9 @@ export const LiveSource = ({
   const cropsShown = crops === "shown" || (crops === "toggle" && revealed);
   const current = publishing.kind === source;
   const live = current && publishing.status === "live";
+  const failure =
+    (source === "camera" && started.message) ||
+    (current && publishing.status === "failed" && publishing.message);
   const cropsToggle = crops === "toggle" && (
     <CropsToggle
       shown={revealed}
@@ -141,10 +144,7 @@ export const LiveSource = ({
           )}
         </form>
       )}
-      <LiveStatus className={styles.status}>
-        {(source === "camera" && started.message) ||
-          (current && publishing.status === "failed" && publishing.message)}
-      </LiveStatus>
+      <LiveStatus className={styles.status}>{failure && <Ink>{failure}</Ink>}</LiveStatus>
       <VisuallyHidden>
         <span role="status">
           {starting && (source === "camera" ? "Starting the camera…" : "Loading the video…")}

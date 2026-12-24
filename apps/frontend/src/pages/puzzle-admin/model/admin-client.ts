@@ -6,7 +6,12 @@ import {
 } from "websocket-contract";
 import { z } from "zod";
 
-import { loadImage, mediaUrl, openPuzzleSocket } from "#/entities/puzzle/index.ts";
+import {
+  createLetterTimer,
+  loadImage,
+  mediaUrl,
+  openPuzzleSocket,
+} from "#/entities/puzzle/index.ts";
 import { createStore } from "#/shared/lib/store.ts";
 
 import type { ConnectionStatus, RealtimeSocket } from "#/shared/lib/realtime.ts";
@@ -16,6 +21,7 @@ export const MEDIA_MODES = ["picture", "video", "live"] as const;
 export type AdminSnapshot = {
   status: ConnectionStatus;
   state: PuzzleState | null;
+  lettersShown: boolean;
   uploadVersion: number | null;
   uploadUrl: string | null;
 };
@@ -54,11 +60,13 @@ export const createAdminClient = (roomId: string, showStill: (url: string) => Pr
   const secret = readHostSecret(roomId);
   let socket: RealtimeSocket<PuzzleClientMessage> | null = null;
   const store = createStore<AdminSnapshot>({
+    lettersShown: false,
     state: null,
     status: "connecting",
     uploadUrl: null,
     uploadVersion: null,
   });
+  const letters = createLetterTimer(store.update);
 
   return {
     getSnapshot: store.getSnapshot,
@@ -67,6 +75,9 @@ export const createAdminClient = (roomId: string, showStill: (url: string) => Pr
     },
     reset: () => {
       socket?.send({ type: "reset" });
+    },
+    showLetters: (shown: boolean) => {
+      socket?.send({ shown, type: "letters" });
     },
     start: async (form: FormData, liveSource: { width: number; height: number } | null) => {
       const field = form.get("image");
@@ -111,6 +122,7 @@ export const createAdminClient = (roomId: string, showStill: (url: string) => Pr
           if (message.type === "state") {
             const { type: _type, ...state } = message;
             store.update({ state });
+            letters.sync(state.lettersMs);
             const url =
               state.phase === "lobby"
                 ? null
@@ -132,6 +144,7 @@ export const createAdminClient = (roomId: string, showStill: (url: string) => Pr
       socket = puzzleSocket;
       return () => {
         socket = null;
+        letters.stop();
         puzzleSocket.dispose();
       };
     }),

@@ -8,7 +8,7 @@ import {
 } from "websocket-contract";
 import { z } from "zod";
 
-import { openPuzzleSocket } from "#/entities/puzzle/index.ts";
+import { createLetterTimer, openPuzzleSocket } from "#/entities/puzzle/index.ts";
 import { createCountdown } from "#/pages/puzzle-tile/model/countdown.ts";
 import {
   bodySizeFor,
@@ -30,6 +30,7 @@ import {
   TRAIL_LIFE_MS,
   type Screen,
 } from "#/pages/puzzle-tile/model/render.ts";
+import { createWakeLock } from "#/pages/puzzle-tile/model/wake-lock.ts";
 import { canDecodeHevc } from "#/shared/lib/moq/index.ts";
 import {
   createServerClock,
@@ -48,6 +49,7 @@ export type TileSnapshot = {
   device: TileDevice;
   mediaStatus: "none" | "loading" | "ready" | "error";
   countdown: number | null;
+  lettersShown: boolean;
   fullscreen: "unsupported" | "on" | "off" | "standalone";
   screenAngle: number;
   guided: boolean;
@@ -177,6 +179,7 @@ export const createTileClient = (roomId: string) => {
     device: deviceFor(initialDetection),
     fullscreen: fullscreenState(initialDetection.platform),
     guided: sessionStorage.getItem(GUIDED_KEY) === "1",
+    lettersShown: false,
     mediaStatus: "none",
     screenAngle: currentScreen(initialDetection).angle,
     state: null,
@@ -277,6 +280,8 @@ export const createTileClient = (roomId: string) => {
     }
   });
 
+  const letters = createLetterTimer(update);
+
   const handleMessage = (message: PuzzleServerMessage) => {
     if (message.type === "pong") {
       clock.receive(message);
@@ -295,6 +300,7 @@ export const createTileClient = (roomId: string) => {
       const { type: _type, ...state } = message;
       const previous = store.getSnapshot().state;
       update({ state });
+      letters.sync(state.lettersMs);
       countdown.sync(state.puzzle?.startedAt ?? 0);
       if (previous && state.solvedAt !== null && previous.solvedAt === null) {
         playFeedback("solved");
@@ -309,20 +315,7 @@ export const createTileClient = (roomId: string) => {
   };
 
   const subscribe = store.subscribeWith(() => {
-    let wakeLock: WakeLockSentinel | null = null;
-    const acquireWakeLock = () => {
-      if (!("wakeLock" in navigator) || document.visibilityState !== "visible") {
-        return;
-      }
-      navigator.wakeLock.request("screen").then(
-        (lock) => {
-          wakeLock = lock;
-        },
-        (error: unknown) => {
-          console.warn("Screen Wake Lock request failed", error);
-        },
-      );
-    };
+    const wakeLock = createWakeLock();
     const puzzleSocket = openPuzzleSocket(roomId, {
       onMessage: handleMessage,
       onOpen: () => {
@@ -338,7 +331,7 @@ export const createTileClient = (roomId: string) => {
           puzzleSocket.send({ type: "ready" });
         }
         clock.burst();
-        acquireWakeLock();
+        wakeLock.acquire();
       },
       onStatus: (status) => {
         if (status === "connecting" || status === "open" || status === "reconnecting") {
@@ -359,7 +352,7 @@ export const createTileClient = (roomId: string) => {
     const orientation = "orientation" in screen ? screen.orientation : null;
     orientation?.addEventListener("change", refreshAngle);
     document.addEventListener("fullscreenchange", refreshDevice);
-    document.addEventListener("visibilitychange", acquireWakeLock);
+    document.addEventListener("visibilitychange", wakeLock.acquire);
     navigator.userAgentData?.getHighEntropyValues(["model"]).then(
       (values) => {
         model = modelHintSchema.safeParse(values).data?.model ?? "";
@@ -382,8 +375,9 @@ export const createTileClient = (roomId: string) => {
         clearTimeout(enterTimer);
       }
       countdown.stop();
-      document.removeEventListener("visibilitychange", acquireWakeLock);
-      wakeLock?.release().catch(() => {});
+      letters.stop();
+      document.removeEventListener("visibilitychange", wakeLock.acquire);
+      wakeLock.release();
     };
   });
 

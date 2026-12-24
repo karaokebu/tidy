@@ -29,6 +29,10 @@ export const rosterSchema = z.array(
 
 export type Roster = z.infer<typeof rosterSchema>;
 
+export const seatsSchema = z.array(z.uuid());
+
+export type Seats = z.infer<typeof seatsSchema>;
+
 export const gameSchema = withPhase({
   ...roundFields,
   arrangement: z.enum(ARRANGEMENTS).default("packed"),
@@ -54,23 +58,47 @@ const arrangementAfter = (solved: Game["arrangement"]) =>
 export const isPlaced = (game: Game, id: string) =>
   game.puzzle?.placements.some((p) => p.id === id) ?? false;
 
+const LETTERS = "ABCDEFGHJKLMNPQRSTUVXY";
+
+const letterAt = (seat: number) =>
+  seat < LETTERS.length
+    ? LETTERS.charAt(seat)
+    : LETTERS.charAt(Math.floor(seat / LETTERS.length) - 1) + LETTERS.charAt(seat % LETTERS.length);
+
+export const takeSeat = (seats: Seats, id: string, roster: Roster): Seats => {
+  if (seats.includes(id)) {
+    return seats;
+  }
+  if (seats.length < PUZZLE_LIMITS.sockets) {
+    return [...seats, id];
+  }
+  const vacant = seats.findIndex((seat) => !roster.some((t) => t.id === seat));
+  return seats.with(vacant, id);
+};
+
 export const publicState = ({
   game: { arrangement: _arrangement, ...game },
   roster,
   connected,
   adminConnected,
+  lettersMs,
+  seats,
 }: {
   game: Game;
   roster: Roster;
   connected: Set<string>;
   adminConnected: boolean;
+  lettersMs: number;
+  seats: Seats;
 }): PuzzleState => ({
   ...game,
   adminConnected,
+  lettersMs,
   tiles: roster.map(({ device: { label, resolution, sizeSource, spec }, id, ready }) => ({
     connected: connected.has(id),
     id,
     label,
+    letter: letterAt(seats.indexOf(id)),
     ready,
     resolution,
     sizeSource,

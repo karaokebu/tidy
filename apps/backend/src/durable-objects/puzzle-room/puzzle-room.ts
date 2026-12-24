@@ -21,16 +21,20 @@ import {
   readAdminSecret,
   readCloseAt,
   readGame,
+  readLettersUntil,
   readPinches,
   readPlan,
   readRoster,
+  readSeats,
   writeActiveAt,
   writeAdminSecret,
   writeCloseAt,
   writeGame,
+  writeLettersUntil,
   writePinches,
   writePlan,
   writeRoster,
+  writeSeats,
 } from "#/durable-objects/puzzle-room/storage.ts";
 import { planMessage } from "#/durable-objects/puzzle-room/stream-plan.ts";
 import { publicState, type Game } from "#/server/puzzle/lib/game.ts";
@@ -47,6 +51,7 @@ import { RemoveTileUsecase } from "#/server/puzzle/usecase/remove-tile.ts";
 import { ResetGameUsecase } from "#/server/puzzle/usecase/reset-game.ts";
 import { ScheduleCloseUsecase } from "#/server/puzzle/usecase/schedule-close.ts";
 import { SetStreamLiveUsecase } from "#/server/puzzle/usecase/set-stream-live.ts";
+import { ShowLettersUsecase } from "#/server/puzzle/usecase/show-letters.ts";
 import { StartGameUsecase } from "#/server/puzzle/usecase/start-game.ts";
 import { UpdateTileDeviceUsecase } from "#/server/puzzle/usecase/update-tile-device.ts";
 
@@ -156,15 +161,22 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
       saveGame: (game) => {
         this.saveGame(game);
       },
+      saveLettersUntil: (at) => {
+        writeLettersUntil(kv, at);
+      },
       savePinches: (pinches) => {
         writePinches(kv, pinches);
       },
       saveRoster: (roster) => {
         writeRoster(kv, roster);
       },
+      saveSeats: (seats) => {
+        writeSeats(kv, seats);
+      },
       scheduleAlarm: (at) => {
         this.setAlarmAt(at);
       },
+      seats: () => readSeats(kv),
     };
   }
 
@@ -217,6 +229,12 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
       case "remove": {
         if (attachment.role === "admin") {
           new RemoveTileUsecase(room).execute(message.id);
+        }
+        return;
+      }
+      case "letters": {
+        if (attachment.role === "admin") {
+          new ShowLettersUsecase(room).execute(message.shown);
         }
         return;
       }
@@ -366,7 +384,9 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
       adminConnected: sockets.some((ws) => readAttachment(ws).role === "admin"),
       connected: connectedTileIds(this.ctx, exclude),
       game: readGame(kv),
+      lettersMs: Math.max(readLettersUntil(kv) - Date.now(), 0),
       roster: readRoster(kv),
+      seats: readSeats(kv),
     });
     for (const ws of sockets) {
       const { role } = readAttachment(ws);
