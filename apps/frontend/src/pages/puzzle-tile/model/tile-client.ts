@@ -22,6 +22,7 @@ import { openLiveMedia, type PuzzleMedia } from "#/pages/puzzle-tile/model/media
 import {
   cssToPhysicalMm,
   drawScene,
+  iosViewSize,
   physicalInsets,
   physicalViewSize,
   TRAIL_LIFE_MS,
@@ -100,7 +101,11 @@ const fullscreenState = (platform: Detection["platform"]): TileSnapshot["fullscr
 const clampMm = (mm: number) => Math.min(Math.max(mm, PUZZLE_LIMITS.mm.min), PUZZLE_LIMITS.mm.max);
 
 const deviceFor = (detection: Detection): TileDevice => {
-  const view = physicalViewSize(currentScreen(detection.size.mmPerPx));
+  const screenNow = currentScreen(detection.size.mmPerPx);
+  const view =
+    detection.platform === "iPhone" || detection.platform === "iPad"
+      ? iosViewSize(screenNow, screen)
+      : physicalViewSize(screenNow);
   const viewWidthMm = clampMm(view.width * detection.size.mmPerPx);
   const viewHeightMm = clampMm(view.height * detection.size.mmPerPx);
   return {
