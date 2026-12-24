@@ -98,21 +98,27 @@ export const attachFluidCanvas = (canvas: HTMLCanvasElement) => {
   gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
 
   const style = getComputedStyle(canvas);
-  for (const [uniform, token] of [
-    ["ground", "--color-ground"],
-    ["colorA", "--color-fluid-a"],
-    ["colorB", "--color-fluid-b"],
-    ["colorC", "--color-fluid-c"],
-    ["colorD", "--color-fluid-d"],
-  ] as const) {
-    const hex = style.getPropertyValue(token).trim();
-    gl.uniform3f(
-      gl.getUniformLocation(program, uniform),
-      Number.parseInt(hex.slice(1, 3), 16) / 255,
-      Number.parseInt(hex.slice(3, 5), 16) / 255,
-      Number.parseInt(hex.slice(5, 7), 16) / 255,
-    );
-  }
+  const applyColors = () => {
+    for (const [uniform, token] of [
+      ["ground", "--color-ground"],
+      ["colorA", "--color-fluid-a"],
+      ["colorB", "--color-fluid-b"],
+      ["colorC", "--color-fluid-c"],
+      ["colorD", "--color-fluid-d"],
+    ] as const) {
+      const hex = style.getPropertyValue(token).trim();
+      if (hex === "") {
+        return false;
+      }
+      gl.uniform3f(
+        gl.getUniformLocation(program, uniform),
+        Number.parseInt(hex.slice(1, 3), 16) / 255,
+        Number.parseInt(hex.slice(3, 5), 16) / 255,
+        Number.parseInt(hex.slice(5, 7), 16) / 255,
+      );
+    }
+    return true;
+  };
   const resolution = gl.getUniformLocation(program, "resolution");
   const time = gl.getUniformLocation(program, "time");
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -130,7 +136,9 @@ export const attachFluidCanvas = (canvas: HTMLCanvasElement) => {
   };
   const restart = () => {
     cancelAnimationFrame(frame);
-    draw(performance.now());
+    if (applyColors()) {
+      draw(performance.now());
+    }
   };
   const observer = new ResizeObserver(() => {
     const scale = LONG_SIDE_PX / Math.max(canvas.clientWidth, canvas.clientHeight, 1);
