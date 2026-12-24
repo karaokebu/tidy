@@ -16,6 +16,7 @@ import {
   Screen,
   VisuallyHidden,
 } from "#/shared/ui/index.ts";
+import { HelpButton } from "#/widgets/how-to-play/index.ts";
 
 type PuzzleJoinPageProps = {
   scanner: JoinScanner;
@@ -53,6 +54,7 @@ export const PuzzleJoinPage = ({ scanner, numpad, rejection }: PuzzleJoinPagePro
       <Screen
         heading={<h1>Join a room</h1>}
         back={<BackButton to="/" />}
+        status={<HelpButton />}
         actions={
           <Button
             type="submit"

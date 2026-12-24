@@ -188,13 +188,6 @@ button.addCompact {
   margin-left: auto;
 }
 
-button.helpOpen {
-  width: 2.5rem;
-  min-height: 2.5rem;
-  padding: 0;
-  border-radius: 50%;
-}
-
 .announcer {
   position: fixed;
   top: 0;
