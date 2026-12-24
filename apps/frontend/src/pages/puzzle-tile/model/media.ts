@@ -1,4 +1,5 @@
 import { mixForPosition, openAudioPlayout } from "#/pages/puzzle-tile/model/audio-playout.ts";
+import { reportError } from "#/shared/lib/monitoring.ts";
 import {
   openFrameDecoder,
   openStreamSubscriber,
@@ -60,13 +61,22 @@ export const openLiveMedia = (
 
   const connect = () => {
     let failed = false;
-    const scheduleRetry = (error: unknown) => {
+    const scheduleRetry = (stage: "decode" | "relay", error: unknown) => {
       if (disposed || failed) {
         return;
       }
       failed = true;
       failures++;
-      console.warn("The live video was interrupted", error);
+      const stats = decoder?.stats();
+      reportError("The live video was interrupted", error, {
+        codec: stats?.codec ?? null,
+        dropped: stats?.dropped ?? null,
+        failures,
+        queued: stats?.queued ?? null,
+        received: stats?.received ?? null,
+        shown: stats?.shown ?? null,
+        stage,
+      });
       teardown();
       report(failures >= 3 ? "error" : "loading");
       retry = setTimeout(() => {
@@ -74,7 +84,9 @@ export const openLiveMedia = (
         connect();
       }, 2000);
     };
-    const current = openFrameDecoder(now, scheduleRetry);
+    const current = openFrameDecoder(now, (error) => {
+      scheduleRetry("decode", error);
+    });
     decoder = current;
     openStreamSubscriber({
       onAudio: (chunk) => {
@@ -83,7 +95,9 @@ export const openLiveMedia = (
           sound.push({ capturedAt: chunk.capturedAt, samples: mixForPosition(chunk, at) });
         }
       },
-      onClosed: scheduleRetry,
+      onClosed: (error) => {
+        scheduleRetry("relay", error);
+      },
       onFrame: (frame) => {
         current.decode(frame);
       },
@@ -91,13 +105,18 @@ export const openLiveMedia = (
       streamId,
       track,
       url: new URL(relayUrl),
-    }).then((opened) => {
-      if (disposed || decoder !== current) {
-        opened.close();
-        return;
-      }
-      subscriber = opened;
-    }, scheduleRetry);
+    }).then(
+      (opened) => {
+        if (disposed || decoder !== current) {
+          opened.close();
+          return;
+        }
+        subscriber = opened;
+      },
+      (error: unknown) => {
+        scheduleRetry("relay", error);
+      },
+    );
   };
 
   connect();
