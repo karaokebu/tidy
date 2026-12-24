@@ -30,6 +30,7 @@ import {
   TRAIL_LIFE_MS,
   type Screen,
 } from "#/pages/puzzle-tile/model/render.ts";
+import { createWakeLock } from "#/pages/puzzle-tile/model/wake-lock.ts";
 import { canDecodeHevc } from "#/shared/lib/moq/index.ts";
 import {
   createServerClock,
@@ -314,20 +315,7 @@ export const createTileClient = (roomId: string) => {
   };
 
   const subscribe = store.subscribeWith(() => {
-    let wakeLock: WakeLockSentinel | null = null;
-    const acquireWakeLock = () => {
-      if (!("wakeLock" in navigator) || document.visibilityState !== "visible") {
-        return;
-      }
-      navigator.wakeLock.request("screen").then(
-        (lock) => {
-          wakeLock = lock;
-        },
-        (error: unknown) => {
-          console.warn("Screen Wake Lock request failed", error);
-        },
-      );
-    };
+    const wakeLock = createWakeLock();
     const puzzleSocket = openPuzzleSocket(roomId, {
       onMessage: handleMessage,
       onOpen: () => {
@@ -343,7 +331,7 @@ export const createTileClient = (roomId: string) => {
           puzzleSocket.send({ type: "ready" });
         }
         clock.burst();
-        acquireWakeLock();
+        wakeLock.acquire();
       },
       onStatus: (status) => {
         if (status === "connecting" || status === "open" || status === "reconnecting") {
@@ -364,7 +352,7 @@ export const createTileClient = (roomId: string) => {
     const orientation = "orientation" in screen ? screen.orientation : null;
     orientation?.addEventListener("change", refreshAngle);
     document.addEventListener("fullscreenchange", refreshDevice);
-    document.addEventListener("visibilitychange", acquireWakeLock);
+    document.addEventListener("visibilitychange", wakeLock.acquire);
     navigator.userAgentData?.getHighEntropyValues(["model"]).then(
       (values) => {
         model = modelHintSchema.safeParse(values).data?.model ?? "";
@@ -388,8 +376,8 @@ export const createTileClient = (roomId: string) => {
       }
       countdown.stop();
       letters.stop();
-      document.removeEventListener("visibilitychange", acquireWakeLock);
-      wakeLock?.release().catch(() => {});
+      document.removeEventListener("visibilitychange", wakeLock.acquire);
+      wakeLock.release();
     };
   });
 
