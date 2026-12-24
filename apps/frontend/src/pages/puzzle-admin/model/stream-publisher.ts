@@ -96,6 +96,14 @@ export const openStreamPublisher = async ({
     );
     return {
       close: cleanup.run,
+      counters: async () => {
+        const { bytesSent, estimatedSendRate, rtt } = await connection.stats();
+        return {
+          bytesSent: bytesSent ?? null,
+          estimatedSendRate: estimatedSendRate ?? null,
+          rttMs: rtt?.asMillis() ?? null,
+        };
+      },
       publish: (track: string, frame: EncodedFrame) => {
         tracks.get(track)?.writer.write({
           capturedAt: frame.capturedAt,

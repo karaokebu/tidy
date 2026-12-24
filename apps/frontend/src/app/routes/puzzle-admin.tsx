@@ -5,6 +5,7 @@ import { SAMPLE_IMAGES } from "#/entities/puzzle/index.ts";
 import {
   createAdminClient,
   createPublishController,
+  createPublishMonitor,
   MEDIA_MODES,
   PuzzleAdminPage,
 } from "#/pages/puzzle-admin/index.ts";
@@ -37,6 +38,8 @@ export const clientLoader = async ({ serverLoader }: Route.ClientLoaderArgs) => 
   return {
     ...loaded,
     client: createAdminClient(loaded.roomId, publisher.showStill),
+    debug:
+      import.meta.env.KARAOKEBU_DEBUG === true ? createPublishMonitor(publisher.inspect) : null,
     publisher,
   };
 };
