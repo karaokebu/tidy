@@ -1,3 +1,5 @@
+import { perSecond } from "#/shared/lib/monitoring.ts";
+
 import type { FrameDecoderStats } from "#/shared/lib/moq/index.ts";
 
 export type NetworkInfo = {
@@ -9,9 +11,6 @@ export type NetworkInfo = {
 
 export const networkInfo = (): NetworkInfo | null =>
   (navigator as Navigator & { connection?: NetworkInfo }).connection ?? null;
-
-export const perSecond = (current: number, previous: number, elapsedMs: number) =>
-  elapsedMs > 0 ? (Math.max(0, current - previous) * 1000) / elapsedMs : 0;
 
 export const streamHealth = ({
   current,

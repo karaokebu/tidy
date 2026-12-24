@@ -132,6 +132,14 @@ export const openStreamPublisher = async ({
           });
         }
       },
+      stats: async () => {
+        const { bytesSent, estimatedSendRate, rtt } = await connection.stats();
+        return {
+          bytesSent: bytesSent ?? null,
+          estimatedSendRate: estimatedSendRate ?? null,
+          rttMs: rtt?.asMillis() ?? null,
+        };
+      },
     };
   } catch (error) {
     cleanup.run();

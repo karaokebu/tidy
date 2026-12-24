@@ -70,7 +70,7 @@ export const openLiveMedia = (
       wsRttMs: wsRttMs(),
     });
     measured = { at, stats };
-    return { ...health, status: reported };
+    return { ...health, room: streamId, status: reported };
   };
   const sampling = setInterval(() => {
     const health = measure();

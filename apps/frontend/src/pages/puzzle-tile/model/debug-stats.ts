@@ -1,8 +1,5 @@
-import {
-  networkInfo,
-  perSecond,
-  type NetworkInfo,
-} from "#/pages/puzzle-tile/model/stream-health.ts";
+import { networkInfo, type NetworkInfo } from "#/pages/puzzle-tile/model/stream-health.ts";
+import { perSecond } from "#/shared/lib/monitoring.ts";
 import { createStore } from "#/shared/lib/store.ts";
 
 import type { TileClient } from "#/pages/puzzle-tile/model/tile-client.ts";

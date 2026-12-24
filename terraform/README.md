@@ -59,7 +59,7 @@ terraform apply
 
 Worker のログとトレースは OpenTelemetry で New Relic に届く (送り先の作り方は `dev-workflow` スキル)。`modules/newrelic` が、Worker の名前 (`service.name`) で絞ったダッシュボードとアラートを環境ごとに作る。
 
-- ダッシュボード: `/api/*` のルートごとの所要時間・件数・ステータス (アクセスログの `route` / `durationMs` / `status` から)、Worker 全体の所要時間と異常終了 (トレースから)、オンラインの部屋と端末の数 (部屋が出入りのたびに出す `room_connections` のログから)、画面側の Core Web Vitals・表示時間・JavaScript のエラー・通信 (Browser monitoring から)
+- ダッシュボード: `/api/*` のルートごとの所要時間・件数・ステータス (アクセスログの `route` / `durationMs` / `status` から)、Worker 全体の所要時間と異常終了 (トレースから)、オンラインの部屋と端末の数 (部屋が出入りのたびに出す `room_connections` のログから)、画面側の Core Web Vitals・表示時間・JavaScript のエラー・通信 (Browser monitoring から)、映像の受信と送信の状態 (タイルと管理画面が 10 秒ごとに送る PageAction の `streamHealth` / `publishHealth` と、映像のエラーから)
 - 死活監視: Synthetics の ping が、利用者が開く URL (`https://tidy.stream` / `https://dev.tidy.stream`) を東京・シンガポール・米国西海岸から 1 分おきに開く。証明書の期限切れも失敗になる
 - アラート: 利用者に影響が出ているときだけ開く。しきい値は固定で、いつもの値との比較 (ベースライン) は使わない。本番だけ Discord に通知する (Webhook の URL は secret `DISCORD_WEBHOOK_URL`。空なら通知しない)。dev は New Relic の画面に出るだけ
 
