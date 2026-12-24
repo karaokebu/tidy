@@ -21,8 +21,6 @@ type LiveSourceProps = {
   source: "camera" | "file";
   crops?: "toggle" | "shown";
   changeVideoId?: string;
-  canShuffle?: boolean;
-  onShuffle?: () => void;
 };
 
 export const LiveSource = ({
@@ -31,8 +29,6 @@ export const LiveSource = ({
   source,
   crops,
   changeVideoId,
-  canShuffle,
-  onShuffle,
 }: LiveSourceProps) => {
   const [started, startAction, starting] = useActionState(
     async (_previous: { at: number; message: string }, form: FormData) => ({
@@ -88,8 +84,6 @@ export const LiveSource = ({
             crops={cropsShown}
             playing={crops !== undefined}
             changeVideoId={changeVideoId}
-            canShuffle={canShuffle}
-            onShuffle={onShuffle}
           >
             {cropsToggle}
           </StageDialog>

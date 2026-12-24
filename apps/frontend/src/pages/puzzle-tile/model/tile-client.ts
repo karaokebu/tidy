@@ -75,7 +75,7 @@ const currentScreen = ({ platform, size: { mmPerPx } }: Detection): Screen => {
     cssHeight: isIosHomeScreenApp()
       ? Math.max(window.innerHeight, screenHeight)
       : window.innerHeight,
-    cssWidth: window.innerWidth,
+    cssWidth: document.documentElement.clientWidth,
     dpr: window.devicePixelRatio,
     mmPerPx,
     visibleHeight: window.innerHeight,
@@ -176,6 +176,20 @@ export const createTileClient = (roomId: string) => {
     stream: null,
   });
 
+  const sendDevice = () => {
+    const detection = resolveDetection();
+    const device = { ...deviceFor(detection), hevc: store.getSnapshot().device.hevc };
+    // oxlint-disable-next-line no-console -- 参加者に見せない端末情報は開発者ツールで確かめる
+    console.log("puzzle device", { detection, device, id: identity.id, roomId });
+    store.update({
+      detection,
+      device,
+      fullscreen: fullscreenState(detection.platform),
+      screenAngle: currentScreen(detection).angle,
+    });
+    socket?.send({ device, type: "device" });
+  };
+
   const canEnter = (snapshot: TileSnapshot) =>
     snapshot.status === "open" &&
     snapshot.fullscreen !== "off" &&
@@ -193,9 +207,8 @@ export const createTileClient = (roomId: string) => {
       return;
     }
     enterTimer = setTimeout(() => {
-      const snapshot = store.getSnapshot();
-      if (canEnter(snapshot)) {
-        socket?.send({ device: snapshot.device, type: "device" });
+      if (canEnter(store.getSnapshot())) {
+        sendDevice();
         socket?.send({ type: "enter" });
       }
     }, 400);
@@ -207,27 +220,14 @@ export const createTileClient = (roomId: string) => {
   };
 
   const refreshDevice = () => {
-    const detection = resolveDetection();
-    const device = { ...deviceFor(detection), hevc: store.getSnapshot().device.hevc };
-    // oxlint-disable-next-line no-console -- 参加者に見せない端末情報は開発者ツールで確かめる
-    console.log("puzzle device", { detection, device, id: identity.id, roomId });
-    update({
-      detection,
-      device,
-      fullscreen: fullscreenState(detection.platform),
-      screenAngle: currentScreen(detection).angle,
-    });
-    socket?.send({ device, type: "device" });
+    sendDevice();
+    scheduleEnter();
   };
 
   canDecodeHevc().then((hevc) => {
     store.update({ device: { ...store.getSnapshot().device, hevc } });
     refreshDevice();
   }, console.warn);
-
-  const refreshAngle = () => {
-    update({ screenAngle: currentScreen(store.getSnapshot().detection).angle });
-  };
 
   const syncMedia = () => {
     const { state: roomState, stream } = store.getSnapshot();
@@ -337,9 +337,17 @@ export const createTileClient = (roomId: string) => {
       puzzleSocket.send({ t0, type: "ping" });
     });
     socket = puzzleSocket;
+    let layoutWidth = document.documentElement.clientWidth;
+    const layoutObserver = new ResizeObserver(() => {
+      if (document.documentElement.clientWidth !== layoutWidth) {
+        layoutWidth = document.documentElement.clientWidth;
+        refreshDevice();
+      }
+    });
+    layoutObserver.observe(document.documentElement);
     window.addEventListener("resize", refreshDevice);
     const orientation = "orientation" in screen ? screen.orientation : null;
-    orientation?.addEventListener("change", refreshAngle);
+    orientation?.addEventListener("change", refreshDevice);
     document.addEventListener("fullscreenchange", refreshDevice);
     document.addEventListener("visibilitychange", wakeLock.acquire);
     navigator.userAgentData?.getHighEntropyValues(["model"]).then(
@@ -357,8 +365,9 @@ export const createTileClient = (roomId: string) => {
       stopClock();
       media?.current?.dispose();
       media = null;
+      layoutObserver.disconnect();
       window.removeEventListener("resize", refreshDevice);
-      orientation?.removeEventListener("change", refreshAngle);
+      orientation?.removeEventListener("change", refreshDevice);
       document.removeEventListener("fullscreenchange", refreshDevice);
       if (enterTimer !== null) {
         clearTimeout(enterTimer);

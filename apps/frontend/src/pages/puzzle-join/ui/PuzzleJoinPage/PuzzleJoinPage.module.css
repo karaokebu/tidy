@@ -1,6 +1,7 @@
 .finder {
   position: relative;
   width: 100%;
+  max-height: max(10rem, 100dvh - 25rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
   aspect-ratio: 4 / 3;
   overflow: hidden;
   background: var(--color-well);

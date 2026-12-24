@@ -10,7 +10,6 @@ import {
   PlayIcon,
   QrCodeIcon,
   ShuffleIcon,
-  SwapIcon,
 } from "@phosphor-icons/react";
 import { Link, Navigate } from "react-router";
 import { PUZZLE_LIMITS } from "websocket-contract";
@@ -265,14 +264,15 @@ export const PuzzleAdminPage = ({
                   </LiveStatus>
                 </>
               )}
-            {videoPlaying && live && (
+            {videoPlaying && live && canStart && (
               <Button
+                aria-haspopup="dialog"
                 onClick={() => {
-                  document.querySelector<HTMLElement>(`#${CSS.escape(changeVideoId)}`)?.click();
+                  shuffleRef.current?.showModal();
                 }}
-                icon={<SwapIcon weight="bold" aria-hidden="true" />}
+                icon={<ShuffleIcon weight="bold" aria-hidden="true" />}
               >
-                Change video
+                Shuffle
               </Button>
             )}
             {(view === "playing" || view === "solved") && state?.puzzle && !videoPlaying && (
@@ -402,15 +402,7 @@ export const PuzzleAdminPage = ({
                   publisher={publisher}
                   publishing={publishing}
                   source={source}
-                  changeVideoId={changeVideoId}
-                  canShuffle={canStart}
-                  onShuffle={
-                    videoPlaying
-                      ? () => {
-                          shuffleRef.current?.showModal();
-                        }
-                      : undefined
-                  }
+                  changeVideoId={videoPlaying ? changeVideoId : undefined}
                 />
               )}
               {state.puzzle.image.kind === "live" ? null : view === "solved" ? (
