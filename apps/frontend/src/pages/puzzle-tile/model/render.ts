@@ -60,6 +60,14 @@ export const physicalViewSize = ({ cssWidth, cssHeight, angle }: Screen) =>
     ? { height: cssHeight, width: cssWidth }
     : { height: cssWidth, width: cssHeight };
 
+export const iosViewSize = (screen: Screen, display: { width: number; height: number }) =>
+  screen.cssWidth === display.width || screen.cssWidth === display.height
+    ? {
+        height: Math.max(display.width, display.height),
+        width: Math.min(display.width, display.height),
+      }
+    : physicalViewSize(screen);
+
 export const cssToPhysicalMm = (screen: Screen, x: number, y: number) => {
   const size = physicalViewSize(screen);
   const dx = x - screen.cssWidth / 2;
@@ -81,12 +89,7 @@ export const physicalInsets = (insets: EdgeInsets, angle: number): EdgeInsets =>
 
 const LINK_BAND_MM = 3;
 
-const drawLinkedEdges = (ctx: CanvasRenderingContext2D, scene: Scene) => {
-  const spec = scene.specs.get(scene.self.id);
-  if (!spec) {
-    return;
-  }
-  const view = viewRect(scene.self, spec);
+const drawLinkedEdges = (ctx: CanvasRenderingContext2D, scene: Scene, view: Rect) => {
   const linked = new Set(
     scene.links.flatMap(({ a, b }) => (a === scene.self.id ? [b] : b === scene.self.id ? [a] : [])),
   );
@@ -124,14 +127,9 @@ const ease = (t: number) => 1 - (1 - Math.min(Math.max(t, 0), 1)) ** 3;
 const drawPinchWave = (
   ctx: CanvasRenderingContext2D,
   scene: Scene,
-  { t, pinched }: { t: number; pinched: { edge: Edge; outcome: PinchOutcome } },
+  { t, pinched, view }: { t: number; pinched: { edge: Edge; outcome: PinchOutcome }; view: Rect },
 ) => {
-  const spec = scene.specs.get(scene.self.id);
-  if (!spec) {
-    return;
-  }
   const linked = pinched.outcome === "linked";
-  const view = viewRect(scene.self, spec);
   const edge = worldEdge(pinched.edge, scene.self.rotation);
   const depth = edge === "left" || edge === "right" ? view.width : view.height;
   const reach = depth * (linked && !scene.reducedMotion ? 0.15 + 0.7 * ease(t) : 0.4);
@@ -319,6 +317,15 @@ export const drawScene = (ctx: CanvasRenderingContext2D, screen: Screen, scene: 
   );
   const selfSpec = scene.specs.get(scene.self.id);
   const mediaRect = selfSpec && viewRect(scene.self, selfSpec);
+  const shown = physicalViewSize(screen);
+  const height = shown.height * mmPerPx;
+  const width = shown.width * mmPerPx;
+  const shownRect = viewRect(scene.self, {
+    bodyHeightMm: height,
+    bodyWidthMm: width,
+    viewHeightMm: height,
+    viewWidthMm: width,
+  });
   if (scene.media && mediaRect) {
     const { frame, region } = scene.media;
     ctx.drawImage(
@@ -334,13 +341,13 @@ export const drawScene = (ctx: CanvasRenderingContext2D, screen: Screen, scene: 
     );
   }
   if (scene.sinceSolvedMs === null || scene.sinceSolvedMs < 0) {
-    drawLinkedEdges(ctx, scene);
+    drawLinkedEdges(ctx, scene, shownRect);
   }
   const pinchT = scene.pinch ? scene.pinch.sinceMs / PINCH_EFFECT.durationMs : -1;
   const showPinch =
     pinchT >= 0 && pinchT < 1 && (scene.sinceSolvedMs === null || scene.sinceSolvedMs < 0);
   for (const pinched of showPinch ? (scene.pinch?.strokes ?? []) : []) {
-    drawPinchWave(ctx, scene, { pinched, t: pinchT });
+    drawPinchWave(ctx, scene, { pinched, t: pinchT, view: shownRect });
   }
   if (
     scene.sinceSolvedMs !== null &&

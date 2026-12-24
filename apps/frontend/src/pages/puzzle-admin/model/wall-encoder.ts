@@ -1,5 +1,6 @@
 import { planWall, type StreamPlan, type TileCrop, type WallCrop } from "tiling-puzzle";
 
+import type { SourceSize } from "#/pages/puzzle-admin/model/video-capture.ts";
 import type { DecoderSetup } from "#/shared/lib/moq/index.ts";
 
 export type EncodedFrame = {
@@ -9,11 +10,20 @@ export type EncodedFrame = {
   setup: DecoderSetup | null;
 };
 
-type EncodeRequest = { image: CanvasImageSource; capturedAt: number; keyFrame: boolean };
+type EncodeRequest = {
+  image: CanvasImageSource;
+  source: SourceSize;
+  capturedAt: number;
+  keyFrame: boolean;
+};
 
-type FrameEncoder = { encode: (request: EncodeRequest) => void; close: () => void };
+type FrameEncoder = {
+  encode: (request: Omit<EncodeRequest, "source">) => void;
+  close: () => void;
+};
 
 type Layout = {
+  source: SourceSize;
   switchAt: number;
   tiles: TileCrop[];
   encoder: FrameEncoder | null;
@@ -21,7 +31,6 @@ type Layout = {
 };
 
 type WallEncoderOptions = {
-  source: { width: number; height: number };
   frameRate: number;
   bitsPerPixel: number;
   onFrame: (frame: EncodedFrame) => void;
@@ -119,7 +128,6 @@ const openFrameEncoder = async ({
 };
 
 export const createWallEncoder = ({
-  source,
   frameRate,
   bitsPerPixel,
   onFrame,
@@ -136,7 +144,7 @@ export const createWallEncoder = ({
       active = null;
       pending = null;
     },
-    encode: ({ image, capturedAt, keyFrame }: EncodeRequest) => {
+    encode: ({ image, source, capturedAt, keyFrame }: EncodeRequest) => {
       const switching = pending?.ready && capturedAt >= pending.switchAt ? pending : null;
       if (switching) {
         active?.encoder?.close();
@@ -144,11 +152,19 @@ export const createWallEncoder = ({
         pending = null;
         onSwitch(switching.tiles);
       }
-      active?.encoder?.encode({ capturedAt, image, keyFrame: keyFrame || switching !== null });
+      if (active?.source === source) {
+        active.encoder?.encode({ capturedAt, image, keyFrame: keyFrame || switching !== null });
+      }
     },
-    prepare: async ({ layoutVersion, switchAt, tiles }: StreamPlan) => {
+    prepare: async ({ layoutVersion, switchAt, tiles }: StreamPlan, source: SourceSize) => {
       const wall = planWall(source, tiles, frameRate);
-      const layout: Layout = { encoder: null, ready: false, switchAt, tiles: wall?.tiles ?? [] };
+      const layout: Layout = {
+        encoder: null,
+        ready: false,
+        source,
+        switchAt,
+        tiles: wall?.tiles ?? [],
+      };
       pending?.encoder?.close();
       pending = layout;
       const encoder = wall

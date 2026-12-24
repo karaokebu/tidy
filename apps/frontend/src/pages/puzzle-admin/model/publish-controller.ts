@@ -20,6 +20,7 @@ import {
   openCamera,
   openFile,
   openStill,
+  type SourceSize,
   type VideoCapture,
 } from "#/pages/puzzle-admin/model/video-capture.ts";
 import { createWallEncoder, type WallEncoder } from "#/pages/puzzle-admin/model/wall-encoder.ts";
@@ -37,7 +38,7 @@ export type PublishSnapshot = {
   plan: StreamPlan | null;
   relayUrl: string | null;
   relayCat: string | null;
-  source: VideoCapture["size"] | null;
+  source: SourceSize | null;
   kind: "camera" | "file" | null;
   paused: boolean;
   effect: VideoEffect;
@@ -102,7 +103,7 @@ export const createPublishController = (roomId: string) => {
   };
 
   const follow = (current: Session, plan: StreamPlan) => {
-    current.encoder.prepare(plan).catch((error: unknown) => {
+    current.encoder.prepare(plan, current.capture.size()).catch((error: unknown) => {
       console.error("Failed to prepare the new crop plan", error);
       if (session === current) {
         fail(current.still, "Couldn't switch the layout");
@@ -199,11 +200,11 @@ export const createPublishController = (roomId: string) => {
             update({ crops });
           }
         },
-        source: capture.size,
       });
       cleanup.add(encoder.close);
 
-      const applyEffect = still ? null : createEffectStage(capture.size);
+      let size = capture.size();
+      let applyEffect = still ? null : createEffectStage(size);
       let output: CanvasImageSource = capture.image;
       let lastGroup = -1;
       let lastCapturedAt = 0;
@@ -220,6 +221,13 @@ export const createPublishController = (roomId: string) => {
             });
           }
         }
+        const latestSize = capture.size();
+        if (session && isCurrent() && latestSize !== size) {
+          size = latestSize;
+          applyEffect = createEffectStage(size);
+          update({ crops: [], source: size });
+          follow(session, store.getSnapshot().plan ?? EMPTY_STREAM_PLAN);
+        }
         const capturedAt = Math.max(clock.now(), lastCapturedAt + 1);
         lastCapturedAt = capturedAt;
         const group = Math.floor(capturedAt / STREAM_TIMING.groupMs);
@@ -228,7 +236,7 @@ export const createPublishController = (roomId: string) => {
         output = applyEffect
           ? applyEffect(capture.image, store.getSnapshot().effect)
           : capture.image;
-        encoder.encode({ capturedAt, image: output, keyFrame });
+        encoder.encode({ capturedAt, image: output, keyFrame, source: size });
       }, 1000 / timing.frameRate);
       cleanup.add(() => {
         clearInterval(ticker);
@@ -283,7 +291,7 @@ export const createPublishController = (roomId: string) => {
           kind: source.kind,
           paused: false,
           sound: audible ? false : null,
-          source: capture.size,
+          source: size,
           status: "live",
         });
       }
@@ -373,9 +381,10 @@ export const createPublishController = (roomId: string) => {
           return;
         }
         const { capture, output } = session;
+        const size = capture.size();
         const shown = Math.round(canvas.clientWidth * window.devicePixelRatio);
-        const width = shown === 0 ? canvas.width : Math.min(capture.size.width, shown);
-        const height = Math.round((capture.size.height * width) / capture.size.width);
+        const width = shown === 0 ? canvas.width : Math.min(size.width, shown);
+        const height = Math.round((size.height * width) / size.width);
         if (canvas.width !== width || canvas.height !== height) {
           canvas.width = width;
           canvas.height = height;
