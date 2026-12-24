@@ -2,9 +2,10 @@ import { STREAM_AUDIO, type AudioChunk } from "#/shared/lib/moq/index.ts";
 
 const CAPTURE = {
   chunkFrames: (STREAM_AUDIO.sampleRate * STREAM_AUDIO.chunkMs) / 1000,
+  encodeQueue: 200,
   maxSeconds: 600,
   readBytes: 16 * 1024 * 1024,
-  resyncFrames: (STREAM_AUDIO.sampleRate * 40) / 1000,
+  resyncMs: 40,
   tickMs: 10,
 } as const;
 
@@ -32,39 +33,89 @@ export const openAudioCapture = async (
     const loaded = offset + chunk.byteLength;
     onProgress(loaded < file.size ? loaded / file.size : null);
   }
-  const decoder = new OfflineAudioContext(2, 1, STREAM_AUDIO.sampleRate);
-  const decoded = await decoder.decodeAudioData(bytes.buffer);
+  const decoded = await new OfflineAudioContext(
+    STREAM_AUDIO.channels,
+    1,
+    STREAM_AUDIO.sampleRate,
+  ).decodeAudioData(bytes.buffer);
   const left = decoded.getChannelData(0);
   const right = decoded.numberOfChannels > 1 ? decoded.getChannelData(1) : left;
-  const take = (channel: Float32Array, start: number) =>
-    Int16Array.from({ length: CAPTURE.chunkFrames }, (_, i) =>
-      Math.round(Math.min(1, Math.max(-1, channel[(start + i) % channel.length] ?? 0)) * 32_767),
-    );
+  const packetCount = Math.ceil(decoded.length / CAPTURE.chunkFrames);
+  const packets = new Map<number, Uint8Array>();
+  const encoding: { error: Error | null } = { error: null };
+  const encoder = new AudioEncoder({
+    error: (error) => {
+      encoding.error = error;
+    },
+    output: (chunk) => {
+      const data = new Uint8Array(chunk.byteLength);
+      chunk.copyTo(data);
+      packets.set(Math.round(chunk.timestamp / (STREAM_AUDIO.chunkMs * 1000)), data);
+    },
+  });
+  encoder.configure({
+    bitrate: STREAM_AUDIO.bitrate,
+    codec: STREAM_AUDIO.codec,
+    numberOfChannels: STREAM_AUDIO.channels,
+    opus: { frameDuration: STREAM_AUDIO.chunkMs * 1000 },
+    sampleRate: STREAM_AUDIO.sampleRate,
+  });
+  for (let packet = 0; packet < packetCount && encoding.error === null; packet++) {
+    while (encoder.encodeQueueSize > CAPTURE.encodeQueue) {
+      // oxlint-disable-next-line no-await-in-loop -- エンコード待ちが溜まりすぎないよう、減るのを待つ
+      await new Promise((resolve) => {
+        setTimeout(resolve, CAPTURE.tickMs);
+      });
+    }
+    const start = packet * CAPTURE.chunkFrames;
+    const data = new Float32Array(CAPTURE.chunkFrames * STREAM_AUDIO.channels);
+    data.set(left.subarray(start, start + CAPTURE.chunkFrames));
+    data.set(right.subarray(start, start + CAPTURE.chunkFrames), CAPTURE.chunkFrames);
+    const audio = new AudioData({
+      data,
+      format: "f32-planar",
+      numberOfChannels: STREAM_AUDIO.channels,
+      numberOfFrames: CAPTURE.chunkFrames,
+      sampleRate: STREAM_AUDIO.sampleRate,
+      timestamp: packet * STREAM_AUDIO.chunkMs * 1000,
+    });
+    encoder.encode(audio);
+    audio.close();
+  }
+  if (encoding.error === null) {
+    await encoder.flush();
+    encoder.close();
+  }
+  if (encoding.error !== null) {
+    throw new Error("Could not encode the sound as Opus", { cause: encoding.error });
+  }
 
-  let next: { capturedAt: number; frame: number } | null = null;
+  let next: { capturedAt: number; packet: number } | null = null;
   const timer = setInterval(() => {
     if (media.paused) {
       next = null;
       return;
     }
     const capturedNow = now();
-    const frameNow = media.currentTime * STREAM_AUDIO.sampleRate;
-    const drift = next
-      ? next.frame - (frameNow - ((capturedNow - next.capturedAt) * STREAM_AUDIO.sampleRate) / 1000)
+    const packetNow = (media.currentTime * 1000) / STREAM_AUDIO.chunkMs;
+    const driftMs = next
+      ? (next.packet - packetNow) * STREAM_AUDIO.chunkMs + (capturedNow - next.capturedAt)
       : Infinity;
     let cursor =
-      next && Math.abs(drift) <= CAPTURE.resyncFrames
+      next && Math.abs(driftMs) <= CAPTURE.resyncMs
         ? next
-        : { capturedAt: capturedNow, frame: Math.round(frameNow) };
+        : {
+            capturedAt: capturedNow - (packetNow % 1) * STREAM_AUDIO.chunkMs,
+            packet: Math.floor(packetNow),
+          };
     while (cursor.capturedAt + STREAM_AUDIO.chunkMs <= capturedNow) {
-      onBlock({
-        capturedAt: cursor.capturedAt,
-        left: take(left, cursor.frame),
-        right: take(right, cursor.frame),
-      });
+      const data = packets.get(cursor.packet % packetCount);
+      if (data) {
+        onBlock({ capturedAt: cursor.capturedAt, data });
+      }
       cursor = {
         capturedAt: cursor.capturedAt + STREAM_AUDIO.chunkMs,
-        frame: cursor.frame + CAPTURE.chunkFrames,
+        packet: cursor.packet + 1,
       };
     }
     next = cursor;

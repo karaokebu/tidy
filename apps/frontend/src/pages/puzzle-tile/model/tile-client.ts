@@ -30,6 +30,7 @@ import {
   TRAIL_LIFE_MS,
   type Screen,
 } from "#/pages/puzzle-tile/model/render.ts";
+import { canDecodeHevc } from "#/shared/lib/moq/index.ts";
 import {
   createServerClock,
   type ConnectionStatus,
@@ -215,7 +216,7 @@ export const createTileClient = (roomId: string) => {
 
   const refreshDevice = () => {
     const detection = resolveDetection();
-    const device = deviceFor(detection);
+    const device = { ...deviceFor(detection), hevc: store.getSnapshot().device.hevc };
     // oxlint-disable-next-line no-console -- 参加者に見せない端末情報は開発者ツールで確かめる
     console.log("puzzle device", { detection, device, id: identity.id, roomId });
     update({
@@ -226,6 +227,11 @@ export const createTileClient = (roomId: string) => {
     });
     socket?.send({ device, type: "device" });
   };
+
+  canDecodeHevc().then((hevc) => {
+    store.update({ device: { ...store.getSnapshot().device, hevc } });
+    refreshDevice();
+  }, console.warn);
 
   const refreshAngle = () => {
     update({ screenAngle: currentScreen(store.getSnapshot().detection).angle });

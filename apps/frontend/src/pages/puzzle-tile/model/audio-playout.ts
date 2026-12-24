@@ -1,23 +1,30 @@
 import { getDestination } from "@web-kits/audio";
 import { STREAM_TIMING } from "tiling-puzzle";
 
+import { reportError } from "#/shared/lib/monitoring.ts";
 import { STREAM_AUDIO, type AudioChunk } from "#/shared/lib/moq/index.ts";
 
-type MonoChunk = { capturedAt: number; samples: Int16Array };
+type MonoChunk = { capturedAt: number; samples: Float32Array; sampleRate: number };
+
+type Decoding = {
+  decoder: AudioDecoder;
+  awaiting: { capturedAt: number; position: number }[];
+};
 
 export const mixForPosition = (
-  { left, right }: Pick<AudioChunk, "left" | "right">,
+  { left, right }: { left: Float32Array; right: Float32Array },
   position: number,
-): Int16Array => {
+): Float32Array => {
   const angle = (Math.min(1, Math.max(0, position)) * Math.PI) / 2;
   const [gainLeft, gainRight] = [Math.cos(angle), Math.sin(angle)];
-  return Int16Array.from(left, (l, i) =>
-    Math.round(Math.min(32_767, Math.max(-32_767, l * gainLeft + (right[i] ?? 0) * gainRight))),
+  return Float32Array.from(left, (l, i) =>
+    Math.min(1, Math.max(-1, l * gainLeft + (right[i] ?? 0) * gainRight)),
   );
 };
 
 const SCHEDULE = {
   aheadMs: 300,
+  decoderRetries: 3,
   joinSeconds: 0.025,
   maxPending: 300,
   tickMs: 50,
@@ -68,14 +75,16 @@ export const openAudioPlayout = (now: () => number) => {
   let pending: MonoChunk[] = [];
   let previousEnd: number | null = null;
   const playing = new Set<AudioBufferSourceNode>();
+  let decoding: Decoding | null = null;
+  let decoderFailures = 0;
   preferMediaPlayback();
   for (const type of WAKE_EVENTS) {
     window.addEventListener(type, wakeSound, { capture: true });
   }
 
   const playChunk = (output: AudioContext, chunk: MonoChunk, start: number) => {
-    const buffer = output.createBuffer(1, chunk.samples.length, STREAM_AUDIO.sampleRate);
-    buffer.getChannelData(0).set(Float32Array.from(chunk.samples, (s) => s / 32_768));
+    const buffer = output.createBuffer(1, chunk.samples.length, chunk.sampleRate);
+    buffer.getChannelData(0).set(chunk.samples);
     const node = output.createBufferSource();
     node.buffer = buffer;
     node.connect(output.destination);
@@ -85,6 +94,56 @@ export const openAudioPlayout = (now: () => number) => {
     node.start(start);
     playing.add(node);
     return buffer.duration;
+  };
+
+  const failDecoding = (failed: Decoding | null, error: unknown) => {
+    if (failed !== decoding) {
+      return;
+    }
+    decoderFailures++;
+    decoding = null;
+    if (failed && failed.decoder.state !== "closed") {
+      failed.decoder.close();
+    }
+    reportError("Could not decode the sound of the video", error);
+  };
+
+  const startDecoding = (): Decoding => {
+    const started: Decoding = {
+      awaiting: [],
+      decoder: new AudioDecoder({
+        error: (error) => {
+          failDecoding(started, error);
+        },
+        output: (audio) => {
+          const source = started.awaiting.shift();
+          if (source && decoding === started) {
+            const [left, right] = [0, Math.min(1, audio.numberOfChannels - 1)].map((planeIndex) => {
+              const samples = new Float32Array(audio.numberOfFrames);
+              audio.copyTo(samples, { format: "f32-planar", planeIndex });
+              return samples;
+            });
+            pending = [
+              ...pending.filter((p) => p.capturedAt !== source.capturedAt),
+              {
+                capturedAt: source.capturedAt,
+                sampleRate: audio.sampleRate,
+                samples: mixForPosition({ left, right }, source.position),
+              },
+            ]
+              .toSorted((a, b) => a.capturedAt - b.capturedAt)
+              .slice(-SCHEDULE.maxPending);
+          }
+          audio.close();
+        },
+      }),
+    };
+    started.decoder.configure({
+      codec: STREAM_AUDIO.codec,
+      numberOfChannels: STREAM_AUDIO.channels,
+      sampleRate: STREAM_AUDIO.sampleRate,
+    });
+    return started;
   };
 
   const timer = setInterval(() => {
@@ -117,11 +176,24 @@ export const openAudioPlayout = (now: () => number) => {
       }
       playing.clear();
       pending = [];
+      if (decoding && decoding.decoder.state !== "closed") {
+        decoding.decoder.close();
+      }
+      decoding = null;
     },
-    push: (chunk: MonoChunk) => {
-      pending = [...pending.filter((p) => p.capturedAt !== chunk.capturedAt), chunk]
-        .toSorted((a, b) => a.capturedAt - b.capturedAt)
-        .slice(-SCHEDULE.maxPending);
+    push: ({ capturedAt, data }: AudioChunk, position: number) => {
+      if (decoderFailures >= SCHEDULE.decoderRetries) {
+        return;
+      }
+      try {
+        decoding ??= startDecoding();
+        decoding.awaiting.push({ capturedAt, position });
+        decoding.decoder.decode(
+          new EncodedAudioChunk({ data, timestamp: Math.round(capturedAt * 1000), type: "key" }),
+        );
+      } catch (error) {
+        failDecoding(decoding, error);
+      }
     },
   };
 };
