@@ -1,14 +1,14 @@
-import { EDGES, PINCH_OUTCOMES, ROTATIONS } from "tiling-puzzle";
+import { EDGES, PINCH_OUTCOMES, ROTATIONS, WALL_TRACK } from "tiling-puzzle";
 import { z } from "zod";
 
 export const PUZZLE_LIMITS = {
   labelLength: 40,
-  maxTiles: 10,
+  maxTiles: 32,
   messageBytes: 8192,
   minTiles: 2,
   mm: { max: 600, min: 10 },
   pinchesPerJudgement: 64,
-  sockets: 24,
+  sockets: 48,
 } as const;
 
 export const RESTART_COUNTDOWN_MS = 3000;
@@ -85,7 +85,12 @@ const placementSchema = z.object({
   y: z.number(),
 });
 
-const trackSchema = z.string().regex(/^tile\/[a-z0-9-]{1,40}$/);
+const share = z.number().min(0).max(1);
+
+const wallTrackSchema = z.object({
+  name: z.literal(WALL_TRACK),
+  region: z.object({ height: share, width: share, x: share, y: share }),
+});
 
 const relayFields = {
   relayCat: z
@@ -108,7 +113,6 @@ export const streamPlanSchema = z.object({
         placement: placementSchema,
         resolution: resolutionSchema,
         spec: tileSpecSchema,
-        track: trackSchema,
       }),
     )
     .max(PUZZLE_LIMITS.maxTiles),
@@ -169,7 +173,7 @@ const serverMessageSchema = z.discriminatedUnion("type", [
   streamPlanSchema.extend({ ...relayFields, startAt: time, type: z.literal("plan") }),
   streamPlanSchema.pick({ layoutVersion: true, switchAt: true }).extend({
     ...relayFields,
-    track: z.object({ name: trackSchema, rotation: rotationSchema }).nullable(),
+    track: wallTrackSchema.nullable(),
     type: z.literal("track"),
   }),
 ]);

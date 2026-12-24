@@ -1,5 +1,13 @@
 export { isConnectedLayout, neighborsOf } from "#/adjacency.ts";
-export { planCrops, type CropTile, type Size, type TileCrop } from "#/crop.ts";
+export {
+  planWall,
+  wallRegion,
+  type CropTile,
+  type Size,
+  type TileCrop,
+  type WallCrop,
+  type WallEncoding,
+} from "#/crop.ts";
 export {
   bodyRect,
   contactSide,
@@ -36,5 +44,6 @@ export {
   EMPTY_STREAM_PLAN,
   nextStreamPlan,
   STREAM_TIMING,
+  WALL_TRACK,
   type StreamPlan,
 } from "#/stream-plan.ts";

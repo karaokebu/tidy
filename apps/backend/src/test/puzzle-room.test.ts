@@ -1,5 +1,6 @@
+import { WALL_TRACK, wallRegion } from "tiling-puzzle";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { MOQ_RELAY_URL, RESTART_COUNTDOWN_MS } from "websocket-contract";
+import { MOQ_RELAY_URL, PUZZLE_LIMITS, RESTART_COUNTDOWN_MS } from "websocket-contract";
 
 import { ADMIN_SECRET, openRoom, phone, settle, tileId } from "#/test/open-room.ts";
 
@@ -55,7 +56,7 @@ describe("PuzzleRoom stream plan", () => {
     expect(publisher.ws.last("plan")?.startAt).toBe(20_000 + RESTART_COUNTDOWN_MS);
   });
 
-  it("plans every placed tile on start and tells each tile its own track and rotation", async () => {
+  it("plans every placed tile on start and tells each tile its own part of the wall track", async () => {
     const room = openRoom();
     const admin = room.admin();
     const publisher = room.publisher();
@@ -72,21 +73,21 @@ describe("PuzzleRoom stream plan", () => {
         placement,
         resolution: phone.resolution,
         spec: phone.spec,
-        track: `tile/${placement.id}`,
       })),
     );
     for (const [index, { ws }] of tiles.entries()) {
-      const own = placements.find((p) => p.id === tileId(index + 1));
       expect(ws.last("track")).toEqual({
         layoutVersion: 1,
         relayCat: null,
         relayUrl: RELAY.subscribe,
         switchAt: 11_000,
-        track: { name: `tile/${tileId(index + 1)}`, rotation: own?.rotation },
+        track: { name: WALL_TRACK, region: wallRegion(plan?.tiles ?? [], tileId(index + 1)) },
         type: "track",
       });
       expect(JSON.stringify(ws.received)).not.toContain("publish-token");
     }
+    const regions = tiles.map(({ ws }) => ws.last("track")?.track?.region);
+    expect(new Set(regions.map((region) => JSON.stringify(region))).size).toBe(3);
   });
 
   it("replans when a tile is removed and empties the plan on reset", async () => {
@@ -105,10 +106,7 @@ describe("PuzzleRoom stream plan", () => {
     const shrunk = publisher.ws.last("plan");
     expect(shrunk?.layoutVersion).toBe(2);
     expect(shrunk?.switchAt).toBe(22_000);
-    expect(shrunk?.tiles.map((t) => t.track).toSorted()).toEqual([
-      `tile/${tileId(1)}`,
-      `tile/${tileId(2)}`,
-    ]);
+    expect(shrunk?.tiles.map((t) => t.placement.id).toSorted()).toEqual([tileId(1), tileId(2)]);
 
     admin.send({ type: "reset" });
     await settle();
@@ -146,7 +144,7 @@ describe("PuzzleRoom stream plan", () => {
     expect(publisher.ws.last("plan")?.tiles).toHaveLength(3);
     expect(late.ws.last("track")).toMatchObject({
       layoutVersion: 2,
-      track: { name: `tile/${tileId(4)}` },
+      track: { name: WALL_TRACK },
     });
   });
 
@@ -198,6 +196,18 @@ describe("PuzzleRoom stream plan", () => {
     reading.send({ type: "ready" });
     admin.send(start);
     expect(admin.ws.last("state")?.phase).toBe("playing");
+  });
+
+  it("starts a game with as many tiles as a room holds and turns away one more", () => {
+    const room = openRoom();
+    const admin = room.admin();
+    const tiles = Array.from({ length: PUZZLE_LIMITS.maxTiles }, (_, n) => room.tile(n + 1));
+    const late = room.tile(PUZZLE_LIMITS.maxTiles + 1);
+    expect(late.ws.closedWith).toBe("room is full");
+    expect(tiles.every(({ ws }) => ws.closedWith === null)).toBe(true);
+
+    admin.send(start);
+    expect(admin.ws.last("state")?.puzzle?.placements).toHaveLength(PUZZLE_LIMITS.maxTiles);
   });
 
   it("starts at once from the lobby and three seconds later when a game is already running", () => {

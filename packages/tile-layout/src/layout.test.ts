@@ -7,7 +7,9 @@ import { phone, seeded, tilesFor } from "#/testing/tiles.ts";
 
 describe("generateLayout", () => {
   it.each(
-    ARRANGEMENTS.flatMap((arrangement) => [2, 3, 6, 10].map((count) => ({ arrangement, count }))),
+    ARRANGEMENTS.flatMap((arrangement) =>
+      [2, 3, 6, 10, 32].map((count) => ({ arrangement, count })),
+    ),
   )(
     "places $count $arrangement tiles as one connected group without overlaps",
     ({ arrangement, count }) => {

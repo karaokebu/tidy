@@ -1,4 +1,4 @@
-import { planCrops, type StreamPlan, type TileCrop } from "tiling-puzzle";
+import { planWall, type StreamPlan, type TileCrop, type WallCrop } from "tiling-puzzle";
 
 import type { DecoderSetup } from "#/shared/lib/moq/index.ts";
 
@@ -15,47 +15,54 @@ type FrameEncoder = { encode: (request: EncodeRequest) => void; close: () => voi
 
 type Layout = {
   switchAt: number;
-  crops: TileCrop[];
-  encoders: FrameEncoder[] | null;
+  tiles: TileCrop[];
+  encoder: FrameEncoder | null;
+  ready: boolean;
 };
 
-type TileEncodersOptions = {
+type WallEncoderOptions = {
   source: { width: number; height: number };
   frameRate: number;
   bitsPerPixel: number;
-  onFrame: (track: string, frame: EncodedFrame) => void;
-  onSwitch: (crops: readonly TileCrop[]) => void;
-  onError: (track: string, error: unknown) => void;
+  onFrame: (frame: EncodedFrame) => void;
+  onSwitch: (tiles: readonly TileCrop[]) => void;
+  onError: (error: unknown) => void;
 };
 
 const openFrameEncoder = async ({
-  crop: { source, output },
-  frameRate,
+  wall: { source, encodings },
+  layoutVersion,
   bitsPerPixel,
   onFrame,
   onError,
 }: {
-  crop: TileCrop;
-  frameRate: number;
+  wall: WallCrop;
+  layoutVersion: number;
   bitsPerPixel: number;
   onFrame: (frame: EncodedFrame) => void;
   onError: (error: unknown) => void;
 }): Promise<FrameEncoder> => {
-  const config: VideoEncoderConfig = {
+  const configs = encodings.map(({ codec, frameRate, size }): VideoEncoderConfig => ({
     avc: { format: "annexb" },
-    bitrate: Math.round(output.width * output.height * frameRate * bitsPerPixel),
-    codec: "avc1.42e02a",
+    bitrate: Math.round(size.width * size.height * frameRate * bitsPerPixel),
+    codec,
     framerate: frameRate,
     hardwareAcceleration: "prefer-hardware",
-    height: output.height,
+    height: size.height,
     latencyMode: "realtime",
-    width: output.width,
-  };
-  const support = await VideoEncoder.isConfigSupported(config);
-  if (support.supported !== true) {
+    width: size.width,
+  }));
+  const supports = await Promise.all(
+    configs.map(async (candidate) => {
+      const support = await VideoEncoder.isConfigSupported(candidate);
+      return support.supported === true;
+    }),
+  );
+  const config = configs.find((_, index) => supports[index]);
+  if (!config) {
     throw new Error("Cannot create an H.264 encoder at this size");
   }
-  const ctx = new OffscreenCanvas(output.width, output.height).getContext("2d");
+  const ctx = new OffscreenCanvas(config.width, config.height).getContext("2d");
   if (!ctx) {
     throw new Error("Could not set up the canvas");
   }
@@ -67,8 +74,9 @@ const openFrameEncoder = async ({
       if (decoderConfig) {
         setup = {
           codec: decoderConfig.codec,
-          codedHeight: decoderConfig.codedHeight ?? output.height,
-          codedWidth: decoderConfig.codedWidth ?? output.width,
+          codedHeight: decoderConfig.codedHeight ?? config.height,
+          codedWidth: decoderConfig.codedWidth ?? config.width,
+          layoutVersion,
         };
       }
       const data = new Uint8Array(chunk.byteLength);
@@ -78,6 +86,8 @@ const openFrameEncoder = async ({
     },
   });
   encoder.configure(config);
+  const minIntervalMs = (1000 / (config.framerate ?? 60)) * 0.75;
+  let encodedAt = -Infinity;
 
   return {
     close: () => {
@@ -86,9 +96,10 @@ const openFrameEncoder = async ({
       }
     },
     encode: ({ image, capturedAt, keyFrame }) => {
-      if (!keyFrame && encoder.encodeQueueSize > 2) {
+      if (!keyFrame && (encoder.encodeQueueSize > 2 || capturedAt - encodedAt < minIntervalMs)) {
         return;
       }
+      encodedAt = capturedAt;
       ctx.drawImage(
         image,
         source.x,
@@ -97,8 +108,8 @@ const openFrameEncoder = async ({
         source.height,
         0,
         0,
-        output.width,
-        output.height,
+        config.width,
+        config.height,
       );
       const frame = new VideoFrame(ctx.canvas, { timestamp: Math.round(capturedAt * 1000) });
       encoder.encode(frame, { keyFrame });
@@ -107,78 +118,60 @@ const openFrameEncoder = async ({
   };
 };
 
-const closeEncoders = (layout: Layout | null) => {
-  for (const encoder of layout?.encoders ?? []) {
-    encoder.close();
-  }
-};
-
-export const createTileEncoders = ({
+export const createWallEncoder = ({
   source,
   frameRate,
   bitsPerPixel,
   onFrame,
   onSwitch,
   onError,
-}: TileEncodersOptions) => {
+}: WallEncoderOptions) => {
   let active: Layout | null = null;
   let pending: Layout | null = null;
 
   return {
     close: () => {
-      closeEncoders(active);
-      closeEncoders(pending);
+      active?.encoder?.close();
+      pending?.encoder?.close();
       active = null;
       pending = null;
     },
     encode: ({ image, capturedAt, keyFrame }: EncodeRequest) => {
-      const switching = pending?.encoders && capturedAt >= pending.switchAt ? pending : null;
+      const switching = pending?.ready && capturedAt >= pending.switchAt ? pending : null;
       if (switching) {
-        closeEncoders(active);
+        active?.encoder?.close();
         active = switching;
         pending = null;
-        onSwitch(switching.crops);
+        onSwitch(switching.tiles);
       }
-      for (const encoder of active?.encoders ?? []) {
-        encoder.encode({ capturedAt, image, keyFrame: keyFrame || switching !== null });
-      }
+      active?.encoder?.encode({ capturedAt, image, keyFrame: keyFrame || switching !== null });
     },
-    prepare: async ({ switchAt, tiles }: StreamPlan) => {
-      const layout: Layout = { crops: planCrops(source, tiles), encoders: null, switchAt };
-      closeEncoders(pending);
+    prepare: async ({ layoutVersion, switchAt, tiles }: StreamPlan) => {
+      const wall = planWall(source, tiles, frameRate);
+      const layout: Layout = { encoder: null, ready: false, switchAt, tiles: wall?.tiles ?? [] };
+      pending?.encoder?.close();
       pending = layout;
-      const opened = await Promise.allSettled(
-        layout.crops.map(async (crop) => {
-          const encoder = await openFrameEncoder({
+      const encoder = wall
+        ? await openFrameEncoder({
             bitsPerPixel,
-            crop,
-            frameRate,
-            onError: (error) => {
-              onError(crop.track, error);
-            },
+            layoutVersion,
+            onError,
             onFrame: (frame) => {
               if (active === layout) {
-                onFrame(crop.track, frame);
+                onFrame(frame);
               }
             },
-          });
-          return encoder;
-        }),
-      );
-      const encoders = opened.flatMap((result) =>
-        result.status === "fulfilled" ? [result.value] : [],
-      );
-      const failure = opened.find((result) => result.status === "rejected");
-      if (failure || pending !== layout) {
-        closeEncoders({ ...layout, encoders });
-        if (failure) {
-          throw failure.reason;
-        }
+            wall,
+          })
+        : null;
+      if (pending !== layout) {
+        encoder?.close();
         return;
       }
-      layout.encoders = encoders;
+      layout.encoder = encoder;
+      layout.ready = true;
     },
   };
 };
 
-export type TileEncoders = ReturnType<typeof createTileEncoders>;
+export type WallEncoder = ReturnType<typeof createWallEncoder>;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { planChunkStart } from "#/pages/puzzle-tile/model/audio-playout.ts";
+import { mixForPosition, planChunkStart } from "#/pages/puzzle-tile/model/audio-playout.ts";
 
 describe("planChunkStart", () => {
   it("starts the first chunk at its own time", () => {
@@ -19,5 +19,27 @@ describe("planChunkStart", () => {
   it("skips a chunk that is already too late to play", () => {
     expect(planChunkStart(9.9, null, 10)).toBeNull();
     expect(planChunkStart(10.01, 9.99, 10)).toBeNull();
+  });
+});
+
+describe("mixForPosition", () => {
+  const chunk = { left: new Int16Array([16_000, -16_000]), right: new Int16Array([8000, 8000]) };
+
+  it("plays only the left channel at the left edge and only the right at the right edge", () => {
+    expect([...mixForPosition(chunk, 0)]).toEqual([16_000, -16_000]);
+    expect([...mixForPosition(chunk, 1)]).toEqual([8000, 8000]);
+  });
+
+  it("blends both channels at equal power in the middle", () => {
+    expect([...mixForPosition(chunk, 0.5)]).toEqual([
+      Math.round(24_000 * Math.SQRT1_2),
+      Math.round(-8000 * Math.SQRT1_2),
+    ]);
+  });
+
+  it("clamps positions outside the wall and samples that would clip", () => {
+    const loud = { left: new Int16Array([32_767]), right: new Int16Array([32_767]) };
+    expect([...mixForPosition(loud, 0.5)]).toEqual([32_767]);
+    expect([...mixForPosition(chunk, -3)]).toEqual([...mixForPosition(chunk, 0)]);
   });
 });

@@ -16,6 +16,7 @@ export const openFrameDecoder = (now: () => number, onError: (error: unknown) =>
   let recentLags: number[] = [];
   let shown = 0;
   let shownTimestamp: number | null = null;
+  let layouts: { from: number; version: number }[] = [];
   const decoder = new VideoDecoder({
     error: onError,
     output: (frame) => {
@@ -37,11 +38,16 @@ export const openFrameDecoder = (now: () => number, onError: (error: unknown) =>
       )
     ) {
       decoder.configure({
-        ...frameSetup,
+        codec: frameSetup.codec,
+        codedHeight: frameSetup.codedHeight,
+        codedWidth: frameSetup.codedWidth,
         hardwareAcceleration: "prefer-hardware",
         optimizeForLatency: true,
       });
       setup = frameSetup;
+    }
+    if (frameSetup && frameSetup.layoutVersion !== layouts.at(-1)?.version) {
+      layouts = [...layouts.slice(-3), { from: capturedAt, version: frameSetup.layoutVersion }];
     }
     submittedUntil = capturedAt;
     decoder.decode(
@@ -102,7 +108,14 @@ export const openFrameDecoder = (now: () => number, onError: (error: unknown) =>
         shown++;
         shownTimestamp = current.timestamp;
       }
-      return current;
+      return current
+        ? {
+            frame: current,
+            layoutVersion:
+              layouts.findLast((layout) => layout.from * 1000 <= current.timestamp + 1)?.version ??
+              null,
+          }
+        : null;
     },
     stats: () => ({
       bytes,
