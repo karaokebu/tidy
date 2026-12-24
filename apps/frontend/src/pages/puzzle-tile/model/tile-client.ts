@@ -18,6 +18,7 @@ import {
   sizeFromMmPerPx,
   type Detection,
 } from "#/pages/puzzle-tile/model/device-catalog.ts";
+import { readDeviceCookie, writeDeviceCookie } from "#/pages/puzzle-tile/model/device-cookie.ts";
 import { playFeedback, unlockFeedback } from "#/pages/puzzle-tile/model/feedback.ts";
 import { openLiveMedia, type PuzzleMedia } from "#/pages/puzzle-tile/model/media.ts";
 import {
@@ -59,18 +60,6 @@ const modelHintSchema = z.object({ model: z.string().max(100).optional() });
 
 const identitySchema = z.object({ id: z.uuid(), secret: z.string().min(16).max(128) });
 const cardSchema = z.object({ mmPerPx: z.number().positive().max(2) });
-
-const IDENTITY_KEY = "karaokebu:puzzle-device";
-const CARD_KEY = "karaokebu:puzzle-card";
-const GUIDED_KEY = "karaokebu:puzzle-guided";
-
-const readStored = <T>(storage: Storage, key: string, schema: z.ZodType<T>) => {
-  try {
-    return schema.safeParse(JSON.parse(storage.getItem(key) ?? "null")).data;
-  } catch {
-    return null;
-  }
-};
 
 const isIosHomeScreenApp = () =>
   (navigator as Navigator & { standalone?: boolean }).standalone === true;
@@ -134,11 +123,11 @@ const deviceFor = (detection: Detection): TileDevice => {
 };
 
 export const createTileClient = (roomId: string) => {
-  const identity = readStored(localStorage, IDENTITY_KEY, identitySchema) ?? {
+  const identity = readDeviceCookie("identity", identitySchema) ?? {
     id: crypto.randomUUID(),
     secret: crypto.randomUUID(),
   };
-  localStorage.setItem(IDENTITY_KEY, JSON.stringify(identity));
+  writeDeviceCookie("identity", identity);
   let model = "";
   let socket: RealtimeSocket<PuzzleClientMessage> | null = null;
   const clock = createServerClock();
@@ -159,7 +148,7 @@ export const createTileClient = (roomId: string) => {
       userAgent: navigator.userAgent,
     };
     const detection = detectDevice(info);
-    const card = readStored(localStorage, CARD_KEY, cardSchema);
+    const card = readDeviceCookie("card", cardSchema);
     return detection.size.sizeSource === "catalog" || !card
       ? detection
       : {
@@ -178,7 +167,7 @@ export const createTileClient = (roomId: string) => {
     detection: initialDetection,
     device: deviceFor(initialDetection),
     fullscreen: fullscreenState(initialDetection.platform),
-    guided: sessionStorage.getItem(GUIDED_KEY) === "1",
+    guided: readDeviceCookie("guided", z.literal(true)) === true,
     lettersShown: false,
     mediaStatus: "none",
     screenAngle: currentScreen(initialDetection).angle,
@@ -468,7 +457,7 @@ export const createTileClient = (roomId: string) => {
       };
     },
     calibrateWithCard: (cardWidthPx: number) => {
-      localStorage.setItem(CARD_KEY, JSON.stringify({ mmPerPx: CARD_SHORT_SIDE_MM / cardWidthPx }));
+      writeDeviceCookie("card", { mmPerPx: CARD_SHORT_SIDE_MM / cardWidthPx });
       refreshDevice();
     },
     deviceId: identity.id,
@@ -480,7 +469,7 @@ export const createTileClient = (roomId: string) => {
         });
     },
     finishGuide: () => {
-      sessionStorage.setItem(GUIDED_KEY, "1");
+      writeDeviceCookie("guided", true);
       unlockFeedback();
       socket?.send({ type: "ready" });
       update({ guided: true });
