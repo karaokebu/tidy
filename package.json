@@ -12,10 +12,10 @@
     "lint:style:fix": "stylelint \"**/*.css\" --fix"
   },
   "devDependencies": {
-    "knip": "6.56.2",
-    "oxfmt": "0.83.0",
-    "oxlint": "1.98.0",
-    "oxlint-tsgolint": "7.0.2009",
+    "knip": "6.57.0",
+    "oxfmt": "0.84.0",
+    "oxlint": "1.99.0",
+    "oxlint-tsgolint": "7.1.2000",
     "stylelint": "18.2.0",
     "stylelint-config-recess-order": "7.10.2",
     "stylelint-config-standard": "41.1.0"

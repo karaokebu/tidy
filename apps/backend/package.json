@@ -13,18 +13,18 @@
     "typecheck": "tsc"
   },
   "dependencies": {
-    "@hono/zod-validator": "0.9.1",
-    "hono": "5.0.3",
-    "moqt-cat": "0.1.0",
+    "@hono/zod-validator": "0.9.2",
+    "hono": "5.0.4",
+    "moqt-cat": "0.1.1",
     "tile-layout": "workspace:*",
     "tiling-puzzle": "workspace:*",
     "websocket-contract": "workspace:*",
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "5.20261214.1",
+    "@cloudflare/workers-types": "5.20261217.1",
     "@hono/cli": "1.0.1",
-    "typescript": "7.0.2",
+    "typescript": "7.1.2",
     "vitest": "5.1.2"
   }
 }
