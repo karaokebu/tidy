@@ -12,6 +12,7 @@ import {
   worldEdge,
 } from "tiling-puzzle";
 
+import type { Detection } from "#/pages/puzzle-tile/model/device-catalog.ts";
 import type { MediaFrame } from "#/pages/puzzle-tile/model/media.ts";
 
 export type Screen = {
@@ -54,6 +55,18 @@ const EFFECT = { confetti: 160, durationMs: 5000 } as const;
 const PINCH_EFFECT = { blinks: 3, durationMs: 800, iconPx: 44 } as const;
 
 const radians = (degrees: number) => (degrees * Math.PI) / 180;
+
+const PORTRAIT_BASED_ANGLE = {
+  "landscape-primary": 90,
+  "landscape-secondary": 270,
+  "portrait-primary": 0,
+  "portrait-secondary": 180,
+} as const satisfies Record<OrientationType, number>;
+
+export const deviceAngle = (
+  platform: Detection["platform"],
+  { angle, type }: Pick<ScreenOrientation, "angle" | "type">,
+) => (platform === "iPad" ? PORTRAIT_BASED_ANGLE[type] : angle);
 
 export const physicalViewSize = ({ cssWidth, cssHeight, angle }: Screen) =>
   angle % 180 === 0
