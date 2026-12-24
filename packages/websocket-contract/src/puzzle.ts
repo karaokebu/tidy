@@ -3,12 +3,12 @@ import { z } from "zod";
 
 export const PUZZLE_LIMITS = {
   labelLength: 40,
-  maxTiles: 10,
+  maxTiles: 32,
   messageBytes: 8192,
   minTiles: 2,
   mm: { max: 600, min: 10 },
   pinchesPerJudgement: 64,
-  sockets: 24,
+  sockets: 48,
 } as const;
 
 export const RESTART_COUNTDOWN_MS = 3000;

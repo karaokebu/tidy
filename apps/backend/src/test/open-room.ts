@@ -47,7 +47,7 @@ export const phone: TileDevice = {
   spec: { bodyHeightMm: 147.6, bodyWidthMm: 71.6, viewHeightMm: 139.8, viewWidthMm: 64.5 },
 };
 
-export const tileId = (n: number) => `00000000-0000-4000-8000-00000000000${n}`;
+export const tileId = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 export const ADMIN_SECRET = "admin-secret-0123456789";
 
 export const settle = async () => {

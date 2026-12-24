@@ -1,6 +1,6 @@
 import { WALL_TRACK, wallRegion } from "tiling-puzzle";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { MOQ_RELAY_URL, RESTART_COUNTDOWN_MS } from "websocket-contract";
+import { MOQ_RELAY_URL, PUZZLE_LIMITS, RESTART_COUNTDOWN_MS } from "websocket-contract";
 
 import { ADMIN_SECRET, openRoom, phone, settle, tileId } from "#/test/open-room.ts";
 
@@ -196,6 +196,18 @@ describe("PuzzleRoom stream plan", () => {
     reading.send({ type: "ready" });
     admin.send(start);
     expect(admin.ws.last("state")?.phase).toBe("playing");
+  });
+
+  it("starts a game with as many tiles as a room holds and turns away one more", () => {
+    const room = openRoom();
+    const admin = room.admin();
+    const tiles = Array.from({ length: PUZZLE_LIMITS.maxTiles }, (_, n) => room.tile(n + 1));
+    const late = room.tile(PUZZLE_LIMITS.maxTiles + 1);
+    expect(late.ws.closedWith).toBe("room is full");
+    expect(tiles.every(({ ws }) => ws.closedWith === null)).toBe(true);
+
+    admin.send(start);
+    expect(admin.ws.last("state")?.puzzle?.placements).toHaveLength(PUZZLE_LIMITS.maxTiles);
   });
 
   it("starts at once from the lobby and three seconds later when a game is already running", () => {
