@@ -21,6 +21,7 @@ import { playFeedback, unlockFeedback } from "#/pages/puzzle-tile/model/feedback
 import { openLiveMedia, type PuzzleMedia } from "#/pages/puzzle-tile/model/media.ts";
 import {
   cssToPhysicalMm,
+  deviceAngle,
   drawScene,
   iosViewSize,
   physicalInsets,
@@ -70,8 +71,8 @@ const readStored = <T>(storage: Storage, key: string, schema: z.ZodType<T>) => {
 const isIosHomeScreenApp = () =>
   (navigator as Navigator & { standalone?: boolean }).standalone === true;
 
-const currentScreen = (mmPerPx: number): Screen => {
-  const angle = "orientation" in screen ? screen.orientation.angle : 0;
+const currentScreen = ({ platform, size: { mmPerPx } }: Detection): Screen => {
+  const angle = "orientation" in screen ? deviceAngle(platform, screen.orientation) : 0;
   const screenHeight =
     angle % 180 === 0
       ? Math.max(screen.width, screen.height)
@@ -101,7 +102,7 @@ const fullscreenState = (platform: Detection["platform"]): TileSnapshot["fullscr
 const clampMm = (mm: number) => Math.min(Math.max(mm, PUZZLE_LIMITS.mm.min), PUZZLE_LIMITS.mm.max);
 
 const deviceFor = (detection: Detection): TileDevice => {
-  const screenNow = currentScreen(detection.size.mmPerPx);
+  const screenNow = currentScreen(detection);
   const view =
     detection.platform === "iPhone" || detection.platform === "iPad"
       ? iosViewSize(screenNow, screen)
@@ -171,7 +172,7 @@ export const createTileClient = (roomId: string) => {
     fullscreen: fullscreenState(initialDetection.platform),
     guided: sessionStorage.getItem(GUIDED_KEY) === "1",
     mediaStatus: "none",
-    screenAngle: currentScreen(initialDetection.size.mmPerPx).angle,
+    screenAngle: currentScreen(initialDetection).angle,
     state: null,
     status: "connecting",
     stream: null,
@@ -216,13 +217,13 @@ export const createTileClient = (roomId: string) => {
       detection,
       device,
       fullscreen: fullscreenState(detection.platform),
-      screenAngle: currentScreen(detection.size.mmPerPx).angle,
+      screenAngle: currentScreen(detection).angle,
     });
     socket?.send({ device, type: "device" });
   };
 
   const refreshAngle = () => {
-    update({ screenAngle: currentScreen(store.getSnapshot().detection.size.mmPerPx).angle });
+    update({ screenAngle: currentScreen(store.getSnapshot().detection).angle });
   };
 
   const syncMedia = () => {
@@ -378,7 +379,7 @@ export const createTileClient = (roomId: string) => {
   const finishStroke = (points: TimedVec[]) => {
     const { detection, fullscreen } = store.getSnapshot();
     const { mmPerPx } = detection.size;
-    const screenNow = currentScreen(mmPerPx);
+    const screenNow = currentScreen(detection);
     const view = physicalViewSize(screenNow);
     const hidden = physicalInsets(
       {
@@ -418,7 +419,7 @@ export const createTileClient = (roomId: string) => {
         if (!ctx || !state?.puzzle || !self) {
           return;
         }
-        const view = currentScreen(detection.size.mmPerPx);
+        const view = currentScreen(detection);
         const width = Math.round(view.cssWidth * view.dpr);
         const height = Math.round(view.cssHeight * view.dpr);
         if (canvas.width !== width || canvas.height !== height) {
@@ -486,11 +487,7 @@ export const createTileClient = (roomId: string) => {
       phase: "down" | "move" | "up" | "cancel",
       { pointerId, clientX, clientY }: { pointerId: number; clientX: number; clientY: number },
     ) => {
-      const point = cssToPhysicalMm(
-        currentScreen(store.getSnapshot().detection.size.mmPerPx),
-        clientX,
-        clientY,
-      );
+      const point = cssToPhysicalMm(currentScreen(store.getSnapshot().detection), clientX, clientY);
       const stroke =
         phase === "down"
           ? { points: [], trailId: ++lastTrailId, x: clientX, y: clientY }
