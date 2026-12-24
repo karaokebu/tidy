@@ -120,11 +120,11 @@ const deviceFor = (detection: Detection): TileDevice => {
 };
 
 export const createTileClient = (roomId: string) => {
-  const identity = readStored(sessionStorage, IDENTITY_KEY, identitySchema) ?? {
+  const identity = readStored(localStorage, IDENTITY_KEY, identitySchema) ?? {
     id: crypto.randomUUID(),
     secret: crypto.randomUUID(),
   };
-  sessionStorage.setItem(IDENTITY_KEY, JSON.stringify(identity));
+  localStorage.setItem(IDENTITY_KEY, JSON.stringify(identity));
   let model = "";
   let socket: RealtimeSocket<PuzzleClientMessage> | null = null;
   const clock = createServerClock();
@@ -309,13 +309,15 @@ export const createTileClient = (roomId: string) => {
         acquireWakeLock();
       },
       onStatus: (status) => {
-        update(
-          status === "rejected" || status === "full" || status === "removed" || status === "closed"
-            ? { state: null, status, stream: null }
-            : { status },
-        );
+        if (status === "connecting" || status === "open" || status === "reconnecting") {
+          update({ status });
+        } else {
+          update({ state: null, status, stream: null });
+          syncMedia();
+        }
         countdown.sync(store.getSnapshot().state?.puzzle?.startedAt ?? 0);
       },
+      onlyActiveTab: true,
     });
     const stopClock = clock.start((t0) => {
       puzzleSocket.send({ t0, type: "ping" });
