@@ -216,6 +216,10 @@ export const createTileClient = (roomId: string) => {
     socket?.send({ device, type: "device" });
   };
 
+  const refreshAngle = () => {
+    update({ screenAngle: currentScreen(store.getSnapshot().detection.size.mmPerPx).angle });
+  };
+
   const syncMedia = () => {
     const { state: roomState, stream } = store.getSnapshot();
     const choice = roomState?.puzzle?.image ?? null;
@@ -335,6 +339,8 @@ export const createTileClient = (roomId: string) => {
     });
     socket = puzzleSocket;
     window.addEventListener("resize", refreshDevice);
+    const orientation = "orientation" in screen ? screen.orientation : null;
+    orientation?.addEventListener("change", refreshAngle);
     document.addEventListener("fullscreenchange", refreshDevice);
     document.addEventListener("visibilitychange", acquireWakeLock);
     navigator.userAgentData?.getHighEntropyValues(["model"]).then(
@@ -353,6 +359,7 @@ export const createTileClient = (roomId: string) => {
       media?.current?.dispose();
       media = null;
       window.removeEventListener("resize", refreshDevice);
+      orientation?.removeEventListener("change", refreshAngle);
       document.removeEventListener("fullscreenchange", refreshDevice);
       if (enterTimer !== null) {
         clearTimeout(enterTimer);
