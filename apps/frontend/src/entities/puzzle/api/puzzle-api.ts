@@ -57,7 +57,8 @@ export const createRoom = async () => {
 
 export const openPuzzleSocket = (
   roomId: string,
-  handlers: {
+  options: {
+    onlyActiveTab?: boolean;
     onOpen: () => void;
     onMessage: (message: PuzzleServerMessage) => void;
     onStatus: (status: ConnectionStatus) => void;
@@ -65,7 +66,7 @@ export const openPuzzleSocket = (
 ) =>
   createRealtimeSocket<PuzzleServerMessage, PuzzleClientMessage>({
     closeCodes: CLOSE_CODE,
-    ...handlers,
+    ...options,
     parse: parsePuzzleServerMessage,
     url: () =>
       hc<AppType>(window.location.origin).api.puzzles[":roomId"].ws.$url({ param: { roomId } }),

@@ -11,6 +11,7 @@ export const createRealtimeSocket = <In, Out>({
   url,
   parse,
   closeCodes,
+  onlyActiveTab = false,
   onOpen,
   onMessage,
   onStatus,
@@ -18,6 +19,7 @@ export const createRealtimeSocket = <In, Out>({
   url: () => URL;
   parse: (raw: string) => In | undefined;
   closeCodes: Record<(typeof ENDED)[number], number>;
+  onlyActiveTab?: boolean;
   onOpen: () => void;
   onMessage: (message: In) => void;
   onStatus: (status: ConnectionStatus) => void;
@@ -26,9 +28,14 @@ export const createRealtimeSocket = <In, Out>({
   let disposed = false;
   let attempt = 0;
   let retryTimer: ReturnType<typeof setTimeout> | null = null;
+  let waitingForActive = false;
 
   const connect = () => {
     onStatus(attempt === 0 ? "connecting" : "reconnecting");
+    waitingForActive = onlyActiveTab && document.visibilityState === "hidden";
+    if (waitingForActive) {
+      return;
+    }
     const target = url();
     target.protocol = target.protocol === "https:" ? "wss:" : "ws:";
     const ws = new WebSocket(target);
@@ -50,6 +57,7 @@ export const createRealtimeSocket = <In, Out>({
       }
       const ended = ENDED.find((status) => closeCodes[status] === event.code);
       if (ended) {
+        waitingForActive = onlyActiveTab && ended === "replaced";
         onStatus(ended);
         return;
       }
@@ -59,11 +67,25 @@ export const createRealtimeSocket = <In, Out>({
     });
   };
 
+  const connectIfActive = () => {
+    if (waitingForActive && document.visibilityState === "visible") {
+      connect();
+    }
+  };
+
+  if (onlyActiveTab) {
+    document.addEventListener("visibilitychange", connectIfActive);
+    window.addEventListener("focus", connectIfActive);
+  }
   connect();
 
   return {
     dispose: () => {
       disposed = true;
+      if (onlyActiveTab) {
+        document.removeEventListener("visibilitychange", connectIfActive);
+        window.removeEventListener("focus", connectIfActive);
+      }
       if (retryTimer !== null) {
         clearTimeout(retryTimer);
       }
