@@ -11,6 +11,7 @@ import { z } from "zod";
 import { openPuzzleSocket } from "#/entities/puzzle/index.ts";
 import { createCountdown } from "#/pages/puzzle-tile/model/countdown.ts";
 import {
+  bodySizeFor,
   CARD_SHORT_SIDE_MM,
   detectDevice,
   displayNameOf,
@@ -102,10 +103,14 @@ const clampMm = (mm: number) => Math.min(Math.max(mm, PUZZLE_LIMITS.mm.min), PUZ
 
 const deviceFor = (detection: Detection): TileDevice => {
   const screenNow = currentScreen(detection.size.mmPerPx);
-  const view =
-    detection.platform === "iPhone" || detection.platform === "iPad"
-      ? iosViewSize(screenNow, screen)
-      : physicalViewSize(screenNow);
+  const isIos = detection.platform === "iPhone" || detection.platform === "iPad";
+  const view = isIos ? iosViewSize(screenNow, screen) : physicalViewSize(screenNow);
+  const body = isIos
+    ? { height: detection.size.bodyHeightMm, width: detection.size.bodyWidthMm }
+    : bodySizeFor(
+        detection.size,
+        physicalViewSize({ ...screenNow, cssHeight: screen.height, cssWidth: screen.width }),
+      );
   const viewWidthMm = clampMm(view.width * detection.size.mmPerPx);
   const viewHeightMm = clampMm(view.height * detection.size.mmPerPx);
   return {
@@ -116,8 +121,8 @@ const deviceFor = (detection: Detection): TileDevice => {
     },
     sizeSource: detection.size.sizeSource,
     spec: {
-      bodyHeightMm: clampMm(Math.max(detection.size.bodyHeightMm, viewHeightMm)),
-      bodyWidthMm: clampMm(Math.max(detection.size.bodyWidthMm, viewWidthMm)),
+      bodyHeightMm: clampMm(Math.max(body.height, viewHeightMm)),
+      bodyWidthMm: clampMm(Math.max(body.width, viewWidthMm)),
       viewHeightMm,
       viewWidthMm,
     },

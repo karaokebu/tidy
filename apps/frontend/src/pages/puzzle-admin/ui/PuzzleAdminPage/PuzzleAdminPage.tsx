@@ -9,7 +9,6 @@ import {
   ImageIcon,
   PlayIcon,
   QrCodeIcon,
-  QuestionIcon,
   ShuffleIcon,
   SwapIcon,
 } from "@phosphor-icons/react";
@@ -36,7 +35,7 @@ import {
   LiveStatus,
   Screen,
 } from "#/shared/ui/index.ts";
-import { HowToPlay } from "#/widgets/how-to-play/index.ts";
+import { HelpButton } from "#/widgets/how-to-play/index.ts";
 
 import type { AdminClient, MEDIA_MODES } from "#/pages/puzzle-admin/model/admin-client.ts";
 import type { PublishController } from "#/pages/puzzle-admin/model/publish-controller.ts";
@@ -68,7 +67,6 @@ export const PuzzleAdminPage = ({
   const startFormId = useId();
   const pickFormId = useId();
   const addPhoneRef = useRef<HTMLDialogElement>(null);
-  const helpRef = useRef<HTMLDialogElement>(null);
   const shuffleRef = useRef<HTMLDialogElement>(null);
   const changeVideoId = useId();
   const [upload, uploadAction, uploading] = useActionState(
@@ -159,16 +157,7 @@ export const PuzzleAdminPage = ({
                   Add a phone
                 </Button>
               )}
-              <Button
-                className={styles.helpOpen}
-                aria-label="How to play"
-                aria-haspopup="dialog"
-                onClick={() => {
-                  helpRef.current?.showModal();
-                }}
-              >
-                <QuestionIcon weight="bold" aria-hidden="true" />
-              </Button>
+              <HelpButton />
             </div>
           </>
         }
@@ -482,9 +471,6 @@ export const PuzzleAdminPage = ({
           </>
         )}
       </Screen>
-      <GlassDialog ref={helpRef} title="Match up, then pinch">
-        <HowToPlay />
-      </GlassDialog>
       <LiveStatus className={styles.announcer}>
         <VisuallyHidden>
           {uploading && "Uploading… "}
