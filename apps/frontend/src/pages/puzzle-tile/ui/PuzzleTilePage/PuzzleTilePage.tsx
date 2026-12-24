@@ -39,6 +39,9 @@ export const PuzzleTilePage = ({ roomId, client, debug }: PuzzleTilePageProps) =
   const fullscreenTitleId = useId();
   const phase = tile.state?.phase ?? "lobby";
   const self = tile.state?.puzzle?.placements.find((p) => p.id === client.deviceId);
+  const letter = tile.lettersShown
+    ? tile.state?.tiles.find((t) => t.id === client.deviceId)?.letter
+    : undefined;
   const judgement = tile.state?.judgement;
   const ownResult = judgement && ownPinches(judgement.results, client.deviceId);
   const full = (tile.state?.puzzle?.placements.length ?? 0) >= PUZZLE_LIMITS.maxTiles;
@@ -371,9 +374,20 @@ export const PuzzleTilePage = ({ roomId, client, debug }: PuzzleTilePageProps) =
           </div>
         </main>
       )}
+      {letter && (
+        <div className={styles.letter} aria-hidden="true">
+          <span
+            className={`${styles.countdownNumber} ${styles.letterBadge}`}
+            style={self && { rotate: `${-(tile.screenAngle + self.rotation)}deg` }}
+          >
+            {letter}
+          </span>
+        </div>
+      )}
       {debug && <DebugOverlay monitor={debug} />}
       <LiveStatus className={styles.announcer}>
         <VisuallyHidden>
+          {letter && `This phone is ${letter}. `}
           {self && tile.countdown !== null && "Shuffled. A new round is about to start"}
           {phase === "playing" &&
             judgement &&

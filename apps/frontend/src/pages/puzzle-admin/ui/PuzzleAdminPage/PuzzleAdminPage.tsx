@@ -16,7 +16,7 @@ import { Link, Navigate } from "react-router";
 import { PUZZLE_LIMITS } from "websocket-contract";
 
 import { mediaUrl } from "#/entities/puzzle/index.ts";
-import { DeviceList } from "#/pages/puzzle-admin/ui/DeviceList/index.ts";
+import { DevicePanel } from "#/pages/puzzle-admin/ui/DevicePanel/index.ts";
 import { LayoutPreview } from "#/pages/puzzle-admin/ui/LayoutPreview/index.ts";
 import { LiveSource } from "#/pages/puzzle-admin/ui/LiveSource/index.ts";
 import { PictureChoices } from "#/pages/puzzle-admin/ui/PictureChoices/index.ts";
@@ -25,12 +25,13 @@ import { QrCode } from "#/pages/puzzle-admin/ui/QrCode/index.ts";
 import { RollingNumber } from "#/pages/puzzle-admin/ui/RollingNumber/index.ts";
 import { RoomCode } from "#/pages/puzzle-admin/ui/RoomCode/index.ts";
 import { ShuffleDialog } from "#/pages/puzzle-admin/ui/ShuffleDialog/index.ts";
+import { SolvedResult } from "#/pages/puzzle-admin/ui/SolvedResult/index.ts";
 import { UploadErrorDialog } from "#/pages/puzzle-admin/ui/UploadErrorDialog/index.ts";
 import {
   BackButton,
   Button,
-  ClayBadge,
   GlassDialog,
+  Ink,
   VisuallyHidden,
   LiveStatus,
   Screen,
@@ -128,6 +129,13 @@ export const PuzzleAdminPage = ({
       <Screen
         step={view === "media" && mode ? mode : view}
         fit
+        side={
+          view === "choose" || view === "media"
+            ? undefined
+            : view === "gather" && connected.length === 0
+              ? "hidden"
+              : "shown"
+        }
         status={
           <>
             <LiveStatus className={styles.connection}>
@@ -147,7 +155,7 @@ export const PuzzleAdminPage = ({
             <div className={styles.headerActions}>
               {(view === "playing" || view === "solved") && (
                 <Button
-                  className={styles.addCompact}
+                  size="compact"
                   aria-haspopup="dialog"
                   onClick={() => {
                     addPhoneRef.current?.showModal();
@@ -252,7 +260,9 @@ export const PuzzleAdminPage = ({
                   >
                     Let&apos;s play!
                   </Button>
-                  <LiveStatus className={styles.startStatus}>{startMessage}</LiveStatus>
+                  <LiveStatus className={styles.startStatus}>
+                    {startMessage && <Ink>{startMessage}</Ink>}
+                  </LiveStatus>
                 </>
               )}
             {videoPlaying && live && (
@@ -292,10 +302,12 @@ export const PuzzleAdminPage = ({
       >
         {view === "gather" && (
           <>
-            <div className={styles.qr}>
-              <QrCode value={joinUrl} label={`QR code for the join URL: ${joinUrl}`} />
+            <div className={styles.stage}>
+              <div className={styles.qr}>
+                <QrCode value={joinUrl} label={`QR code for the join URL: ${joinUrl}`} />
+              </div>
+              <RoomCode roomId={roomId} />
             </div>
-            <RoomCode roomId={roomId} />
             {mode !== "live" && (
               <form id={startFormId} action={startAction} hidden>
                 <input
@@ -306,12 +318,11 @@ export const PuzzleAdminPage = ({
               </form>
             )}
             <div className={connected.length > 0 ? styles.joinedFilled : styles.joined}>
-              <DeviceList
+              <DevicePanel
                 tiles={connected}
                 statusOf={(tile) => (tile.ready ? "" : "Reading the guide")}
-                onRemove={(id) => {
-                  client.remove(id);
-                }}
+                lettersShown={admin.lettersShown}
+                client={client}
               />
             </div>
           </>
@@ -382,79 +393,72 @@ export const PuzzleAdminPage = ({
 
         {(view === "playing" || view === "solved") && state?.puzzle && (
           <>
-            {view === "solved" && (
-              <VisuallyHidden>
-                <h1>Solved!</h1>
-              </VisuallyHidden>
-            )}
-            {view === "solved" && <ClayBadge tone="success" icon="check" />}
-            {view === "solved" && solvedSeconds !== null && (
-              <p className={styles.progress}>
-                Time: {Math.floor(solvedSeconds / 60)}m {solvedSeconds % 60}s
-              </p>
-            )}
-            {state.puzzle.image.kind === "live" && (
-              <LiveSource
-                key={state.puzzle.startedAt}
-                crops={view === "solved" ? "shown" : "toggle"}
-                publisher={publisher}
-                publishing={publishing}
-                source={source}
-                changeVideoId={changeVideoId}
-                canShuffle={canStart}
-                onShuffle={
-                  videoPlaying
-                    ? () => {
-                        shuffleRef.current?.showModal();
-                      }
-                    : undefined
-                }
-              />
-            )}
-            {state.puzzle.image.kind === "live" ? null : view === "solved" ? (
-              <div className={styles.solution}>
-                <LayoutPreview
-                  placements={state.puzzle.placements}
-                  tiles={state.tiles}
-                  imageUrl={previewUrl}
+            {view === "solved" && <SolvedResult seconds={solvedSeconds} />}
+            <div className={styles.stage}>
+              {state.puzzle.image.kind === "live" && (
+                <LiveSource
+                  key={state.puzzle.startedAt}
+                  crops={view === "solved" ? "shown" : "toggle"}
+                  publisher={publisher}
+                  publishing={publishing}
+                  source={source}
+                  changeVideoId={changeVideoId}
+                  canShuffle={canStart}
+                  onShuffle={
+                    videoPlaying
+                      ? () => {
+                          shuffleRef.current?.showModal();
+                        }
+                      : undefined
+                  }
                 />
-              </div>
-            ) : (
-              <div key={state.puzzle.startedAt} className={styles.solutionReveal}>
-                <span className={styles.solutionPreview}>
+              )}
+              {state.puzzle.image.kind === "live" ? null : view === "solved" ? (
+                <div className={styles.solution}>
                   <LayoutPreview
                     placements={state.puzzle.placements}
                     tiles={state.tiles}
                     imageUrl={previewUrl}
                   />
-                </span>
-                <label className={styles.reveal}>
-                  <input
-                    type="checkbox"
-                    className={styles.solutionInput}
-                    aria-label="Reveal the answer"
-                  />
-                  <EyeIcon className={styles.revealShow} weight="bold" aria-hidden="true" />
-                  <EyeSlashIcon className={styles.revealHide} weight="bold" aria-hidden="true" />
-                  <span className={styles.revealShow}>Reveal the answer</span>
-                </label>
-              </div>
-            )}
-            <DeviceList
-              tiles={state.tiles}
-              statusOf={(tile) =>
-                placedIds.includes(tile.id)
-                  ? tile.connected
-                    ? ""
-                    : "Offline"
-                  : tile.ready
-                    ? "Waiting"
-                    : "Reading the guide"
-              }
-              onRemove={(id) => {
-                client.remove(id);
-              }}
-            />
+                </div>
+              ) : (
+                <div key={state.puzzle.startedAt} className={styles.solutionReveal}>
+                  <span className={styles.solutionPreview}>
+                    <LayoutPreview
+                      placements={state.puzzle.placements}
+                      tiles={state.tiles}
+                      imageUrl={previewUrl}
+                    />
+                  </span>
+                  <label className={styles.reveal}>
+                    <input
+                      type="checkbox"
+                      className={styles.solutionInput}
+                      aria-label="Reveal the answer"
+                    />
+                    <EyeIcon className={styles.revealShow} weight="bold" aria-hidden="true" />
+                    <EyeSlashIcon className={styles.revealHide} weight="bold" aria-hidden="true" />
+                    <span className={styles.revealShow}>Reveal the answer</span>
+                  </label>
+                </div>
+              )}
+            </div>
+            <div className={styles.phones}>
+              <DevicePanel
+                tiles={state.tiles}
+                statusOf={(tile) =>
+                  placedIds.includes(tile.id)
+                    ? tile.connected
+                      ? ""
+                      : "Offline"
+                    : tile.ready
+                      ? "Waiting"
+                      : "Reading the guide"
+                }
+                lettersShown={admin.lettersShown}
+                client={client}
+              />
+            </div>
             <GlassDialog ref={addPhoneRef} title="Add a phone">
               <div className={styles.qr}>
                 <QrCode value={joinUrl} label={`QR code for the join URL: ${joinUrl}`} />

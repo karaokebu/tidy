@@ -8,7 +8,7 @@ import {
 } from "websocket-contract";
 import { z } from "zod";
 
-import { openPuzzleSocket } from "#/entities/puzzle/index.ts";
+import { createLetterTimer, openPuzzleSocket } from "#/entities/puzzle/index.ts";
 import { createCountdown } from "#/pages/puzzle-tile/model/countdown.ts";
 import {
   bodySizeFor,
@@ -48,6 +48,7 @@ export type TileSnapshot = {
   device: TileDevice;
   mediaStatus: "none" | "loading" | "ready" | "error";
   countdown: number | null;
+  lettersShown: boolean;
   fullscreen: "unsupported" | "on" | "off" | "standalone";
   screenAngle: number;
   guided: boolean;
@@ -177,6 +178,7 @@ export const createTileClient = (roomId: string) => {
     device: deviceFor(initialDetection),
     fullscreen: fullscreenState(initialDetection.platform),
     guided: sessionStorage.getItem(GUIDED_KEY) === "1",
+    lettersShown: false,
     mediaStatus: "none",
     screenAngle: currentScreen(initialDetection).angle,
     state: null,
@@ -277,6 +279,8 @@ export const createTileClient = (roomId: string) => {
     }
   });
 
+  const letters = createLetterTimer(update);
+
   const handleMessage = (message: PuzzleServerMessage) => {
     if (message.type === "pong") {
       clock.receive(message);
@@ -295,6 +299,7 @@ export const createTileClient = (roomId: string) => {
       const { type: _type, ...state } = message;
       const previous = store.getSnapshot().state;
       update({ state });
+      letters.sync(state.lettersMs);
       countdown.sync(state.puzzle?.startedAt ?? 0);
       if (previous && state.solvedAt !== null && previous.solvedAt === null) {
         playFeedback("solved");
@@ -382,6 +387,7 @@ export const createTileClient = (roomId: string) => {
         clearTimeout(enterTimer);
       }
       countdown.stop();
+      letters.stop();
       document.removeEventListener("visibilitychange", acquireWakeLock);
       wakeLock?.release().catch(() => {});
     };
