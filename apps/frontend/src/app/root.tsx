@@ -44,17 +44,18 @@ export const links: Route.LinksFunction = () => [
 
 export const loader = ({ request }: Route.LoaderArgs) => {
   const url = new URL(request.url);
-  const inAppBrowser = inAppBrowserOf((request.headers.get("User-Agent") ?? "").slice(0, 1000));
+  const userAgent = (request.headers.get("User-Agent") ?? "").slice(0, 1000);
+  const inAppBrowser = inAppBrowserOf(userAgent);
   if (inAppBrowser?.app === "line" && !url.searchParams.has("openExternalBrowser")) {
     throw redirect(lineExternalUrl(url).href);
   }
-  return { inAppBrowser, origin: url.origin };
+  return { inAppBrowser, isAndroid: userAgent.includes("Android"), origin: url.origin };
 };
 
 export const shouldRevalidate = () => false;
 
 export const Layout = ({ children }: { children: React.ReactNode }) => {
-  const { inAppBrowser, origin } = useRouteLoaderData<typeof loader>("root") ?? {};
+  const { inAppBrowser, isAndroid, origin } = useRouteLoaderData<typeof loader>("root") ?? {};
   const { pathname, search } = useLocation();
   return (
     <html lang="en">
@@ -80,6 +81,7 @@ export const Layout = ({ children }: { children: React.ReactNode }) => {
         <meta name="twitter:card" content="summary_large_image" />
         <Meta />
         <Links />
+        {isAndroid === true && <link rel="manifest" href="/manifest.webmanifest" />}
       </head>
       <body ref={lightDismiss}>
         <FluidBackdrop />
