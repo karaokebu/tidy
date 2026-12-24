@@ -51,9 +51,9 @@ const openFrameEncoder = async ({
   onFrame: (frame: EncodedFrame) => void;
   onError: (error: unknown) => void;
 }): Promise<FrameEncoder> => {
-  const configs = encodings.map(({ codec, frameRate, size }): VideoEncoderConfig => ({
-    avc: { format: "annexb" },
-    bitrate: Math.round(size.width * size.height * frameRate * bitsPerPixel),
+  const configs = encodings.map(({ bitrateScale, codec, frameRate, size }): VideoEncoderConfig => ({
+    ...(codec.startsWith("hvc1") ? { hevc: { format: "annexb" } } : { avc: { format: "annexb" } }),
+    bitrate: Math.round(size.width * size.height * frameRate * bitsPerPixel * bitrateScale),
     codec,
     framerate: frameRate,
     hardwareAcceleration: "prefer-hardware",
@@ -69,7 +69,7 @@ const openFrameEncoder = async ({
   );
   const config = configs.find((_, index) => supports[index]);
   if (!config) {
-    throw new Error("Cannot create an H.264 encoder at this size");
+    throw new Error("Cannot create a video encoder at this size");
   }
   const ctx = new OffscreenCanvas(config.width, config.height).getContext("2d");
   if (!ctx) {

@@ -11,31 +11,54 @@ const sideBySide = [
 ] as const;
 
 describe("wallEncodings", () => {
-  it("keeps a wall that fits 1080p at its own size and the full frame rate", () => {
-    expect(wallEncodings({ height: 541, width: 641 }, 60)).toEqual([
-      { codec: "avc1.42e02a", frameRate: 60, size: { height: 540, width: 640 } },
+  it("keeps a wall that fits 1080p at its own size and the full frame rate, High profile first", () => {
+    const size = { height: 540, width: 640 };
+    expect(wallEncodings({ height: 541, width: 641 }, 60, false)).toEqual([
+      { bitrateScale: 0.85, codec: "avc1.64002a", frameRate: 60, size },
+      { bitrateScale: 1, codec: "avc1.42e02a", frameRate: 60, size },
     ]);
-    expect(wallEncodings({ height: 1920, width: 1080 }, 60)).toHaveLength(1);
+    expect(wallEncodings({ height: 1920, width: 1080 }, 60, false)).toHaveLength(2);
   });
 
   it("offers a larger wall at up to 4K and 30 fps first, then at 1080p and 60 fps", () => {
-    expect(wallEncodings({ height: 2160, width: 3840 }, 60)).toEqual([
-      { codec: "avc1.42e033", frameRate: 30, size: { height: 2160, width: 3840 } },
-      { codec: "avc1.42e02a", frameRate: 60, size: { height: 1080, width: 1920 } },
+    expect(
+      wallEncodings({ height: 2160, width: 3840 }, 60, false).map((e) => [
+        e.codec,
+        e.frameRate,
+        e.size,
+      ]),
+    ).toEqual([
+      ["avc1.640033", 30, { height: 2160, width: 3840 }],
+      ["avc1.42e033", 30, { height: 2160, width: 3840 }],
+      ["avc1.64002a", 60, { height: 1080, width: 1920 }],
+      ["avc1.42e02a", 60, { height: 1080, width: 1920 }],
     ]);
   });
 
   it("limits a long wall by its longer side and by its pixel count", () => {
-    const [large, small] = wallEncodings({ height: 1000, width: 8000 }, 60);
+    const [large, , small] = wallEncodings({ height: 1000, width: 8000 }, 60, false);
     expect(large.size).toEqual({ height: 480, width: 3840 });
     expect(small.size).toEqual({ height: 240, width: 1920 });
-    const [square] = wallEncodings({ height: 4000, width: 4000 }, 60);
+    const [square] = wallEncodings({ height: 4000, width: 4000 }, 60, false);
     expect(square.size.width * square.size.height).toBeLessThanOrEqual(3840 * 2160);
     expect(square.size.width).toBe(square.size.height);
   });
 
+  it("offers HEVC before H.264 at each size only when asked to", () => {
+    expect(wallEncodings({ height: 2160, width: 3840 }, 60, true).map((e) => e.codec)).toEqual([
+      "hvc1.1.6.L153.B0",
+      "avc1.640033",
+      "avc1.42e033",
+      "hvc1.1.6.L123.B0",
+      "avc1.64002a",
+      "avc1.42e02a",
+    ]);
+  });
+
   it("never raises the frame rate of the source", () => {
-    expect(wallEncodings({ height: 2160, width: 3840 }, 5).map((e) => e.frameRate)).toEqual([5, 5]);
+    expect(wallEncodings({ height: 2160, width: 3840 }, 5, false).map((e) => e.frameRate)).toEqual([
+      5, 5, 5, 5,
+    ]);
   });
 });
 
@@ -47,9 +70,24 @@ describe("planWall", () => {
       { id: "a", rotation: 0, source: { height: 1400, width: 600, x: 0, y: 0 } },
       { id: "b", rotation: 0, source: { height: 1400, width: 600, x: 700, y: 0 } },
     ]);
-    expect(wall?.encodings).toEqual([
-      { codec: "avc1.42e02a", frameRate: 60, size: { height: 1400, width: 1300 } },
+    expect(wall?.encodings.map((e) => [e.codec, e.size])).toEqual([
+      ["avc1.64002a", { height: 1400, width: 1300 }],
+      ["avc1.42e02a", { height: 1400, width: 1300 }],
     ]);
+  });
+
+  it("uses HEVC only when every screen on the wall can decode it", () => {
+    const [a, b] = sideBySide;
+    const source = { height: 1400, width: 1300 };
+    const first = (tiles: Parameters<typeof planWall>[1]) =>
+      planWall(source, tiles, 60)?.encodings[0].codec;
+    expect(
+      first([
+        { ...a, hevc: true },
+        { ...b, hevc: true },
+      ]),
+    ).toBe("hvc1.1.6.L123.B0");
+    expect(first([{ ...a, hevc: true }, b])).toBe("avc1.64002a");
   });
 
   it("covers the wall and cuts the overflow evenly on both sides", () => {
@@ -75,12 +113,15 @@ describe("planWall", () => {
     expect(wall?.tiles).toEqual([
       { id: "r", rotation: 90, source: { height: 600, width: 1400, x: 0, y: 0 } },
     ]);
-    expect(wall?.encodings.map((e) => e.size)).toEqual([{ height: 256, width: 600 }]);
+    expect(wall?.encodings.map((e) => e.size)).toEqual([
+      { height: 256, width: 600 },
+      { height: 256, width: 600 },
+    ]);
   });
 
   it("plans up to 4K for a 4K source on screens that can show it", () => {
     const wall = planWall({ height: 2160, width: 3840 }, sideBySide, 60);
-    expect(wall?.encodings.map((e) => e.frameRate)).toEqual([30, 60]);
+    expect(wall?.encodings.map((e) => e.frameRate)).toEqual([30, 30, 60, 60]);
     expect(wall?.encodings[0].size).toEqual({ height: 2160, width: 2004 });
   });
 

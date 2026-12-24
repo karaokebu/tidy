@@ -8,6 +8,7 @@ export {
   type DecoderSetup,
 } from "#/shared/lib/moq/stream-frame.ts";
 export {
+  canDecodeHevc,
   openFrameDecoder,
   type FrameDecoder,
   type FrameDecoderStats,

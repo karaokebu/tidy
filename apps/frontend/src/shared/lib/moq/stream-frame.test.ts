@@ -31,6 +31,18 @@ describe("stream frame", () => {
     expect(decodeStreamFrame(padded.subarray(3))?.capturedAt).toBe(7);
   });
 
+  it("accepts an HEVC keyframe", () => {
+    const setup = {
+      codec: "hvc1.1.6.L153.B0",
+      codedHeight: 2160,
+      codedWidth: 3840,
+      layoutVersion: 2,
+    };
+    expect(decodeStreamFrame(encodeStreamFrame({ capturedAt: 1, data, setup }))?.setup).toEqual(
+      setup,
+    );
+  });
+
   it("rejects truncated or malformed frames", () => {
     const key = encodeStreamFrame({
       capturedAt: 1,
@@ -49,42 +61,38 @@ describe("stream frame", () => {
   });
 });
 
-describe("audio chunk", () => {
-  const left = new Int16Array([0, 1, -1, 32_767, -32_768]);
-  const right = new Int16Array([5, 4, 3, 2, 1]);
+const sized = (bytes: number) =>
+  decodeAudioChunk(encodeAudioChunk({ capturedAt: 1, data: new Uint8Array(bytes) }));
 
-  it("round-trips both channels and the capture time", () => {
+describe("audio chunk", () => {
+  const packet = new Uint8Array([120, 1, 2, 3, 4]);
+
+  it("round-trips the Opus packet and the capture time", () => {
     const decoded = decodeAudioChunk(
-      encodeAudioChunk({ capturedAt: 1_765_700_000_020, left, right }),
+      encodeAudioChunk({ capturedAt: 1_765_700_000_020.25, data: packet }),
     );
-    expect(decoded?.capturedAt).toBe(1_765_700_000_020);
-    expect([...(decoded?.left ?? [])]).toEqual([...left]);
-    expect([...(decoded?.right ?? [])]).toEqual([...right]);
+    expect(decoded?.capturedAt).toBe(1_765_700_000_020.25);
+    expect([...(decoded?.data ?? [])]).toEqual([...packet]);
   });
 
   it("reads a chunk that sits at an odd offset in a larger buffer", () => {
-    const encoded = encodeAudioChunk({ capturedAt: 7, left, right });
+    const encoded = encodeAudioChunk({ capturedAt: 7, data: packet });
     const padded = new Uint8Array(encoded.byteLength + 1);
     padded.set(encoded, 1);
-    expect([...(decodeAudioChunk(padded.subarray(1))?.right ?? [])]).toEqual([...right]);
+    expect([...(decodeAudioChunk(padded.subarray(1))?.data ?? [])]).toEqual([...packet]);
   });
 
   it("is told apart from video frames in both directions", () => {
-    const audio = encodeAudioChunk({ capturedAt: 1, left, right });
+    const audio = encodeAudioChunk({ capturedAt: 1, data: packet });
     expect(decodeStreamFrame(audio)).toBeUndefined();
     expect(
       decodeAudioChunk(encodeStreamFrame({ capturedAt: 1, data, setup: null })),
     ).toBeUndefined();
   });
 
-  it("rejects a byte count that does not hold whole stereo samples, or too many samples", () => {
-    const audio = encodeAudioChunk({ capturedAt: 1, left, right });
-    expect(decodeAudioChunk(audio.subarray(0, audio.byteLength - 2))).toBeUndefined();
-    const long = encodeAudioChunk({
-      capturedAt: 1,
-      left: new Int16Array(4801),
-      right: new Int16Array(4801),
-    });
-    expect(decodeAudioChunk(long)).toBeUndefined();
+  it("rejects an empty packet and one larger than an Opus frame can be", () => {
+    expect(sized(0)).toBeUndefined();
+    expect(sized(1276)).toBeUndefined();
+    expect(sized(1275)).toBeDefined();
   });
 });

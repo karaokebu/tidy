@@ -1,4 +1,4 @@
-import { mixForPosition, openAudioPlayout } from "#/pages/puzzle-tile/model/audio-playout.ts";
+import { openAudioPlayout } from "#/pages/puzzle-tile/model/audio-playout.ts";
 import { reportError } from "#/shared/lib/monitoring.ts";
 import {
   openFrameDecoder,
@@ -92,7 +92,7 @@ export const openLiveMedia = (
       onAudio: (chunk) => {
         const at = position();
         if (at !== null) {
-          sound.push({ capturedAt: chunk.capturedAt, samples: mixForPosition(chunk, at) });
+          sound.push(chunk, at);
         }
       },
       onClosed: (error) => {

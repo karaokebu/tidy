@@ -4,6 +4,54 @@ import { insertPending, PLAYOUT, selectShown, takeDecodable } from "#/shared/lib
 
 import type { DecoderSetup, StreamFrame } from "#/shared/lib/moq/stream-frame.ts";
 
+const HEVC_PROBE = {
+  frame:
+    "AAAAAUABDAH//wFgAAADAJAAAAMAAAMAPJWYCQAAAAFCAQEBYAAAAwCQAAADAAADADygCAgEBZZWaSTK8BaAgAAAAwCAAAAPBAAAAAFEAcFytGJAAAABKAGvCEhMdYD5KeObKv+hqawjIKmAqQ3IBujnh4CTDzTgBcSHAAADAgI=",
+  frameConfig: { codec: "hvc1.1.6.L60.B0", codedHeight: 256, codedWidth: 256 },
+  timeoutMs: 3000,
+  wallConfig: { codec: "hvc1.1.6.L153.B0", codedHeight: 2160, codedWidth: 3840 },
+} as const;
+
+export const canDecodeHevc = async (): Promise<boolean> => {
+  if (typeof VideoDecoder === "undefined") {
+    return false;
+  }
+  const wall = await VideoDecoder.isConfigSupported({
+    ...HEVC_PROBE.wallConfig,
+    hardwareAcceleration: "prefer-hardware",
+  });
+  if (wall.supported !== true) {
+    return false;
+  }
+  const { promise, resolve } = Promise.withResolvers<boolean>();
+  const decoder = new VideoDecoder({
+    error: () => {
+      resolve(false);
+    },
+    output: (frame) => {
+      frame.close();
+      resolve(true);
+    },
+  });
+  const timeout = setTimeout(() => {
+    resolve(false);
+  }, HEVC_PROBE.timeoutMs);
+  decoder.configure({
+    ...HEVC_PROBE.frameConfig,
+    hardwareAcceleration: "prefer-hardware",
+    optimizeForLatency: true,
+  });
+  const data = Uint8Array.from(atob(HEVC_PROBE.frame), (char) => char.codePointAt(0) ?? 0);
+  decoder.decode(new EncodedVideoChunk({ data, timestamp: 0, type: "key" }));
+  decoder.flush().catch(() => {});
+  const decoded = await promise;
+  clearTimeout(timeout);
+  if (decoder.state !== "closed") {
+    decoder.close();
+  }
+  return decoded;
+};
+
 export const openFrameDecoder = (now: () => number, onError: (error: unknown) => void) => {
   let pending: StreamFrame[] = [];
   let decoded: VideoFrame[] = [];
