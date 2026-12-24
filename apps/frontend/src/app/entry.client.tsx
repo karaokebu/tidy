@@ -5,7 +5,7 @@ import { hydrateRoot } from "react-dom/client";
 import { HydratedRouter } from "react-router/dom";
 import { z } from "zod";
 
-import { setErrorReporter } from "#/shared/lib/monitoring.ts";
+import { setMonitor } from "#/shared/lib/monitoring.ts";
 
 const newRelic = z
   .looseObject({
@@ -14,8 +14,13 @@ const newRelic = z
   .safeParse(import.meta.env.NEW_RELIC_BROWSER_CONFIG);
 if (newRelic.success) {
   const agent = new BrowserAgent(newRelic.data);
-  setErrorReporter((error, attributes) => {
-    agent.noticeError(error, attributes);
+  setMonitor({
+    addPageAction: (name, attributes) => {
+      agent.addPageAction(name, attributes);
+    },
+    noticeError: (error, attributes) => {
+      agent.noticeError(error, attributes);
+    },
   });
 }
 

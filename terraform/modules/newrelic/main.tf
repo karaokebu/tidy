@@ -8,6 +8,10 @@ locals {
   browser_timings    = "FROM PageViewTiming WHERE appName = '${var.worker_name}'"
   browser_errors     = "FROM JavaScriptError WHERE appName = '${var.worker_name}'"
   browser_requests   = "FROM AjaxRequest WHERE appName = '${var.worker_name}'"
+
+  stream_health  = "FROM PageAction WHERE appName = '${var.worker_name}' AND actionName = 'streamHealth'"
+  publish_health = "FROM PageAction WHERE appName = '${var.worker_name}' AND actionName = 'publishHealth'"
+  stream_errors  = "FROM JavaScriptError WHERE appName = '${var.worker_name}' AND context IS NOT NULL"
 }
 
 resource "newrelic_one_dashboard" "this" {
@@ -266,6 +270,130 @@ resource "newrelic_one_dashboard" "this" {
 
       nrql_query {
         query = "SELECT count(*) ${local.browser_page_views} FACET userAgentName, deviceType"
+      }
+    }
+  }
+
+  page {
+    name = "映像"
+
+    widget_line {
+      title  = "タイル: 受信 (Mbps)"
+      row    = 1
+      column = 1
+      width  = 6
+      height = 3
+
+      nrql_query {
+        query = "SELECT average(receivedMbps) AS '平均', min(receivedMbps) AS '最小' ${local.stream_health} TIMESERIES AUTO"
+      }
+    }
+
+    widget_line {
+      title  = "タイル: 表示 (fps)"
+      row    = 1
+      column = 7
+      width  = 6
+      height = 3
+
+      nrql_query {
+        query = "SELECT average(videoFps) AS '平均', min(videoFps) AS '最小' ${local.stream_health} TIMESERIES AUTO"
+      }
+    }
+
+    widget_line {
+      title  = "タイル: 撮ってから表示までの遅れ (ms)"
+      row    = 4
+      column = 1
+      width  = 6
+      height = 3
+
+      nrql_query {
+        query = "SELECT percentile(shownDelayMs, 50, 95), max(lagMaxMs) AS '届くまでの最大' ${local.stream_health} TIMESERIES AUTO"
+      }
+    }
+
+    widget_line {
+      title  = "タイル: 捨てたフレームとデコード待ち"
+      row    = 4
+      column = 7
+      width  = 6
+      height = 3
+
+      nrql_query {
+        query = "SELECT sum(droppedFrames) AS '捨てたフレーム', max(pending) AS 'デコード待ち (最大)', max(queued) AS 'デコーダーの中 (最大)' ${local.stream_health} TIMESERIES AUTO"
+      }
+    }
+
+    widget_table {
+      title  = "タイル: 端末ごと"
+      row    = 7
+      column = 1
+      width  = 12
+      height = 4
+
+      nrql_query {
+        query = "SELECT count(*) AS '件数', average(receivedMbps) AS '受信 Mbps', average(videoFps) AS 'fps', min(videoFps) AS '最小 fps', sum(droppedFrames) AS '捨てたフレーム', max(lagMaxMs) AS '遅れの最大 (ms)', latest(wsRttMs) AS 'WebSocket の往復 (ms)', latest(effectiveType) AS '回線', latest(downlinkMbps) AS '推定の下り Mbps' ${local.stream_health} FACET room, session, userAgentName, userAgentOS, codec LIMIT 100"
+      }
+    }
+
+    widget_line {
+      title  = "送信: エンコードと送信 (Mbps)"
+      row    = 11
+      column = 1
+      width  = 6
+      height = 3
+
+      nrql_query {
+        query = "SELECT average(encodedMbps) AS 'エンコード', average(sentMbps) AS '送信', average(estimatedSendMbps) AS '送れる量の推定' ${local.publish_health} TIMESERIES AUTO"
+      }
+    }
+
+    widget_line {
+      title  = "送信: エンコード (fps)"
+      row    = 11
+      column = 7
+      width  = 6
+      height = 3
+
+      nrql_query {
+        query = "SELECT average(encodedFps) AS 'エンコード', average(ticksPerSecond) AS '取り込み', average(targetFps) AS '目標' ${local.publish_health} TIMESERIES AUTO"
+      }
+    }
+
+    widget_line {
+      title  = "送信: エンコードの詰まりと relay の往復"
+      row    = 14
+      column = 1
+      width  = 6
+      height = 3
+
+      nrql_query {
+        query = "SELECT sum(backloggedFrames) AS '詰まって送らなかったフレーム', max(queued) AS 'エンコード待ち (最大)', average(relayRttMs) AS 'relay の往復 (ms)' ${local.publish_health} TIMESERIES AUTO"
+      }
+    }
+
+    widget_table {
+      title  = "送信: 部屋ごと"
+      row    = 14
+      column = 7
+      width  = 6
+      height = 3
+
+      nrql_query {
+        query = "SELECT count(*) AS '件数', average(encodedMbps) AS 'エンコード Mbps', average(sentMbps) AS '送信 Mbps', average(encodedFps) AS 'fps', sum(backloggedFrames) AS '詰まり', latest(tiles) AS '台数', percentage(count(*), WHERE relayConnected IS false) AS 'relay 切断 (%)' ${local.publish_health} FACET room, kind, codec, userAgentName, userAgentOS LIMIT 50"
+      }
+    }
+
+    widget_table {
+      title  = "映像のエラー"
+      row    = 17
+      column = 1
+      width  = 12
+      height = 4
+
+      nrql_query {
+        query = "SELECT count(*) AS '件数', uniqueCount(session) AS 'セッション', latest(codec) AS 'コーデック', latest(receivedMbps) AS '受信 Mbps', latest(videoFps) AS 'fps', latest(userAgentOS) AS 'OS' ${local.stream_errors} FACET context, stage, errorMessage, room, userAgentName LIMIT 50"
       }
     }
   }

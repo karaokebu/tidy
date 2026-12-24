@@ -258,6 +258,7 @@ export const createTileClient = (roomId: string) => {
             const region = store.getSnapshot().stream?.track?.region;
             return region ? region.x + region.width / 2 : null;
           },
+          wsRttMs: () => clock.stats().rttMs,
         }),
         key,
       };

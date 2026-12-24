@@ -15,6 +15,7 @@ import {
   VIDEO_EFFECTS,
   type VideoEffect,
 } from "#/pages/puzzle-admin/model/effects.ts";
+import { publishHealth, type PublishCounters } from "#/pages/puzzle-admin/model/publish-health.ts";
 import { openStreamPublisher } from "#/pages/puzzle-admin/model/stream-publisher.ts";
 import {
   openCamera,
@@ -25,7 +26,7 @@ import {
 } from "#/pages/puzzle-admin/model/video-capture.ts";
 import { createWallEncoder, type WallEncoder } from "#/pages/puzzle-admin/model/wall-encoder.ts";
 import { createCleanup } from "#/shared/lib/cleanup.ts";
-import { reportError } from "#/shared/lib/monitoring.ts";
+import { reportError, reportSample, type Attributes } from "#/shared/lib/monitoring.ts";
 import { createServerClock, type ConnectionStatus } from "#/shared/lib/realtime.ts";
 import { createStore } from "#/shared/lib/store.ts";
 
@@ -72,6 +73,10 @@ export const createPublishController = (roomId: string) => {
   let startAt = 0;
   let stillRun: { url: string; result: Promise<string> } | null = null;
   let pendingStill: string | null = null;
+  let health: Attributes = {};
+  const report = (context: string, error: unknown) => {
+    reportError(context, error, { ...health, room: roomId });
+  };
   const store = createStore<PublishSnapshot>({
     crops: [],
     effect: "none",
@@ -105,7 +110,7 @@ export const createPublishController = (roomId: string) => {
 
   const follow = (current: Session, plan: StreamPlan) => {
     current.encoder.prepare(plan, current.capture.size()).catch((error: unknown) => {
-      reportError("Failed to prepare the new crop plan", error);
+      report("Failed to prepare the new crop plan", error);
       if (session === current) {
         fail(current.still, "Couldn't switch the layout");
       }
@@ -145,7 +150,7 @@ export const createPublishController = (roomId: string) => {
           const attempt = { lost: false };
           const opened = await openStreamPublisher({
             onClosed: (error) => {
-              reportError("Lost the connection to the relay", error);
+              report("Lost the connection to the relay", error);
               attempt.lost = true;
               relay.publisher?.close();
               relay.publisher = null;
@@ -176,7 +181,7 @@ export const createPublishController = (roomId: string) => {
       const reconnecting = setInterval(() => {
         if (relay.publisher === null && !relay.connecting) {
           connectRelay().catch((error: unknown) => {
-            reportError("Failed to reconnect to the relay", error);
+            report("Failed to reconnect to the relay", error);
           });
         }
       }, 2000);
@@ -188,7 +193,7 @@ export const createPublishController = (roomId: string) => {
         bitsPerPixel: timing.bitsPerPixel,
         frameRate: timing.frameRate,
         onError: (error) => {
-          reportError("Publishing the video failed", error);
+          report("Publishing the video failed", error);
           fail(still, "The video stopped");
         },
         onFrame: (frame) => {
@@ -210,7 +215,9 @@ export const createPublishController = (roomId: string) => {
       let lastGroup = -1;
       let lastCapturedAt = 0;
       let heldFor = 0;
+      let ticks = 0;
       const ticker = setInterval(() => {
+        ticks++;
         const waiting = source.kind === "file" && clock.now() < startAt;
         const holding = waiting && heldFor !== startAt && !capture.playback.paused();
         const releasing = !waiting && heldFor !== 0;
@@ -218,7 +225,7 @@ export const createPublishController = (roomId: string) => {
           heldFor = holding ? startAt : 0;
           if (capture.playback.paused() !== holding) {
             capture.playback.toggle().catch((error: unknown) => {
-              reportError("Failed to hold the video for the countdown", error);
+              report("Failed to hold the video for the countdown", error);
             });
           }
         }
@@ -243,6 +250,42 @@ export const createPublishController = (roomId: string) => {
         clearInterval(ticker);
       });
 
+      let measured: { at: number; counters: PublishCounters | null } = {
+        at: performance.now(),
+        counters: null,
+      };
+      const sampling = setInterval(() => {
+        (relay.publisher?.stats() ?? Promise.resolve(null))
+          .catch(() => null)
+          .then((transport) => {
+            if (!cleanup.isPending()) {
+              return;
+            }
+            const at = performance.now();
+            const counters = { encoder: encoder.stats(), ticks, transport };
+            health = {
+              ...publishHealth({
+                current: counters,
+                elapsedMs: at - measured.at,
+                previous: measured.counters,
+              }),
+              kind: source.kind,
+              targetFps: timing.frameRate,
+              tiles: store.getSnapshot().plan?.tiles.length ?? 0,
+              visible: document.visibilityState === "visible",
+            };
+            measured = { at, counters };
+            reportSample("publishHealth", { ...health, room: roomId });
+          })
+          .catch((error: unknown) => {
+            console.warn("Could not measure the stream", error);
+          });
+      }, 10_000);
+      cleanup.add(() => {
+        clearInterval(sampling);
+        health = {};
+      });
+
       const audible =
         source.kind === "file" && capture.audible
           ? await openAudioCapture(
@@ -260,7 +303,7 @@ export const createPublishController = (roomId: string) => {
                 }
               },
             ).catch((error: unknown) => {
-              reportError("Could not capture the sound of the video", error);
+              report("Could not capture the sound of the video", error);
               return null;
             })
           : null;
@@ -300,7 +343,7 @@ export const createPublishController = (roomId: string) => {
       announce?.(true);
       return "";
     } catch (error) {
-      reportError("Failed to start publishing", error);
+      report("Failed to start publishing", error);
       cleanup.run();
       if (!still) {
         update({ status: "failed" });
@@ -340,7 +383,7 @@ export const createPublishController = (roomId: string) => {
       update({ relayCat, relayUrl });
       if (relayUrl && pendingStill !== null && !session) {
         showStill(pendingStill).catch((error: unknown) => {
-          reportError("Failed to show the picture", error);
+          report("Failed to show the picture", error);
         });
       }
     }
@@ -434,7 +477,7 @@ export const createPublishController = (roomId: string) => {
       current?.capture.playback
         .toggle()
         .catch((error: unknown) => {
-          reportError("Failed to switch the source on or off", error);
+          report("Failed to switch the source on or off", error);
         })
         .then(() => {
           if (session !== current) {
@@ -448,7 +491,7 @@ export const createPublishController = (roomId: string) => {
           }
         })
         .catch((error: unknown) => {
-          reportError("Failed to report the source state", error);
+          report("Failed to report the source state", error);
         });
     },
     toggleSound: () => {

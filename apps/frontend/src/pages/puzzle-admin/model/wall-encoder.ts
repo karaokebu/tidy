@@ -18,7 +18,9 @@ type EncodeRequest = {
 };
 
 type FrameEncoder = {
-  encode: (request: Omit<EncodeRequest, "source">) => void;
+  label: string;
+  queued: () => number;
+  encode: (request: Omit<EncodeRequest, "source">) => "encoded" | "thinned" | "backlogged";
   close: () => void;
 };
 
@@ -105,8 +107,11 @@ const openFrameEncoder = async ({
       }
     },
     encode: ({ image, capturedAt, keyFrame }) => {
-      if (!keyFrame && (encoder.encodeQueueSize > 2 || capturedAt - encodedAt < minIntervalMs)) {
-        return;
+      if (!keyFrame && capturedAt - encodedAt < minIntervalMs) {
+        return "thinned";
+      }
+      if (!keyFrame && encoder.encodeQueueSize > 2) {
+        return "backlogged";
       }
       encodedAt = capturedAt;
       ctx.drawImage(
@@ -123,7 +128,10 @@ const openFrameEncoder = async ({
       const frame = new VideoFrame(ctx.canvas, { timestamp: Math.round(capturedAt * 1000) });
       encoder.encode(frame, { keyFrame });
       frame.close();
+      return "encoded";
     },
+    label: `${config.codec} ${config.width}×${config.height}@${config.framerate ?? 0}`,
+    queued: () => (encoder.state === "closed" ? 0 : encoder.encodeQueueSize),
   };
 };
 
@@ -136,6 +144,7 @@ export const createWallEncoder = ({
 }: WallEncoderOptions) => {
   let active: Layout | null = null;
   let pending: Layout | null = null;
+  const counted = { backlogged: 0, bytes: 0, frames: 0 };
 
   return {
     close: () => {
@@ -152,8 +161,12 @@ export const createWallEncoder = ({
         pending = null;
         onSwitch(switching.tiles);
       }
-      if (active?.source === source) {
-        active.encoder?.encode({ capturedAt, image, keyFrame: keyFrame || switching !== null });
+      if (
+        active?.source === source &&
+        active.encoder?.encode({ capturedAt, image, keyFrame: keyFrame || switching !== null }) ===
+          "backlogged"
+      ) {
+        counted.backlogged++;
       }
     },
     prepare: async ({ layoutVersion, switchAt, tiles }: StreamPlan, source: SourceSize) => {
@@ -174,6 +187,8 @@ export const createWallEncoder = ({
             onError,
             onFrame: (frame) => {
               if (active === layout) {
+                counted.frames++;
+                counted.bytes += frame.data.byteLength;
                 onFrame(frame);
               }
             },
@@ -187,7 +202,14 @@ export const createWallEncoder = ({
       layout.encoder = encoder;
       layout.ready = true;
     },
+    stats: () => ({
+      ...counted,
+      codec: active?.encoder?.label ?? null,
+      queued: active?.encoder?.queued() ?? 0,
+    }),
   };
 };
 
 export type WallEncoder = ReturnType<typeof createWallEncoder>;
+
+export type WallEncoderStats = ReturnType<WallEncoder["stats"]>;
