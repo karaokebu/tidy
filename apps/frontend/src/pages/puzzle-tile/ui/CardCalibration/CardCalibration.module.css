@@ -78,7 +78,6 @@
 .model {
   display: block;
   width: 100%;
-  opacity: 0.45;
 }
 
 @media (forced-colors: active) {

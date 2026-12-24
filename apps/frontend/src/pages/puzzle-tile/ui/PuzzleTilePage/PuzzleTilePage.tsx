@@ -72,7 +72,7 @@ export const PuzzleTilePage = ({ roomId, client, debug }: PuzzleTilePageProps) =
               <LiveStatus>
                 {
                   {
-                    calibrate: "Adjust to your student ID",
+                    calibrate: "Adjust to a bank card",
                     connecting: {
                       closed: "This room was closed",
                       connecting: "Joining the room…",
