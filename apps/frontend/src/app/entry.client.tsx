@@ -5,14 +5,18 @@ import { hydrateRoot } from "react-dom/client";
 import { HydratedRouter } from "react-router/dom";
 import { z } from "zod";
 
+import { setErrorReporter } from "#/shared/lib/monitoring.ts";
+
 const newRelic = z
   .looseObject({
     info: z.looseObject({ applicationID: z.coerce.string(), licenseKey: z.string() }),
   })
   .safeParse(import.meta.env.NEW_RELIC_BROWSER_CONFIG);
 if (newRelic.success) {
-  // oxlint-disable-next-line no-new -- エージェントは生成するだけで動き始める
-  new BrowserAgent(newRelic.data);
+  const agent = new BrowserAgent(newRelic.data);
+  setErrorReporter((error, attributes) => {
+    agent.noticeError(error, attributes);
+  });
 }
 
 startTransition(() => {
