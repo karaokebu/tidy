@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  bodySizeFor,
   cardWidthForKey,
   clampCardWidth,
   detectDevice,
@@ -22,6 +23,9 @@ const info = (patch: Partial<ScreenInfo>): ScreenInfo => ({
   ...patch,
 });
 
+const detectAndroid = (model: string, screenWidth: number, screenHeight: number) =>
+  detectDevice(info({ dpr: 2, model, screenHeight, screenWidth, userAgent: androidUa }));
+
 describe("detectDevice", () => {
   it("looks up an iPhone from its screen size and pixel ratio", () => {
     const { size } = detectDevice(info({}));
@@ -34,6 +38,20 @@ describe("detectDevice", () => {
     expect(detectDevice(info({ screenHeight: 393, screenWidth: 852 })).size.sizeSource).toBe(
       "catalog",
     );
+  });
+
+  it.each([
+    { body: [84.1, 117.8], screen: [466, 678], screenMm: 77.2 },
+    { body: [117.8, 164.6], screen: [951, 669], screenMm: 110.9 },
+  ])("looks up iPhone Duo with a $screen screen", ({ body, screen: [width, height], screenMm }) => {
+    const { size } = detectDevice(info({ screenHeight: height, screenWidth: width }));
+    expect(size).toMatchObject({
+      bodyHeightMm: body[1],
+      bodyWidthMm: body[0],
+      label: "iPhone Duo",
+      sizeSource: "catalog",
+    });
+    expect(size.mmPerPx * Math.min(width, height)).toBeCloseTo(screenMm, 1);
   });
 
   it("falls back to an estimate when two models share the same screen", () => {
@@ -135,5 +153,44 @@ describe("cardWidthForKey", () => {
 
   it("関係のないキーでは null を返す", () => {
     expect(cardWidthForKey("Enter", 300, 390)).toBeNull();
+  });
+});
+
+describe("detectDevice with Android model codes", () => {
+  it.each([
+    { body: 71.7, label: "Galaxy S26", model: "SC-51G", screen: [360, 780] },
+    { body: 165.8, label: "Galaxy Tab S9", model: "SM-X716B", screen: [800, 1280] },
+    { body: 165.8, label: "Galaxy Tab S9 FE", model: "SM-X510", screen: [1280, 800] },
+    { body: 74, label: "Pixel 4a (5G)", model: "Pixel 4a (5G)", screen: [412, 892] },
+    { body: 76.6, label: "Pixel 11 Pro XL", model: "Pixel 11 Pro XL", screen: [448, 997] },
+    { body: 169, label: "Pixel Tablet", model: "Pixel Tablet", screen: [1280, 800] },
+    { body: 173.4, label: "Xiaomi Pad 7", model: "2410CRP4CG", screen: [1067, 1600] },
+    { body: 173.4, label: "Xiaomi Pad 8 Pro", model: "25091RP04G", screen: [1067, 1600] },
+    { body: 137.4, label: "Fire HD 8 (12th Gen)", model: "KFRASWI", screen: [800, 1280] },
+    { body: 78, label: "Galaxy A25 5G", model: "SC-53F", screen: [360, 800] },
+    { body: 76.5, label: "Galaxy A25 5G", model: "SM-A256B", screen: [360, 780] },
+  ])("recognizes $model", ({ body, label, model, screen: [width, height] }) => {
+    expect(detectAndroid(model, width, height).size).toMatchObject({
+      bodyWidthMm: body,
+      label,
+      sizeSource: "catalog",
+    });
+  });
+
+  it("tells whether a foldable is open from the screen's aspect ratio", () => {
+    expect(detectAndroid("SM-F966Q", 360, 840).size.bodyWidthMm).toBe(72.8);
+    expect(detectAndroid("SM-F966Q", 656, 728).size.bodyWidthMm).toBe(143.2);
+  });
+
+  it("estimates when the screen does not match the listed one", () => {
+    expect(detectAndroid("SM-F766B", 474, 524).size.sizeSource).toBe("estimate");
+  });
+});
+
+describe("bodySizeFor", () => {
+  it("swaps the sides of a device that is landscape by default", () => {
+    const { size } = detectAndroid("Pixel Tablet", 1280, 800);
+    expect(bodySizeFor(size, { height: 800, width: 1280 })).toEqual({ height: 169, width: 258 });
+    expect(bodySizeFor(size, { height: 1280, width: 800 })).toEqual({ height: 258, width: 169 });
   });
 });
