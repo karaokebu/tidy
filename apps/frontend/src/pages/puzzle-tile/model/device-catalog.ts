@@ -419,6 +419,14 @@ export const detectDevice = (info: ScreenInfo): Detection => {
   };
 };
 
+export const bodySizeFor = (
+  { bodyWidthMm, bodyHeightMm }: DeviceSize,
+  display: { width: number; height: number },
+) =>
+  display.width > display.height
+    ? { height: bodyWidthMm, width: bodyHeightMm }
+    : { height: bodyHeightMm, width: bodyWidthMm };
+
 export const CARD_SHORT_SIDE_MM = 53.98;
 
 export const CARD_WIDTH_MIN_PX = 120;

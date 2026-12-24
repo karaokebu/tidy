@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  bodySizeFor,
   cardWidthForKey,
   clampCardWidth,
   detectDevice,
@@ -167,5 +168,13 @@ describe("detectDevice with Android model codes", () => {
 
   it("estimates when the screen does not match the listed one", () => {
     expect(detectAndroid("SM-F766B", 474, 524).size.sizeSource).toBe("estimate");
+  });
+});
+
+describe("bodySizeFor", () => {
+  it("swaps the sides of a device that is landscape by default", () => {
+    const { size } = detectAndroid("Pixel Tablet", 1280, 800);
+    expect(bodySizeFor(size, { height: 800, width: 1280 })).toEqual({ height: 169, width: 258 });
+    expect(bodySizeFor(size, { height: 1280, width: 800 })).toEqual({ height: 258, width: 169 });
   });
 });
