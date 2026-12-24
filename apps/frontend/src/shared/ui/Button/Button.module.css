@@ -28,6 +28,16 @@
   backdrop-filter: none;
 }
 
+.compact {
+  min-height: 2.5rem;
+  padding: 0.25rem 0.875rem;
+  font-size: 0.875rem;
+}
+
+.compact:has(.icon) {
+  padding-left: 0.75rem;
+}
+
 .content {
   display: inline-flex;
   gap: 0.5rem;

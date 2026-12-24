@@ -9,6 +9,7 @@ type GlassDialogProps = {
   title: string;
   children?: ReactNode;
   titleClassName?: string;
+  titleAction?: ReactNode;
   describedBy?: string;
   alert?: boolean;
 } & ({ ref: Ref<HTMLDialogElement>; openOnMount?: never } | { ref?: never; openOnMount: true });
@@ -18,11 +19,20 @@ export const GlassDialog = ({
   title,
   children,
   titleClassName,
+  titleAction,
   describedBy,
   alert = false,
   openOnMount,
 }: GlassDialogProps) => {
   const titleId = useId();
+  const heading = (
+    <h2
+      id={titleId}
+      className={titleClassName ? `${styles.title} ${titleClassName}` : styles.title}
+    >
+      {title}
+    </h2>
+  );
   return (
     <dialog
       ref={
@@ -40,12 +50,14 @@ export const GlassDialog = ({
       aria-describedby={describedBy}
       className={styles.dialog}
     >
-      <h2
-        id={titleId}
-        className={titleClassName ? `${styles.title} ${titleClassName}` : styles.title}
-      >
-        {title}
-      </h2>
+      {titleAction ? (
+        <div className={styles.header}>
+          {heading}
+          {titleAction}
+        </div>
+      ) : (
+        heading
+      )}
       {children}
       <form method="dialog">
         <Button type="submit" className={styles.close} aria-label="Close">

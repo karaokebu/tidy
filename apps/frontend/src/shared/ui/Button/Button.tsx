@@ -10,6 +10,7 @@ type ButtonProps = Omit<ComponentProps<"button">, "type"> & {
   to?: string;
   type?: "button" | "submit";
   variant?: "primary" | "secondary";
+  size?: "regular" | "compact";
   icon?: ReactNode;
   direction?: "forward" | "back";
   pending?: boolean;
@@ -21,6 +22,7 @@ export const Button = ({
   className,
   type = "button",
   variant = "secondary",
+  size = "regular",
   icon,
   direction,
   pending = false,
@@ -32,7 +34,7 @@ export const Button = ({
 }: ButtonProps) => {
   const navigation = useNavigation();
   const base = variant === "primary" ? styles.primary : styles.button;
-  const classes = className ? `${base} ${className}` : base;
+  const classes = [base, size === "compact" && styles.compact, className].filter(Boolean).join(" ");
   const content = (
     <>
       <span className={styles.content}>

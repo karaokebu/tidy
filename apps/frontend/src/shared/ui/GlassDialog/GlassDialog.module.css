@@ -58,6 +58,14 @@ button.close {
   translate: -50% 0;
 }
 
+.header {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+  justify-self: stretch;
+}
+
 .title {
   margin: 0;
   font-size: 1.25rem;
