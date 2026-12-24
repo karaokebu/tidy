@@ -26,10 +26,10 @@ const topEdgeLine = (rect: Rect, rotation: number, inset: number) => {
 };
 
 export const cropMarks = (video: { width: number }, crops: readonly TileCrop[]) =>
-  crops.map(({ track, rotation, source }) => ({
+  crops.map(({ id, rotation, source }) => ({
+    id,
     marker: topEdgeLine(source, rotation, video.width * 0.012),
     rect: source,
-    track,
   }));
 
 export const previewShapes = (placements: readonly Placement[], tiles: readonly RoomTile[]) => {

@@ -10,7 +10,7 @@ import {
   type AudioChunk,
 } from "#/shared/lib/moq/index.ts";
 
-import type { EncodedFrame } from "#/pages/puzzle-admin/model/tile-encoders.ts";
+import type { EncodedFrame } from "#/pages/puzzle-admin/model/wall-encoder.ts";
 
 type TrackFrame = { payload: Uint8Array; timestamp: Moq.Time.Timestamp };
 

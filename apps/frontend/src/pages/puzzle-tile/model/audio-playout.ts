@@ -3,6 +3,19 @@ import { STREAM_TIMING } from "tiling-puzzle";
 
 import { STREAM_AUDIO, type AudioChunk } from "#/shared/lib/moq/index.ts";
 
+type MonoChunk = { capturedAt: number; samples: Int16Array };
+
+export const mixForPosition = (
+  { left, right }: Pick<AudioChunk, "left" | "right">,
+  position: number,
+): Int16Array => {
+  const angle = (Math.min(1, Math.max(0, position)) * Math.PI) / 2;
+  const [gainLeft, gainRight] = [Math.cos(angle), Math.sin(angle)];
+  return Int16Array.from(left, (l, i) =>
+    Math.round(Math.min(32_767, Math.max(-32_767, l * gainLeft + (right[i] ?? 0) * gainRight))),
+  );
+};
+
 const SCHEDULE = {
   aheadMs: 300,
   joinSeconds: 0.025,
@@ -22,7 +35,7 @@ export const planChunkStart = (
   return start > currentTime ? start : null;
 };
 
-const playAt = (chunk: AudioChunk) => chunk.capturedAt + STREAM_TIMING.playoutDelayMs;
+const playAt = (chunk: MonoChunk) => chunk.capturedAt + STREAM_TIMING.playoutDelayMs;
 
 const contextTimeAt = (context: AudioContext, serverTime: number, serverNow: number) => {
   const latency = context.outputLatency || context.baseLatency || 0;
@@ -52,7 +65,7 @@ const wakeSound = () => {
 const WAKE_EVENTS = ["pointerdown", "touchend", "click"];
 
 export const openAudioPlayout = (now: () => number) => {
-  let pending: AudioChunk[] = [];
+  let pending: MonoChunk[] = [];
   let previousEnd: number | null = null;
   const playing = new Set<AudioBufferSourceNode>();
   preferMediaPlayback();
@@ -60,7 +73,7 @@ export const openAudioPlayout = (now: () => number) => {
     window.addEventListener(type, wakeSound, { capture: true });
   }
 
-  const playChunk = (output: AudioContext, chunk: AudioChunk, start: number) => {
+  const playChunk = (output: AudioContext, chunk: MonoChunk, start: number) => {
     const buffer = output.createBuffer(1, chunk.samples.length, STREAM_AUDIO.sampleRate);
     buffer.getChannelData(0).set(Float32Array.from(chunk.samples, (s) => s / 32_768));
     const node = output.createBufferSource();
@@ -105,7 +118,7 @@ export const openAudioPlayout = (now: () => number) => {
       playing.clear();
       pending = [];
     },
-    push: (chunk: AudioChunk) => {
+    push: (chunk: MonoChunk) => {
       pending = [...pending.filter((p) => p.capturedAt !== chunk.capturedAt), chunk]
         .toSorted((a, b) => a.capturedAt - b.capturedAt)
         .slice(-SCHEDULE.maxPending);
