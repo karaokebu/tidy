@@ -123,6 +123,7 @@ export const attachFluidCanvas = (canvas: HTMLCanvasElement) => {
   const time = gl.getUniformLocation(program, "time");
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   let frame = 0;
+  let resizeFrame = 0;
   let drawnAt = 0;
 
   const draw = (now: number) => {
@@ -140,19 +141,24 @@ export const attachFluidCanvas = (canvas: HTMLCanvasElement) => {
       draw(performance.now());
     }
   };
-  const observer = new ResizeObserver(() => {
+  const resize = () => {
     const scale = LONG_SIDE_PX / Math.max(canvas.clientWidth, canvas.clientHeight, 1);
     canvas.width = Math.max(Math.round(canvas.clientWidth * scale), 1);
     canvas.height = Math.max(Math.round(canvas.clientHeight * scale), 1);
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.uniform2f(resolution, canvas.width, canvas.height);
     restart();
+  };
+  const observer = new ResizeObserver(() => {
+    cancelAnimationFrame(resizeFrame);
+    resizeFrame = requestAnimationFrame(resize);
   });
   observer.observe(canvas);
   reducedMotion.addEventListener("change", restart);
 
   return () => {
     cancelAnimationFrame(frame);
+    cancelAnimationFrame(resizeFrame);
     observer.disconnect();
     reducedMotion.removeEventListener("change", restart);
   };
