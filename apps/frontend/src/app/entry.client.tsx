@@ -5,7 +5,7 @@ import { hydrateRoot } from "react-dom/client";
 import { HydratedRouter } from "react-router/dom";
 import { z } from "zod";
 
-import { setErrorReporter } from "#/shared/lib/monitoring.ts";
+import { reportError, setErrorReporter } from "#/shared/lib/monitoring.ts";
 
 const newRelic = z
   .looseObject({
@@ -25,5 +25,17 @@ startTransition(() => {
     <StrictMode>
       <HydratedRouter />
     </StrictMode>,
+    {
+      onRecoverableError: (error) => {
+        if (
+          error instanceof DOMException &&
+          (error.name === "AbortError" ||
+            /Document hidden|Viewport size changed/.test(error.message))
+        ) {
+          return;
+        }
+        reportError("React recovered from an error", error);
+      },
+    },
   );
 });
