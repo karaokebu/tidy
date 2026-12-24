@@ -1,0 +1,33 @@
+.icon {
+  display: block;
+}
+
+.card {
+  fill: var(--color-surface);
+  fill-opacity: 0.5;
+}
+
+.chip {
+  fill: var(--color-on-surface);
+  fill-opacity: 0.6;
+}
+
+.contacts {
+  fill: none;
+  stroke: var(--color-surface);
+  stroke-opacity: 0.6;
+  stroke-width: 1.4;
+}
+
+.contactless {
+  fill: none;
+  stroke: var(--color-on-surface);
+  stroke-opacity: 0.6;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}
+
+.line {
+  fill: var(--color-on-surface);
+  fill-opacity: 0.3;
+}

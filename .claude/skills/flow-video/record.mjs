@@ -15,7 +15,7 @@ const EDGES = ["top", "right", "bottom", "left"];
 const COLUMNS = [
   { name: "admin", sub: "部屋を作って開始する", title: "管理者 (ホスト)", x: 90 },
   { name: "p1", sub: "iPhone", title: "参加者 1", x: 593 },
-  { name: "p2", sub: "Android (学生証でサイズ合わせ)", title: "参加者 2", x: 1096 },
+  { name: "p2", sub: "Android (カードでサイズ合わせ)", title: "参加者 2", x: 1096 },
 ];
 
 rmSync(OUT, { force: true, recursive: true });
