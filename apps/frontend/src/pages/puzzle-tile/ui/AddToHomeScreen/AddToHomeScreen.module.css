@@ -11,6 +11,7 @@
 }
 
 .lead {
+  composes: ink from "#/shared/ui/FluidBackdrop/FluidBackdrop.module.css";
   font-size: 0.875rem;
   font-weight: 700;
 }
