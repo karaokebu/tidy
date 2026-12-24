@@ -1,7 +1,9 @@
 import { loadImage } from "#/entities/puzzle/index.ts";
 
+export type SourceSize = { width: number; height: number };
+
 export type VideoCapture = {
-  size: { width: number; height: number };
+  size: () => SourceSize;
   image: CanvasImageSource;
   audible: HTMLMediaElement | null;
   stop: () => void;
@@ -33,6 +35,7 @@ export const openCamera = async (frameRate: number): Promise<VideoCapture> => {
     video.srcObject = null;
   };
   await turnOn();
+  let size: SourceSize = { height: video.videoHeight, width: video.videoWidth };
   return {
     audible: null,
     image: video,
@@ -47,7 +50,13 @@ export const openCamera = async (frameRate: number): Promise<VideoCapture> => {
         }
       },
     },
-    size: { height: video.videoHeight, width: video.videoWidth },
+    size: () => {
+      const { videoHeight: height, videoWidth: width } = video;
+      if (width > 0 && height > 0 && (width !== size.width || height !== size.height)) {
+        size = { height, width };
+      }
+      return size;
+    },
     stop: turnOff,
   };
 };
@@ -64,6 +73,7 @@ export const openFile = async (file: File): Promise<VideoCapture> => {
     URL.revokeObjectURL(video.src);
     throw error;
   }
+  const size = { height: video.videoHeight, width: video.videoWidth };
   return {
     audible: video,
     image: video,
@@ -80,7 +90,7 @@ export const openFile = async (file: File): Promise<VideoCapture> => {
         }
       },
     },
-    size: { height: video.videoHeight, width: video.videoWidth },
+    size: () => size,
     stop: () => {
       video.pause();
       URL.revokeObjectURL(video.src);
@@ -90,6 +100,7 @@ export const openFile = async (file: File): Promise<VideoCapture> => {
 
 export const openStill = async (url: string): Promise<VideoCapture> => {
   const image = await loadImage(url);
+  const size = { height: image.naturalHeight, width: image.naturalWidth };
   return {
     audible: null,
     image,
@@ -100,7 +111,7 @@ export const openStill = async (url: string): Promise<VideoCapture> => {
         await Promise.resolve();
       },
     },
-    size: { height: image.naturalHeight, width: image.naturalWidth },
+    size: () => size,
     stop: () => {},
   };
 };

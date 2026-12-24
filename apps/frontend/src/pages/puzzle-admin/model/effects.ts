@@ -1,10 +1,10 @@
-import type { VideoCapture } from "#/pages/puzzle-admin/model/video-capture.ts";
+import type { SourceSize } from "#/pages/puzzle-admin/model/video-capture.ts";
 
 export const VIDEO_EFFECTS = ["none", "blur", "grayscale", "sepia", "invert"] as const;
 
 export type VideoEffect = (typeof VIDEO_EFFECTS)[number];
 
-export const createEffectStage = ({ width, height }: VideoCapture["size"]) => {
+export const createEffectStage = ({ width, height }: SourceSize) => {
   const ctx = new OffscreenCanvas(width, height).getContext("2d");
   if (!ctx) {
     throw new Error("Could not set up the canvas");
