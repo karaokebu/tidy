@@ -41,7 +41,7 @@ export type PublishSnapshot = {
 
 const TIMING = {
   still: { bitsPerPixel: 0.15, frameRate: 5 },
-  video: { bitsPerPixel: 0.05, frameRate: 60 },
+  video: { bitsPerPixel: 0.05, frameRate: 30 },
 } as const;
 
 type Source = { kind: "camera" } | { kind: "file"; file: File } | { kind: "still"; url: string };
