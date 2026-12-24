@@ -40,6 +40,20 @@ describe("detectDevice", () => {
     );
   });
 
+  it.each([
+    { body: [84.1, 117.8], screen: [466, 678], screenMm: 77.2 },
+    { body: [117.8, 164.6], screen: [951, 669], screenMm: 110.9 },
+  ])("looks up iPhone Duo with a $screen screen", ({ body, screen: [width, height], screenMm }) => {
+    const { size } = detectDevice(info({ screenHeight: height, screenWidth: width }));
+    expect(size).toMatchObject({
+      bodyHeightMm: body[1],
+      bodyWidthMm: body[0],
+      label: "iPhone Duo",
+      sizeSource: "catalog",
+    });
+    expect(size.mmPerPx * Math.min(width, height)).toBeCloseTo(screenMm, 1);
+  });
+
   it("falls back to an estimate when two models share the same screen", () => {
     const detection = detectDevice(info({ screenHeight: 812, screenWidth: 375 }));
     expect(detection.size.sizeSource).toBe("estimate");
@@ -151,6 +165,8 @@ describe("detectDevice with Android model codes", () => {
     { body: 76.6, label: "Pixel 11 Pro XL", model: "Pixel 11 Pro XL", screen: [448, 997] },
     { body: 169, label: "Pixel Tablet", model: "Pixel Tablet", screen: [1280, 800] },
     { body: 173.4, label: "Xiaomi Pad 7", model: "2410CRP4CG", screen: [1067, 1600] },
+    { body: 173.4, label: "Xiaomi Pad 8 Pro", model: "25091RP04G", screen: [1067, 1600] },
+    { body: 137.4, label: "Fire HD 8 (12th Gen)", model: "KFRASWI", screen: [800, 1280] },
     { body: 78, label: "Galaxy A25 5G", model: "SC-53F", screen: [360, 800] },
     { body: 76.5, label: "Galaxy A25 5G", model: "SM-A256B", screen: [360, 780] },
   ])("recognizes $model", ({ body, label, model, screen: [width, height] }) => {
