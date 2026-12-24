@@ -7,7 +7,6 @@ import {
   MagicWandIcon,
   PauseIcon,
   PlayIcon,
-  ShuffleIcon,
   SpeakerHighIcon,
   SpeakerSlashIcon,
   SwapIcon,
@@ -30,8 +29,6 @@ type StageDialogProps = {
   crops: boolean;
   playing: boolean;
   changeVideoId?: string;
-  canShuffle?: boolean;
-  onShuffle?: () => void;
   children?: ReactNode;
 };
 
@@ -42,8 +39,6 @@ export const StageDialog = ({
   crops,
   playing,
   changeVideoId,
-  canShuffle,
-  onShuffle,
   children,
 }: StageDialogProps) => (
   <dialog
@@ -134,7 +129,7 @@ export const StageDialog = ({
               }
             </span>
           </VisuallyHidden>
-          {changeVideoId !== undefined && !playing && (
+          {changeVideoId !== undefined && (
             <Button
               className={styles.control}
               tooltip="Change video"
@@ -143,19 +138,6 @@ export const StageDialog = ({
               }}
             >
               <SwapIcon weight="bold" aria-hidden="true" />
-            </Button>
-          )}
-          {onShuffle && (
-            <Button
-              className={styles.control}
-              disabled={!canShuffle}
-              tooltip="Shuffle"
-              aria-haspopup="dialog"
-              onClick={(event) => {
-                morphStageDialog(event.currentTarget.closest("dialog"), false, onShuffle);
-              }}
-            >
-              <ShuffleIcon weight="bold" aria-hidden="true" />
             </Button>
           )}
         </div>
