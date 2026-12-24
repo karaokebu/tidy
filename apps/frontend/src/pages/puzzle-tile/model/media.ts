@@ -1,5 +1,6 @@
 import { mixForPosition, openAudioPlayout } from "#/pages/puzzle-tile/model/audio-playout.ts";
-import { reportError } from "#/shared/lib/monitoring.ts";
+import { networkInfo, streamHealth } from "#/pages/puzzle-tile/model/stream-health.ts";
+import { reportError, reportSample } from "#/shared/lib/monitoring.ts";
 import {
   openFrameDecoder,
   openStreamSubscriber,
@@ -30,10 +31,12 @@ export const openLiveMedia = (
   {
     now,
     position,
+    wsRttMs,
     onStatus,
   }: {
     now: () => number;
     position: () => number | null;
+    wsRttMs: () => number | null;
     onStatus: (status: LiveMediaStatus) => void;
   },
 ): PuzzleMedia => {
@@ -52,6 +55,30 @@ export const openLiveMedia = (
     }
   };
 
+  let measured: { at: number; stats: FrameDecoderStats | null } = {
+    at: performance.now(),
+    stats: null,
+  };
+  const measure = () => {
+    const at = performance.now();
+    const stats = decoder?.stats() ?? null;
+    const health = streamHealth({
+      current: stats,
+      elapsedMs: at - measured.at,
+      network: networkInfo(),
+      previous: measured.stats,
+      wsRttMs: wsRttMs(),
+    });
+    measured = { at, stats };
+    return { ...health, status: reported };
+  };
+  const sampling = setInterval(() => {
+    const health = measure();
+    if (document.visibilityState === "visible") {
+      reportSample("streamHealth", health);
+    }
+  }, 10_000);
+
   const teardown = () => {
     subscriber?.close();
     subscriber = null;
@@ -67,16 +94,7 @@ export const openLiveMedia = (
       }
       failed = true;
       failures++;
-      const stats = decoder?.stats();
-      reportError("The live video was interrupted", error, {
-        codec: stats?.codec ?? null,
-        dropped: stats?.dropped ?? null,
-        failures,
-        queued: stats?.queued ?? null,
-        received: stats?.received ?? null,
-        shown: stats?.shown ?? null,
-        stage,
-      });
+      reportError("The live video was interrupted", error, { ...measure(), failures, stage });
       teardown();
       report(failures >= 3 ? "error" : "loading");
       retry = setTimeout(() => {
@@ -84,6 +102,7 @@ export const openLiveMedia = (
         connect();
       }, 2000);
     };
+    measured = { at: performance.now(), stats: null };
     const current = openFrameDecoder(now, (error) => {
       scheduleRetry("decode", error);
     });
@@ -123,6 +142,7 @@ export const openLiveMedia = (
   return {
     dispose: () => {
       disposed = true;
+      clearInterval(sampling);
       sound.close();
       if (retry !== null) {
         clearTimeout(retry);

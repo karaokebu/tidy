@@ -1,9 +1,12 @@
+import {
+  networkInfo,
+  perSecond,
+  type NetworkInfo,
+} from "#/pages/puzzle-tile/model/stream-health.ts";
 import { createStore } from "#/shared/lib/store.ts";
 
 import type { TileClient } from "#/pages/puzzle-tile/model/tile-client.ts";
 import type { FrameDecoderStats } from "#/shared/lib/moq/index.ts";
-
-type NetworkInfo = { type?: string; effectiveType?: string; downlink?: number; rtt?: number };
 
 export type DebugSample = {
   at: number;
@@ -35,9 +38,6 @@ const timeFormat = new Intl.DateTimeFormat("en-GB", {
 });
 
 const ms = (value: number | null) => (value === null ? "–" : `${Math.round(value)}ms`);
-
-const perSecond = (current: number, previous: number, elapsedMs: number) =>
-  elapsedMs > 0 ? (Math.max(0, current - previous) * 1000) / elapsedMs : 0;
 
 export const debugRows = (sample: DebugSample, previous: DebugSample | null): DebugRow[] => {
   const elapsed = previous ? sample.at - previous.at : 0;
@@ -112,7 +112,7 @@ export const createDebugMonitor = (client: TileClient) => {
         clock,
         frames,
         media,
-        network: (navigator as Navigator & { connection?: NetworkInfo }).connection ?? null,
+        network: networkInfo(),
         serverNow: clock.now,
         tile: {
           angle: screenAngle,

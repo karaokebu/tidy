@@ -1,14 +1,24 @@
-type ErrorAttributes = Record<string, string | number | boolean | null>;
+type Attributes = Record<string, string | number | boolean | null>;
 
-type ErrorReporter = (error: Error, attributes: ErrorAttributes) => void;
-
-let reporter: ErrorReporter | null = null;
-
-export const setErrorReporter = (next: ErrorReporter) => {
-  reporter = next;
+type Monitor = {
+  noticeError: (error: Error, attributes: Attributes) => void;
+  addPageAction: (name: string, attributes: Attributes) => void;
 };
 
-export const reportError = (context: string, error: unknown, attributes: ErrorAttributes = {}) => {
+let monitor: Monitor | null = null;
+
+export const setMonitor = (next: Monitor) => {
+  monitor = next;
+};
+
+export const reportError = (context: string, error: unknown, attributes: Attributes = {}) => {
   console.warn(context, error);
-  reporter?.(error instanceof Error ? error : new Error(String(error)), { ...attributes, context });
+  monitor?.noticeError(error instanceof Error ? error : new Error(String(error)), {
+    ...attributes,
+    context,
+  });
+};
+
+export const reportSample = (name: string, attributes: Attributes) => {
+  monitor?.addPageAction(name, attributes);
 };
