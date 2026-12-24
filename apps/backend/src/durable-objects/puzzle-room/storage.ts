@@ -7,9 +7,11 @@ import {
   LOBBY,
   pinchesSchema,
   rosterSchema,
+  seatsSchema,
   type Game,
   type Pinch,
   type Roster,
+  type Seats,
 } from "#/server/puzzle/lib/game.ts";
 
 export const readGame = (kv: SyncKvStorage): Game =>
@@ -24,6 +26,13 @@ export const readRoster = (kv: SyncKvStorage): Roster =>
 
 export const writeRoster = (kv: SyncKvStorage, roster: Roster) => {
   kv.put("roster", roster);
+};
+
+export const readSeats = (kv: SyncKvStorage): Seats =>
+  seatsSchema.safeParse(kv.get("seats")).data ?? [];
+
+export const writeSeats = (kv: SyncKvStorage, seats: Seats) => {
+  kv.put("seats", seats);
 };
 
 export const readPinches = (kv: SyncKvStorage): Pinch[] =>
@@ -52,6 +61,13 @@ export const writeCloseAt = (kv: SyncKvStorage, closeAt: number | null) => {
   } else {
     kv.put("closeAt", closeAt);
   }
+};
+
+export const readLettersUntil = (kv: SyncKvStorage) =>
+  z.number().safeParse(kv.get("lettersUntil")).data ?? 0;
+
+export const writeLettersUntil = (kv: SyncKvStorage, at: number) => {
+  kv.put("lettersUntil", at);
 };
 
 export const readActiveAt = (kv: SyncKvStorage) => z.number().safeParse(kv.get("activeAt")).data;

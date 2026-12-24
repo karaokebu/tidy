@@ -13,6 +13,8 @@ export const PUZZLE_LIMITS = {
 
 export const RESTART_COUNTDOWN_MS = 3000;
 
+export const LETTERS_SHOWN_MS = 10_000;
+
 const mm = z.number().min(PUZZLE_LIMITS.mm.min).max(PUZZLE_LIMITS.mm.max);
 const time = z.number().nonnegative();
 
@@ -75,6 +77,7 @@ const clientMessageSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("enter") }),
   z.object({ type: z.literal("ready") }),
   z.object({ id: z.uuid(), type: z.literal("remove") }),
+  z.object({ shown: z.boolean(), type: z.literal("letters") }),
   z.object({ stroke: pinchStrokeSchema, type: z.literal("pinch") }),
   z.object({ live: z.boolean(), type: z.literal("stream") }),
 ]);
@@ -125,6 +128,7 @@ export const streamPlanSchema = z.object({
 const roomTileSchema = tileDeviceSchema.extend({
   connected: z.boolean(),
   id: z.uuid(),
+  letter: z.string().max(2),
   ready: z.boolean(),
 });
 
@@ -166,6 +170,7 @@ export const withPhase = <Shape extends z.ZodRawShape>(shape: Shape) =>
 const stateFields = {
   ...roundFields,
   adminConnected: z.boolean(),
+  lettersMs: z.number().min(0).max(LETTERS_SHOWN_MS).default(0),
   tiles: z.array(roomTileSchema).max(PUZZLE_LIMITS.sockets),
 };
 

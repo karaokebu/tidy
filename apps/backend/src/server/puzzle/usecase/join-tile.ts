@@ -1,4 +1,4 @@
-import { joinRoster } from "#/server/puzzle/lib/game.ts";
+import { joinRoster, takeSeat } from "#/server/puzzle/lib/game.ts";
 
 import type { Room } from "#/server/puzzle/lib/room.ts";
 
@@ -25,6 +25,7 @@ export class JoinTileUsecase {
       return joined;
     }
     this.room.saveRoster(joined.roster);
+    this.room.saveSeats(takeSeat(this.room.seats(), hello.id, joined.roster));
     return null;
   }
 }

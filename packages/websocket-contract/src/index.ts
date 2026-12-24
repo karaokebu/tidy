@@ -1,5 +1,6 @@
 export {
   imageChoiceSchema,
+  LETTERS_SHOWN_MS,
   parsePuzzleClientMessage,
   parsePuzzleServerMessage,
   pinchStrokeSchema,

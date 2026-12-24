@@ -1,6 +1,11 @@
 import { WALL_TRACK, wallRegion } from "tiling-puzzle";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { MOQ_RELAY_URL, PUZZLE_LIMITS, RESTART_COUNTDOWN_MS } from "websocket-contract";
+import {
+  LETTERS_SHOWN_MS,
+  MOQ_RELAY_URL,
+  PUZZLE_LIMITS,
+  RESTART_COUNTDOWN_MS,
+} from "websocket-contract";
 
 import { ADMIN_SECRET, openRoom, phone, settle, tileId } from "#/test/open-room.ts";
 
@@ -354,6 +359,66 @@ describe("PuzzleRoom stream plan", () => {
     const back = room.tile(1);
     expect(back.ws.closedWith).toBeNull();
     expect(admin.ws.last("state")?.puzzle?.placements.map((p) => p.id)).toContain(tileId(1));
+  });
+
+  it("gives each tile a letter that stays the same when it reconnects or another tile leaves", () => {
+    const room = openRoom();
+    const admin = room.admin();
+    const letters = () => admin.ws.last("state")?.tiles.map((t) => t.letter);
+    room.tile(1);
+    const second = room.tile(2);
+    room.tile(3);
+    expect(letters()).toEqual(["A", "B", "C"]);
+
+    admin.send({ id: tileId(1), type: "remove" });
+    second.close();
+    room.tile(2);
+    expect(letters()).toEqual(["C", "B"]);
+    room.tile(4);
+    expect(letters()).toEqual(["C", "B", "D"]);
+  });
+
+  it("gives every tile of a full room its own letter", () => {
+    const room = openRoom();
+    const admin = room.admin();
+    for (let n = 1; n <= PUZZLE_LIMITS.maxTiles; n++) {
+      room.tile(n);
+    }
+    const letters = admin.ws.last("state")?.tiles.map((t) => t.letter) ?? [];
+    expect(new Set(letters).size).toBe(PUZZLE_LIMITS.maxTiles);
+    expect(letters.slice(21, 24)).toEqual(["Y", "AA", "AB"]);
+  });
+
+  it("hands a letter to another tile only after every letter has been used", () => {
+    const room = openRoom();
+    const admin = room.admin();
+    room.tile(1);
+    for (let n = 2; n <= PUZZLE_LIMITS.sockets; n++) {
+      room.tile(n).close();
+    }
+    room.tile(PUZZLE_LIMITS.sockets + 1);
+    expect(admin.ws.last("state")?.tiles.map((t) => t.letter)).toEqual(["A", "B"]);
+  });
+
+  it("shows the letters for ten seconds, and only when the admin asks", () => {
+    const room = openRoom();
+    const admin = room.admin();
+    const tile = room.tile(1);
+    tile.send({ shown: true, type: "letters" });
+    expect(tile.ws.last("state")?.lettersMs).toBe(0);
+
+    admin.send({ shown: true, type: "letters" });
+    expect(tile.ws.last("state")?.lettersMs).toBe(LETTERS_SHOWN_MS);
+    vi.setSystemTime(14_200);
+    const late = room.tile(2);
+    expect(late.ws.last("state")?.lettersMs).toBe(6000);
+    vi.setSystemTime(30_000);
+    room.tile(3);
+    expect(tile.ws.last("state")?.lettersMs).toBe(0);
+
+    admin.send({ shown: true, type: "letters" });
+    admin.send({ shown: false, type: "letters" });
+    expect(tile.ws.last("state")?.lettersMs).toBe(0);
   });
 
   it("ignores a second hello on a socket that has already joined", () => {
