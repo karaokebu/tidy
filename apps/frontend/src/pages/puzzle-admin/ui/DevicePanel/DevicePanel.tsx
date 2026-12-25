@@ -53,7 +53,7 @@ export const DevicePanel = ({
         <div className={styles.header}>
           <p className={styles.count}>
             <Ink>
-              <RollingNumber value={tiles.length} /> {unit}
+              <RollingNumber value={tiles.length} /> <span>{unit}</span>
             </Ink>
           </p>
           <div className={styles.signs}>{signs}</div>

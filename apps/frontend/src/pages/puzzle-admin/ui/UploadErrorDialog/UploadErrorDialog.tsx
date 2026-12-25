@@ -38,7 +38,7 @@ export const UploadErrorDialog = ({ kind, message, uploadAction }: UploadErrorDi
             }}
           />
           <UploadSimpleIcon weight="bold" aria-hidden="true" />
-          {kind === "video" ? "Choose another video" : "Choose another image"}
+          <span>{kind === "video" ? "Choose another video" : "Choose another image"}</span>
         </label>
       </form>
     </GlassDialog>

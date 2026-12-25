@@ -117,8 +117,7 @@ export const StageDialog = ({
           </Button>
           <VisuallyHidden>
             <span role="status">
-              Effect:{" "}
-              {
+              {`Effect: ${
                 {
                   blur: "Blur",
                   grayscale: "Black & white",
@@ -126,7 +125,7 @@ export const StageDialog = ({
                   none: "None",
                   sepia: "Sepia",
                 }[publishing.effect]
-              }
+              }`}
             </span>
           </VisuallyHidden>
           {changeVideoId !== undefined && (

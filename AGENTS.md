@@ -1,6 +1,6 @@
 # AGENTS.md
 
-このリポジトリで作業するエージェント (と人) 向けのルール。開発手順の詳細は `.claude/skills/dev-workflow/SKILL.md` を参照する。コードを書く・直す・レビューするときは `.claude/skills/implementation-principles/SKILL.md` の原則に従う。
+このリポジトリで作業するエージェント (と人) 向けのルール。開発手順の詳細は `.claude/skills/dev-workflow/SKILL.md` を参照する。コードを書く・直す・レビューするときは `.claude/skills/implementation-principles/SKILL.md` の原則に従う。frontend の画面を追加・変更するときは、あわせて `.claude/skills/frontend-checklist/SKILL.md` の項目を確認する。
 
 ## コード内のコメント
 

@@ -13,9 +13,7 @@ export const SolvedResult = ({ seconds }: SolvedResultProps) => (
     <ClayBadge tone="success" icon="check" />
     {seconds !== null && (
       <p className={styles.time}>
-        <Ink>
-          Time: {Math.floor(seconds / 60)}m {seconds % 60}s
-        </Ink>
+        <Ink>{`Time: ${Math.floor(seconds / 60)}m ${seconds % 60}s`}</Ink>
       </p>
     )}
   </div>
