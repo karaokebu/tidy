@@ -1,4 +1,4 @@
-import { isPlaced } from "#/server/puzzle/lib/game.ts";
+import { isPlaced, resizePlacedView } from "#/server/puzzle/lib/game.ts";
 
 import type { Room } from "#/server/puzzle/lib/room.ts";
 
@@ -13,6 +13,12 @@ export class UpdateTileDeviceUsecase {
 
   public execute(id: string, device: TileDevice) {
     if (isPlaced(this.room.game(), id)) {
+      const resized = resizePlacedView(this.room.roster(), id, device.spec);
+      if (resized) {
+        this.room.saveRoster(resized);
+        this.room.replan();
+        this.room.broadcast();
+      }
       return;
     }
     this.room.saveRoster(

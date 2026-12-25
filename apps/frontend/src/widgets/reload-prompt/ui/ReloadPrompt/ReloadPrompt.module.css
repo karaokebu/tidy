@@ -1,0 +1,39 @@
+.prompt {
+  inset: 0 0 auto;
+  margin: calc(1rem + env(safe-area-inset-top)) auto 0;
+  transition:
+    opacity 0.2s,
+    translate 0.2s,
+    transform 0.12s;
+}
+
+.prompt:not(:popover-open) {
+  display: none;
+}
+
+@media (display-mode: standalone) {
+  .prompt:not(:popover-open) {
+    display: inline-flex;
+    width: 1px;
+    height: 1px;
+    min-height: 0;
+    padding: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    border: 0;
+    clip-path: inset(50%);
+  }
+}
+
+@starting-style {
+  .prompt:popover-open {
+    opacity: 0;
+    translate: 0 -1.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .prompt {
+    transition: none;
+  }
+}

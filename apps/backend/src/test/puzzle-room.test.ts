@@ -189,6 +189,36 @@ describe("PuzzleRoom stream plan", () => {
     expect(publisher.ws.received.filter((m) => m.type === "plan")).toHaveLength(2);
   });
 
+  it("replans when a placed tile reports a different view size, and keeps its body", async () => {
+    const room = openRoom();
+    const admin = room.admin();
+    const publisher = room.publisher();
+    const tile = room.tile(1);
+    room.tile(2);
+    await settle();
+    admin.send(start);
+    await settle();
+    const placements = admin.ws.last("state")?.puzzle?.placements;
+    tile.send({
+      device: {
+        ...phone,
+        spec: { bodyHeightMm: 300, bodyWidthMm: 300, viewHeightMm: 110, viewWidthMm: 200 },
+      },
+      type: "device",
+    });
+    await settle();
+    expect(admin.ws.last("state")?.tiles[0].spec).toEqual({
+      ...phone.spec,
+      viewHeightMm: 110,
+      viewWidthMm: phone.spec.bodyWidthMm,
+    });
+    expect(admin.ws.last("state")?.puzzle?.placements).toEqual(placements);
+    expect(publisher.ws.received.filter((m) => m.type === "plan")).toHaveLength(3);
+    expect(
+      publisher.ws.last("plan")?.tiles.find((t) => t.placement.id === tileId(1))?.spec.viewHeightMm,
+    ).toBe(110);
+  });
+
   it("starts only after every connected tile has finished the guide", () => {
     const room = openRoom();
     const admin = room.admin();
@@ -419,6 +449,31 @@ describe("PuzzleRoom stream plan", () => {
     admin.send({ shown: true, type: "letters" });
     admin.send({ shown: false, type: "letters" });
     expect(tile.ws.last("state")?.lettersMs).toBe(0);
+  });
+
+  it("warns two phones of AirDrop when both were interrupted within a second, however late they say so", () => {
+    const room = openRoom();
+    const [a, b, c] = [1, 2, 3].map((n) => room.tile(n));
+    a.send({ at: 10_200, type: "interrupt" });
+    vi.setSystemTime(25_000);
+    b.send({ at: 11_200, type: "interrupt" });
+    expect(a.ws.last("airdrop")).toEqual({ type: "airdrop" });
+    expect(b.ws.last("airdrop")).toEqual({ type: "airdrop" });
+    expect(c.ws.last("airdrop")).toBeUndefined();
+  });
+
+  it("does not warn a phone that was interrupted alone, again by itself, or over a minute ago", () => {
+    const room = openRoom();
+    const [a, b, c] = [1, 2, 3].map((n) => room.tile(n));
+    a.send({ at: 10_000, type: "interrupt" });
+    a.send({ at: 10_100, type: "interrupt" });
+    vi.setSystemTime(12_000);
+    b.send({ at: 11_200, type: "interrupt" });
+    vi.setSystemTime(80_000);
+    c.send({ at: 10_100, type: "interrupt" });
+    for (const { ws } of [a, b, c]) {
+      expect(ws.last("airdrop")).toBeUndefined();
+    }
   });
 
   it("ignores a second hello on a socket that has already joined", () => {

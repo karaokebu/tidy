@@ -235,6 +235,11 @@
   pointer-events: none;
 }
 
+:root:has(.announcer) {
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
 @keyframes appear {
   to {
     visibility: visible;
@@ -329,4 +334,9 @@
   .clearedText {
     border: 2px solid CanvasText;
   }
+}
+
+.airdropHelp {
+  max-width: 20rem;
+  margin: 0;
 }

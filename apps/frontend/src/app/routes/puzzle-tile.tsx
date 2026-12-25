@@ -6,6 +6,7 @@ import { apiContext } from "#/shared/api/index.ts";
 import { APP_NAME } from "#/shared/config/index.ts";
 import { NOINDEX, pageMeta } from "#/shared/lib/page-meta.ts";
 import { LoadingScreen } from "#/shared/ui/index.ts";
+import { outdatedPlatform, UpdateRequired } from "#/widgets/update-required/index.ts";
 
 import type { Route } from "./+types/puzzle-tile";
 
@@ -41,11 +42,16 @@ export const loader = async ({ context, params }: Route.LoaderArgs) => {
 
 export const clientLoader = async ({ serverLoader }: Route.ClientLoaderArgs) => {
   const loaded = await serverLoader();
+  const outdated = outdatedPlatform();
+  if (outdated) {
+    return { outdated };
+  }
   const client = createTileClient(loaded.roomId);
   return {
     ...loaded,
     client,
     debug: import.meta.env.KARAOKEBU_DEBUG === true ? createDebugMonitor(client) : null,
+    outdated,
   };
 };
 
@@ -53,6 +59,15 @@ clientLoader.hydrate = true as const;
 
 export const HydrateFallback = () => <LoadingScreen message="Getting ready to join…" />;
 
-const PuzzleTile = ({ loaderData }: Route.ComponentProps) => <PuzzleTilePage {...loaderData} />;
+const PuzzleTile = ({ loaderData }: Route.ComponentProps) =>
+  loaderData.outdated ? (
+    <UpdateRequired platform={loaderData.outdated} />
+  ) : (
+    <PuzzleTilePage
+      roomId={loaderData.roomId}
+      client={loaderData.client}
+      debug={loaderData.debug}
+    />
+  );
 
 export default PuzzleTile;

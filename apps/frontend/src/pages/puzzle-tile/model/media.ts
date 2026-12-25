@@ -1,4 +1,10 @@
 import { openAudioPlayout } from "#/pages/puzzle-tile/model/audio-playout.ts";
+import {
+  firstArrival,
+  handoverAction,
+  handoverBytes,
+  RELAY_HANDOVER,
+} from "#/pages/puzzle-tile/model/relay-handover.ts";
 import { reportError } from "#/shared/lib/monitoring.ts";
 import {
   openFrameDecoder,
@@ -25,6 +31,15 @@ type LiveSource = { relayUrl: string; relayCat: string | null; streamId: string;
 
 type LiveMediaStatus = "loading" | "ready" | "error";
 
+type RelayLink = {
+  subscriber: StreamSubscriber | null;
+  closed: boolean;
+  bytes: number;
+  latest: number;
+  lastArrival: number;
+  overlapped: boolean;
+};
+
 export const openLiveMedia = (
   { relayUrl, relayCat, streamId, track }: LiveSource,
   {
@@ -39,10 +54,13 @@ export const openLiveMedia = (
 ): PuzzleMedia => {
   let disposed = false;
   let decoder: FrameDecoder | null = null;
-  let subscriber: StreamSubscriber | null = null;
+  let active: RelayLink | null = null;
+  let candidate: RelayLink | null = null;
+  let nextHandoverAt = 0;
   let retry: ReturnType<typeof setTimeout> | null = null;
   let failures = 0;
   const sound = openAudioPlayout(now);
+  const threshold = handoverBytes(navigator.userAgent, Math.random());
   let reported: LiveMediaStatus = "loading";
 
   const report = (status: LiveMediaStatus) => {
@@ -52,15 +70,26 @@ export const openLiveMedia = (
     }
   };
 
+  const closeLink = (link: RelayLink | null) => {
+    if (link) {
+      link.closed = true;
+      link.subscriber?.close();
+    }
+  };
+
   const teardown = () => {
-    subscriber?.close();
-    subscriber = null;
+    closeLink(active);
+    closeLink(candidate);
+    active = null;
+    candidate = null;
     decoder?.close();
     decoder = null;
   };
 
   const connect = () => {
     let failed = false;
+    const seenFrames = new Set<number>();
+    const seenAudio = new Set<number>();
     const scheduleRetry = (stage: "decode" | "relay", error: unknown) => {
       if (disposed || failed) {
         return;
@@ -84,39 +113,99 @@ export const openLiveMedia = (
         connect();
       }, 2000);
     };
+
     const current = openFrameDecoder(now, (error) => {
       scheduleRetry("decode", error);
     });
     decoder = current;
-    openStreamSubscriber({
-      onAudio: (chunk) => {
-        const at = position();
-        if (at !== null) {
-          sound.push(chunk, at);
-        }
-      },
-      onClosed: (error) => {
+
+    const dropLink = (link: RelayLink, error: unknown) => {
+      if (link.closed) {
+        return;
+      }
+      if (link === candidate) {
+        closeLink(link);
+        candidate = null;
+        nextHandoverAt = performance.now() + RELAY_HANDOVER.retryMs;
+        reportError("Could not hand the live video over to a new connection", error, {
+          bytes: active?.bytes ?? null,
+        });
+      } else if (link === active && candidate) {
+        closeLink(link);
+        active = candidate;
+        candidate = null;
+      } else {
         scheduleRetry("relay", error);
-      },
-      onFrame: (frame) => {
-        current.decode(frame);
-      },
-      relayCat,
-      streamId,
-      track,
-      url: new URL(relayUrl),
-    }).then(
-      (opened) => {
-        if (disposed || decoder !== current) {
-          opened.close();
-          return;
-        }
-        subscriber = opened;
-      },
-      (error: unknown) => {
-        scheduleRetry("relay", error);
-      },
-    );
+      }
+    };
+
+    const openLink = (): RelayLink => {
+      const link: RelayLink = {
+        bytes: 0,
+        closed: false,
+        lastArrival: performance.now(),
+        latest: -Infinity,
+        overlapped: false,
+        subscriber: null,
+      };
+      openStreamSubscriber({
+        onAudio: (chunk) => {
+          if (link.closed) {
+            return;
+          }
+          link.bytes += chunk.data.byteLength;
+          link.lastArrival = performance.now();
+          const at = position();
+          if (firstArrival(seenAudio, chunk.capturedAt) && at !== null) {
+            sound.push(chunk, at);
+          }
+        },
+        onClosed: (error) => {
+          dropLink(link, error);
+        },
+        onFrame: (frame) => {
+          if (link.closed) {
+            return;
+          }
+          link.bytes += frame.data.byteLength;
+          link.lastArrival = performance.now();
+          link.latest = Math.max(link.latest, frame.capturedAt);
+          if (firstArrival(seenFrames, frame.capturedAt)) {
+            current.decode(frame);
+          } else if (candidate) {
+            candidate.overlapped = true;
+          }
+          const action = active
+            ? handoverAction({ active, candidate, now: performance.now(), threshold })
+            : null;
+          if (action === "open" && performance.now() >= nextHandoverAt) {
+            candidate = openLink();
+          } else if (action === "switch" && candidate) {
+            closeLink(active);
+            active = candidate;
+            candidate = null;
+          }
+        },
+        relayCat,
+        streamId,
+        track,
+        url: new URL(relayUrl),
+      }).then(
+        (opened) => {
+          if (disposed || link.closed) {
+            opened.close();
+            return;
+          }
+          link.subscriber = opened;
+        },
+        (error: unknown) => {
+          dropLink(link, error);
+        },
+      );
+      return link;
+    };
+
+    active = openLink();
   };
 
   connect();
