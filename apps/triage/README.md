@@ -2,32 +2,6 @@
 
 New Relic のアラートを Discord に投稿し、そのスレッドで調査を進める Worker (`karaokebu-triage`)。アプリ本体の Worker とは別にデプロイする。調査はすべて Cloudflare の中で動き、外に出るのはモデルの呼び出し (Claude API) だけ。API キーは使わず、Cloudflare の OIDC で認証する。
 
-```
-New Relic ──POST /newrelic──▶ triage ──▶ Discord にアラートを投稿し、スレッドを作る
-Discord ──POST /discord/interactions (/ask)──┐
-                                             ▼
-                          Investigation (スレッドごとの Durable Object)
-                            ├─ Claude を呼び、bash の実行を繰り返す
-                            ├─ 会話の履歴を保存する
-                            ├─ コンテナでコマンドを実行する (curl / git / cf / jq)
-                            │    └─ 外への通信は Egress が中継し、読み取りだけ通してキーを付ける
-                            └─ まとまった報告を Discord のスレッドに投稿する
-```
-
-| 場所                          | 置くもの                                                                                                      |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `src/worker.ts`               | Worker の入口。Durable Object と `Egress` の re-export と、`ctx.exports` を env として渡すことだけ            |
-| `src/index.ts`                | Hono アプリ。2 つのルートをつなぐ                                                                             |
-| `src/routes/newrelic/`        | `POST /newrelic`。New Relic から受け取る JSON の形、Discord の埋め込み、調査の最初の依頼文 (`alert.ts`)       |
-| `src/routes/discord/`         | `POST /discord/interactions` (`/ask`)。署名の検証と interaction の形 (`interaction.ts`)                       |
-| `src/server/investigation.ts` | 調査を動かす Durable Object。モデルの呼び出しとコマンドの実行のループ、履歴、費用の上限 (`BUDGET_USD`) を持つ |
-| `src/server/system-prompt.ts` | エージェントへの指示                                                                                          |
-| `src/server/egress.ts`        | コンテナから外に出る通信の中継。通す宛先と操作 (`egressRule`) を決め、New Relic と Cloudflare のキーを付ける  |
-| `src/server/directory.ts`     | Durable Object。New Relic の問題と Discord のスレッドの対応を覚える                                           |
-| `src/lib/`                    | ルートと Durable Object の両方から使うもの。Discord の REST の呼び出し (`discord.ts`) など                    |
-| `src/test/`                   | テスト。`cloudflare-workers.ts` は `cloudflare:workers` の代わりに読み込むスタブ                              |
-| `container/Dockerfile`        | コマンドを実行するコンテナのイメージ                                                                          |
-
 ## 守り
 
 - コンテナはインターネット無しで起動する。外に出られるのは `api.newrelic.com`・`api.cloudflare.com`・`github.com` だけで、どれも `Egress` を通る
@@ -68,11 +42,7 @@ Claude の呼び出しは Workload ID フェデレーションで認証する。
 
 ## 確かめ方
 
-```sh
-pnpm --filter triage typecheck
-pnpm --filter triage test
-pnpm --filter triage build   # コンテナのイメージも組むので Docker が要る
-```
+`build` はコンテナのイメージも組むので、Docker が要る。
 
 デプロイ後は、New Relic の代わりに手でアラートを送って流れを確かめられる。
 
