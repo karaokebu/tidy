@@ -1,4 +1,4 @@
-import { WALL_TRACK, wallRegion } from "tiling-puzzle";
+import { WALL_TRACK, wallView } from "tiling-puzzle";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   LETTERS_SHOWN_MS,
@@ -86,7 +86,7 @@ describe("PuzzleRoom stream plan", () => {
         relayCat: null,
         relayUrl: RELAY.subscribe,
         switchAt: 11_000,
-        track: { name: WALL_TRACK, region: wallRegion(plan?.tiles ?? [], tileId(index + 1)) },
+        track: { name: WALL_TRACK, ...wallView(plan?.tiles ?? [], tileId(index + 1)) },
         type: "track",
       });
       expect(JSON.stringify(ws.received)).not.toContain("publish-token");

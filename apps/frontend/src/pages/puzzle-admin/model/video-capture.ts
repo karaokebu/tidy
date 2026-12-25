@@ -115,3 +115,28 @@ export const openStill = async (url: string): Promise<VideoCapture> => {
     stop: () => {},
   };
 };
+
+export const loadSampleVideo = async (
+  signal: AbortSignal,
+  onProgress: (ratio: number | null) => void,
+) => {
+  const response = await fetch("https://assets.tidy.stream/big-buck-bunny.mp4", { signal });
+  if (!response.ok || !response.body) {
+    throw new Error(`The sample video responded with ${response.status}`);
+  }
+  const total = Number(response.headers.get("content-length"));
+  let loaded = 0;
+  const counted = response.body.pipeThrough(
+    new TransformStream<Uint8Array<ArrayBuffer>, Uint8Array<ArrayBuffer>>({
+      transform: (chunk, controller) => {
+        loaded += chunk.byteLength;
+        if (!signal.aborted) {
+          onProgress(loaded < total ? loaded / total : null);
+        }
+        controller.enqueue(chunk);
+      },
+    }),
+  );
+  const blob = await new Response(counted).blob();
+  return new File([blob], "big-buck-bunny.mp4", { type: "video/mp4" });
+};

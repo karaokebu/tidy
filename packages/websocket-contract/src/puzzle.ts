@@ -94,6 +94,7 @@ const placementSchema = z.object({
 const share = z.number().min(0).max(1);
 
 const wallTrackSchema = z.object({
+  aspect: z.number().positive(),
   name: z.literal(WALL_TRACK),
   region: z.object({ height: share, width: share, x: share, y: share }),
 });

@@ -8,7 +8,9 @@ import {
   type Rect,
   type TileSpec,
   unionBounds,
+  viewInFrame,
   viewRect,
+  type WallView,
   worldEdge,
 } from "tiling-puzzle";
 
@@ -31,7 +33,7 @@ export type Scene = {
   placements: readonly Placement[];
   links: readonly Link[];
   specs: ReadonlyMap<string, TileSpec>;
-  media: { frame: MediaFrame; region: Rect } | null;
+  media: { frame: MediaFrame; view: WallView } | null;
   sinceSolvedMs: number | null;
   pinch: {
     outcome: PinchOutcome;
@@ -340,13 +342,14 @@ export const drawScene = (ctx: CanvasRenderingContext2D, screen: Screen, scene: 
     viewWidthMm: width,
   });
   if (scene.media && mediaRect) {
-    const { frame, region } = scene.media;
+    const { frame, view } = scene.media;
+    const crop = viewInFrame(view, frame);
     ctx.drawImage(
       frame.source,
-      region.x * frame.width,
-      region.y * frame.height,
-      region.width * frame.width,
-      region.height * frame.height,
+      crop.x,
+      crop.y,
+      crop.width,
+      crop.height,
       mediaRect.x,
       mediaRect.y,
       mediaRect.width,

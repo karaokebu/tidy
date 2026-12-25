@@ -1,4 +1,4 @@
-import { ownPinches, pinchEdge, type Rect, type TimedVec } from "tiling-puzzle";
+import { ownPinches, pinchEdge, type TimedVec, type WallView } from "tiling-puzzle";
 import {
   PUZZLE_LIMITS,
   type PuzzleClientMessage,
@@ -132,7 +132,7 @@ export const createTileClient = (roomId: string) => {
   let socket: RealtimeSocket<PuzzleClientMessage> | null = null;
   const clock = createServerClock();
   let media: { key: string; current: PuzzleMedia | null } | null = null;
-  let regions: ReadonlyMap<number, Rect | null> = new Map();
+  let views: ReadonlyMap<number, WallView | null> = new Map();
   const strokes = new Map<number, { points: TimedVec[]; trailId: number; x: number; y: number }>();
   let trail: { trailId: number; x: number; y: number; at: number }[] = [];
   let lastTrailId = 0;
@@ -278,9 +278,7 @@ export const createTileClient = (roomId: string) => {
     }
     if (message.type === "track") {
       const { type: _type, ...stream } = message;
-      regions = new Map(
-        [...regions, [stream.layoutVersion, stream.track?.region ?? null] as const].slice(-4),
-      );
+      views = new Map([...views, [stream.layoutVersion, stream.track] as const].slice(-4));
       update({ stream });
       syncMedia();
       return;
@@ -436,17 +434,17 @@ export const createTileClient = (roomId: string) => {
           ctx.fillRect(0, 0, width, height);
           return;
         }
-        const region =
+        const wallView =
           mediaFrame?.layoutVersion === null || mediaFrame?.layoutVersion === undefined
             ? null
-            : (regions.get(mediaFrame.layoutVersion) ?? null);
+            : (views.get(mediaFrame.layoutVersion) ?? null);
         const { judgement } = state;
         const now = performance.now();
         trail = trail.filter((point) => now - point.at < TRAIL_LIFE_MS);
         const own = judgement && ownPinches(judgement.results, identity.id);
         drawScene(ctx, view, {
           links: state.links,
-          media: mediaFrame && region ? { frame: mediaFrame, region } : null,
+          media: mediaFrame && wallView ? { frame: mediaFrame, view: wallView } : null,
           pinch: judgement && own ? { ...own, sinceMs: clock.now() - judgement.at } : null,
           placements: state.puzzle.placements,
           reducedMotion: reducedMotion.matches,

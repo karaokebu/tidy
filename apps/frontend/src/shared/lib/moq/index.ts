@@ -6,6 +6,7 @@ export {
   RELAY_VERSIONS,
   relayTokens,
   type DecoderSetup,
+  type StreamFrame,
 } from "#/shared/lib/moq/stream-frame.ts";
 export {
   canDecodeHevc,

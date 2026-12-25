@@ -88,14 +88,15 @@ describe("parsePuzzleServerMessage", () => {
       type: "track",
     };
     const region = { height: 1, width: 0.25, x: 0.75, y: 0 };
-    const own = { ...track, track: { name: "wall", region } };
+    const own = { ...track, track: { aspect: 2, name: "wall", region } };
     expect(parsePuzzleServerMessage(JSON.stringify(own))).toEqual(own);
     expect(parsePuzzleServerMessage(JSON.stringify({ ...track, track: null }))).toMatchObject({
       track: null,
     });
     for (const bad of [
-      { name: "wall", region: { ...region, x: 1.2 } },
-      { name: "tile/a", region },
+      { aspect: 2, name: "wall", region: { ...region, x: 1.2 } },
+      { aspect: 2, name: "tile/a", region },
+      { aspect: 0, name: "wall", region },
       { name: "wall" },
     ]) {
       expect(parsePuzzleServerMessage(JSON.stringify({ ...track, track: bad }))).toBeUndefined();

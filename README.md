@@ -25,8 +25,8 @@
 
 ```mermaid
 flowchart LR
-  admin["管理者のブラウザ<br>端末ごとに切り出し・エンコード"]
-  tile["参加者のブラウザ<br>自分の分だけ受信して描画"]
+  admin["管理者のブラウザ<br>映像を 1 本にエンコード<br>(動画は待ち時間に済ませる)"]
+  tile["参加者のブラウザ<br>自分の範囲を切り出して描画"]
   subgraph cf["Cloudflare"]
     worker["Worker<br>Hono API / React Router (SSR)"]
     room["Durable Object (1 部屋に 1 つ)<br>参加・並べ方・判定・時刻の基準"]
@@ -35,8 +35,8 @@ flowchart LR
   admin <-->|HTTP / WebSocket| worker
   tile <-->|HTTP / WebSocket| worker
   worker <--> room
-  admin -.->|端末ごとの映像| relay
-  relay -.->|自分の映像| tile
+  admin -.->|1 本の映像| relay
+  relay -.->|全端末に同じ映像| tile
 ```
 
 | 分野           | 技術                                                            |

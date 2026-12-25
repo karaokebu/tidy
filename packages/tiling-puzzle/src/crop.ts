@@ -18,6 +18,8 @@ export type WallEncoding = { bitrateScale: number; codec: string; frameRate: num
 
 export type WallCrop = { source: Rect; encodings: WallEncoding[]; tiles: TileCrop[] };
 
+export type WallView = { aspect: number; region: Rect };
+
 const WALL_TIERS = [
   {
     codecs: [
@@ -112,7 +114,7 @@ export const planWall = (
   };
 };
 
-export const wallRegion = (tiles: readonly CropTile[], id: string): Rect | null => {
+export const wallView = (tiles: readonly CropTile[], id: string): WallView | null => {
   const own = tiles.find((tile) => tile.placement.id === id);
   if (!own) {
     return null;
@@ -120,9 +122,22 @@ export const wallRegion = (tiles: readonly CropTile[], id: string): Rect | null 
   const wall = unionBounds(tiles.map((tile) => viewRect(tile.placement, tile.spec)));
   const view = viewRect(own.placement, own.spec);
   return {
-    height: view.height / wall.height,
-    width: view.width / wall.width,
-    x: (view.x - wall.x) / wall.width,
-    y: (view.y - wall.y) / wall.height,
+    aspect: wall.width / wall.height,
+    region: {
+      height: view.height / wall.height,
+      width: view.width / wall.width,
+      x: (view.x - wall.x) / wall.width,
+      y: (view.y - wall.y) / wall.height,
+    },
+  };
+};
+
+export const viewInFrame = ({ aspect, region }: WallView, { width, height }: Size): Rect => {
+  const wall = fitImage({ height, width, x: 0, y: 0 }, { height: 1, width: aspect }, "contain");
+  return {
+    height: region.height * wall.height,
+    width: region.width * wall.width,
+    x: wall.x + region.x * wall.width,
+    y: wall.y + region.y * wall.height,
   };
 };

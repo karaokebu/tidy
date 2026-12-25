@@ -17,17 +17,21 @@ import {
 } from "#/pages/puzzle-admin/model/effects.ts";
 import { openStreamPublisher } from "#/pages/puzzle-admin/model/stream-publisher.ts";
 import {
+  loadSampleVideo,
   openCamera,
   openFile,
   openStill,
   type SourceSize,
   type VideoCapture,
 } from "#/pages/puzzle-admin/model/video-capture.ts";
+import { recordVideo } from "#/pages/puzzle-admin/model/video-recording.ts";
 import { createWallEncoder, type WallEncoder } from "#/pages/puzzle-admin/model/wall-encoder.ts";
 import { createCleanup } from "#/shared/lib/cleanup.ts";
 import { reportError } from "#/shared/lib/monitoring.ts";
 import { createServerClock, type ConnectionStatus } from "#/shared/lib/realtime.ts";
 import { createStore } from "#/shared/lib/store.ts";
+
+import type { RecordingPlayer } from "#/pages/puzzle-admin/model/recording-player.ts";
 
 import type { PuzzleServerMessage } from "websocket-contract";
 
@@ -63,8 +67,6 @@ type Session = {
   still: boolean;
   stop: () => void;
 };
-
-const SAMPLE_VIDEO_URL = "https://assets.tidy.stream/big-buck-bunny.mp4";
 
 export const createPublishController = (roomId: string) => {
   const secret = readHostSecret(roomId);
@@ -215,6 +217,7 @@ export const createPublishController = (roomId: string) => {
       let lastGroup = -1;
       let lastCapturedAt = 0;
       let heldFor = 0;
+      let player: RecordingPlayer | null = null;
       const ticker = setInterval(() => {
         const waiting = source.kind === "file" && clock.now() < startAt;
         const holding = waiting && heldFor !== startAt && !capture.playback.paused();
@@ -239,10 +242,18 @@ export const createPublishController = (roomId: string) => {
         const group = Math.floor(capturedAt / STREAM_TIMING.groupMs);
         const keyFrame = group !== lastGroup;
         lastGroup = group;
-        output = applyEffect
-          ? applyEffect(capture.image, store.getSnapshot().effect)
-          : capture.image;
-        encoder.encode({ capturedAt, image: output, keyFrame, source: size });
+        const { effect } = store.getSnapshot();
+        output = applyEffect ? applyEffect(capture.image, effect) : capture.image;
+        encoder.encode({
+          capturedAt,
+          image: output,
+          keyFrame,
+          recorded:
+            player && capture.audible && effect === "none" && !capture.playback.paused()
+              ? { mediaAt: capture.audible.currentTime * 1000, player }
+              : null,
+          source: size,
+        });
       }, 1000 / timing.frameRate);
       cleanup.add(() => {
         clearInterval(ticker);
@@ -301,6 +312,19 @@ export const createPublishController = (roomId: string) => {
           status: "live",
         });
       }
+      if (source.kind === "file" && capture.audible) {
+        const recording = recordVideo(
+          {
+            ...timing,
+            durationMs: capture.audible.duration * 1000,
+            file: source.file,
+            size,
+          },
+          encoder.busy,
+        );
+        cleanup.add(recording.close);
+        ({ player } = recording);
+      }
       follow(session, store.getSnapshot().plan ?? EMPTY_STREAM_PLAN);
       announce?.(true);
       return "";
@@ -358,35 +382,15 @@ export const createPublishController = (roomId: string) => {
     }
   };
 
-  const loadSample = async (signal: AbortSignal) => {
-    const response = await fetch(SAMPLE_VIDEO_URL, { signal });
-    if (!response.ok || !response.body) {
-      throw new Error(`The sample video responded with ${response.status}`);
-    }
-    const total = Number(response.headers.get("content-length"));
-    let loaded = 0;
-    const counted = response.body.pipeThrough(
-      new TransformStream<Uint8Array<ArrayBuffer>, Uint8Array<ArrayBuffer>>({
-        transform: (chunk, controller) => {
-          loaded += chunk.byteLength;
-          if (!signal.aborted) {
-            update({ progress: loaded < total ? loaded / total : null });
-          }
-          controller.enqueue(chunk);
-        },
-      }),
-    );
-    const blob = await new Response(counted).blob();
-    return new File([blob], "big-buck-bunny.mp4", { type: "video/mp4" });
-  };
-
   const startSample = async () => {
     pendingStill = null;
     stop();
     const load = new AbortController();
     sampleLoad = load;
     update({ progress: null, status: "starting" });
-    const message = await loadSample(load.signal).then(
+    const message = await loadSampleVideo(load.signal, (progress) => {
+      update({ progress });
+    }).then(
       async (file) => {
         const failure = load.signal.aborted ? "" : await open({ file, kind: "file" });
         return failure;
