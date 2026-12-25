@@ -3,8 +3,15 @@ import { data, redirect } from "react-router";
 import { createRoom } from "#/entities/puzzle/index.ts";
 import { saveHostSecret } from "#/pages/puzzle-admin/index.ts";
 import { LoadingScreen } from "#/shared/ui/index.ts";
+import { outdatedPlatform, UpdateRequired } from "#/widgets/update-required/index.ts";
+
+import type { Route } from "./+types/puzzle-new";
 
 export const clientLoader = async () => {
+  const outdated = outdatedPlatform();
+  if (outdated) {
+    return { outdated };
+  }
   const { room, status } = await createRoom();
   if (room === null) {
     throw data(null, {
@@ -19,6 +26,8 @@ export const clientLoader = async () => {
 
 export const HydrateFallback = () => <LoadingScreen message="Creating a room…" />;
 
-const PuzzleNew = () => null;
+const PuzzleNew = ({ loaderData }: Route.ComponentProps) => (
+  <UpdateRequired platform={loaderData.outdated} />
+);
 
 export default PuzzleNew;

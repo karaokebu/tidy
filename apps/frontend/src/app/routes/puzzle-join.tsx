@@ -9,6 +9,7 @@ import { apiContext } from "#/shared/api/index.ts";
 import { APP_NAME } from "#/shared/config/index.ts";
 import { NOINDEX, pageMeta } from "#/shared/lib/page-meta.ts";
 import { LoadingScreen } from "#/shared/ui/index.ts";
+import { outdatedPlatform, UpdateRequired } from "#/widgets/update-required/index.ts";
 
 import type { Route } from "./+types/puzzle-join";
 
@@ -31,10 +32,16 @@ export const action = async ({ context, request }: Route.ActionArgs) => {
   return redirect(`/puzzles/${roomId}`);
 };
 
-export const clientLoader = () => ({
-  numpad: window.matchMedia("(pointer: coarse)").matches,
-  scanner: createJoinScanner(),
-});
+export const clientLoader = () => {
+  const outdated = outdatedPlatform();
+  return outdated
+    ? { outdated }
+    : {
+        numpad: window.matchMedia("(pointer: coarse)").matches,
+        outdated,
+        scanner: createJoinScanner(),
+      };
+};
 
 clientLoader.hydrate = true as const;
 
@@ -42,12 +49,15 @@ export const shouldRevalidate = () => false;
 
 export const HydrateFallback = () => <LoadingScreen message="Getting ready to join…" />;
 
-const PuzzleJoin = ({ actionData, loaderData }: Route.ComponentProps) => (
-  <PuzzleJoinPage
-    scanner={loaderData.scanner}
-    numpad={loaderData.numpad}
-    rejection={actionData ?? null}
-  />
-);
+const PuzzleJoin = ({ actionData, loaderData }: Route.ComponentProps) =>
+  loaderData.outdated ? (
+    <UpdateRequired platform={loaderData.outdated} />
+  ) : (
+    <PuzzleJoinPage
+      scanner={loaderData.scanner}
+      numpad={loaderData.numpad}
+      rejection={actionData ?? null}
+    />
+  );
 
 export default PuzzleJoin;
