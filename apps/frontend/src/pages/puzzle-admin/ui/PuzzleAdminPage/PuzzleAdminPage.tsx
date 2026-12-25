@@ -471,14 +471,18 @@ export const PuzzleAdminPage = ({
       </Screen>
       <LiveStatus className={styles.announcer}>
         <VisuallyHidden>
-          {uploading && "Uploading… "}
-          {starting && "Starting… "}
-          {view === "solved" && "Puzzle solved. "}
-          {view === "gather" &&
-            `${connected.length} ${connected.length === 1 ? "phone" : "phones"} joined`}
-          {(view === "playing" || view === "solved") &&
-            state &&
-            `${state.tiles.length} ${state.tiles.length === 1 ? "phone" : "phones"} in the room`}
+          {[
+            uploading && "Uploading…",
+            starting && "Starting…",
+            view === "solved" && "Puzzle solved.",
+            view === "gather" &&
+              `${connected.length} ${connected.length === 1 ? "phone" : "phones"} joined`,
+            (view === "playing" || view === "solved") &&
+              state &&
+              `${state.tiles.length} ${state.tiles.length === 1 ? "phone" : "phones"} in the room`,
+          ]
+            .filter(Boolean)
+            .join(" ")}
         </VisuallyHidden>
       </LiveStatus>
       {upload.message !== "" && (

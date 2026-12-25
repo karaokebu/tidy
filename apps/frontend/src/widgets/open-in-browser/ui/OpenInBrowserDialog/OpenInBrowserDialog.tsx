@@ -29,7 +29,7 @@ export const OpenInBrowserDialog = ({ browser, url }: OpenInBrowserDialogProps) 
           ) : (
             <ArrowSquareOutIcon weight="bold" aria-hidden="true" />
           )}
-          {safari ? "Open in Safari" : "Open"}
+          <span>{safari ? "Open in Safari" : "Open"}</span>
         </a>
       )}
       {browser.app === "x" && (

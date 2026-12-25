@@ -402,23 +402,27 @@ export const PuzzleTilePage = ({ roomId, client, debug }: PuzzleTilePageProps) =
       {debug && <DebugOverlay monitor={debug} />}
       <LiveStatus className={styles.announcer}>
         <VisuallyHidden>
-          {letter && `This phone is ${letter}. `}
-          {self && tile.countdown !== null && "Shuffled. A new round is about to start"}
-          {phase === "playing" &&
-            judgement &&
-            ownResult &&
-            {
-              alone: "The other phone's touch wasn't detected",
-              apart: "Those two phones aren't neighbors",
-              flipped: "A phone is facing the wrong way",
-              linked: `Connected. ${judgement.remaining} to go`,
-              shifted: "Pinch at the same spot on both phones",
-            }[ownResult.outcome]}
-          {phase !== "lobby" &&
-            tile.state?.puzzle?.image.kind === "live" &&
-            tile.state.streamStopped &&
-            "The host stopped the video"}
-          {phase === "solved" && "Puzzle solved"}
+          {[
+            letter && `This phone is ${letter}.`,
+            self && tile.countdown !== null && "Shuffled. A new round is about to start",
+            phase === "playing" &&
+              judgement &&
+              ownResult &&
+              {
+                alone: "The other phone's touch wasn't detected",
+                apart: "Those two phones aren't neighbors",
+                flipped: "A phone is facing the wrong way",
+                linked: `Connected. ${judgement.remaining} to go`,
+                shifted: "Pinch at the same spot on both phones",
+              }[ownResult.outcome],
+            phase !== "lobby" &&
+              tile.state?.puzzle?.image.kind === "live" &&
+              tile.state.streamStopped &&
+              "The host stopped the video",
+            phase === "solved" && "Puzzle solved",
+          ]
+            .filter(Boolean)
+            .join(" ")}
         </VisuallyHidden>
       </LiveStatus>
     </>

@@ -48,7 +48,8 @@
     scale 0.2s;
 }
 
-.icon {
+.icon,
+.label {
   display: contents;
 }
 
