@@ -1,3 +1,4 @@
+import { watchDrawRate } from "#/pages/puzzle-tile/model/interruption.ts";
 import { createStore } from "#/shared/lib/store.ts";
 
 import type { TileClient } from "#/pages/puzzle-tile/model/tile-client.ts";
@@ -153,8 +154,22 @@ const watchEvents = (record: (name: string) => void) => {
       options,
     );
   }
+  const audioSession = "audioSession" in navigator ? navigator.audioSession : null;
+  if (audioSession instanceof EventTarget) {
+    audioSession.addEventListener(
+      "statechange",
+      () => {
+        record(`audio ${String(Reflect.get(audioSession, "state"))}`);
+      },
+      options,
+    );
+  }
+  const unwatchDrawRate = watchDrawRate((rate, usual) => {
+    record(`draw dropped ${rate.toFixed(0)}/${usual.toFixed(0)}`);
+  });
   return () => {
     controller.abort();
+    unwatchDrawRate();
   };
 };
 
@@ -177,7 +192,12 @@ export const createDebugMonitor = (client: TileClient) => {
     });
     const unwatchEvents = watchEvents(record);
     let previous: DebugSample | null = null;
+    let focused = document.hasFocus();
     const sample = () => {
+      if (document.hasFocus() !== focused) {
+        focused = !focused;
+        record(focused ? "has focus" : "lost focus");
+      }
       const { clock, media } = client.inspect();
       const { status, state, mediaStatus, device, screenAngle } = client.getSnapshot();
       const current: DebugSample = {
