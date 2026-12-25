@@ -189,6 +189,34 @@ describe("PuzzleRoom stream plan", () => {
     expect(publisher.ws.received.filter((m) => m.type === "plan")).toHaveLength(2);
   });
 
+  it("replans when a placed tile reports a different view size, and keeps its body", async () => {
+    const room = openRoom();
+    const admin = room.admin();
+    const publisher = room.publisher();
+    const tile = room.tile(1);
+    room.tile(2);
+    await settle();
+    admin.send(start);
+    await settle();
+    const placements = admin.ws.last("state")?.puzzle?.placements;
+    tile.send({
+      device: {
+        ...phone,
+        spec: { bodyHeightMm: 300, bodyWidthMm: 300, viewHeightMm: 110, viewWidthMm: 200 },
+      },
+      type: "device",
+    });
+    await settle();
+    expect(admin.ws.last("state")?.tiles[0].spec).toEqual({
+      ...phone.spec,
+      viewHeightMm: 110,
+      viewWidthMm: phone.spec.bodyWidthMm,
+    });
+    expect(admin.ws.last("state")?.puzzle?.placements).toEqual(placements);
+    expect(publisher.ws.received.filter((m) => m.type === "plan")).toHaveLength(3);
+    expect(publisher.ws.last("plan")?.tiles[0].spec.viewHeightMm).toBe(110);
+  });
+
   it("starts only after every connected tile has finished the guide", () => {
     const room = openRoom();
     const admin = room.admin();

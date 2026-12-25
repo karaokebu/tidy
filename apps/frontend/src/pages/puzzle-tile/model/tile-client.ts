@@ -189,7 +189,10 @@ export const createTileClient = (roomId: string) => {
       fullscreen: fullscreenState(detection.platform),
       screenAngle: currentScreen(detection).angle,
     });
-    socket?.send({ device, type: "device" });
+    const placed = store.getSnapshot().state?.puzzle?.placements.some((p) => p.id === identity.id);
+    if (!placed || fullscreenState(detection.platform) !== "off") {
+      socket?.send({ device, type: "device" });
+    }
   };
 
   const canEnter = (snapshot: TileSnapshot) =>
