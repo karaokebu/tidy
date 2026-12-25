@@ -24,6 +24,12 @@
   box-shadow: var(--shadow-clay-status);
 }
 
+.info {
+  composes: badge;
+  background: var(--gradient-clay-info);
+  box-shadow: var(--shadow-clay-status);
+}
+
 .primary {
   composes: badge;
   color: var(--color-on-surface);

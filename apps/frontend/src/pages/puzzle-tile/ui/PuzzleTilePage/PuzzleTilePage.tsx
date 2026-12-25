@@ -393,8 +393,9 @@ export const PuzzleTilePage = ({ roomId, client, debug }: PuzzleTilePageProps) =
           title="Did AirDrop pop up?"
           describedBy={airdropHelpId}
         >
+          <ClayBadge tone="info" icon="info" />
           <p id={airdropHelpId} className={styles.airdropHelp}>
-            Turn off Bringing Devices Together in Settings &gt; General &gt; AirDrop
+            We recommend turning off AirDrop
           </p>
         </GlassDialog>
       )}
