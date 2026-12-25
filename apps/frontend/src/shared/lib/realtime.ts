@@ -164,6 +164,7 @@ export const createServerClock = () => {
     stats: () => ({
       now: localNow() + offset,
       offsetMs: offset,
+      pongAt: samples.at(-1)?.receivedAt ?? null,
       rttMs: samples.length > 0 ? Math.min(...samples.map((s) => s.receivedAt - s.sentAt)) : null,
     }),
   };
