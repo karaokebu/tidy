@@ -68,6 +68,8 @@ export const deviceAngle = (
   { angle, type }: Pick<ScreenOrientation, "angle" | "type">,
 ) => (platform === "iPad" ? PORTRAIT_BASED_ANGLE[type] : angle);
 
+export const hiddenTop = ({ cssHeight, visibleHeight }: Screen) => cssHeight - visibleHeight;
+
 export const physicalViewSize = ({ cssWidth, cssHeight, angle }: Screen) =>
   angle % 180 === 0
     ? { height: cssHeight, width: cssWidth }
@@ -182,14 +184,14 @@ const drawPinchWave = (
 
 const drawPinchIcon = (
   ctx: CanvasRenderingContext2D,
-  { cssWidth, visibleHeight }: Screen,
+  screen: Screen,
   { t, linked, reducedMotion }: { t: number; linked: boolean; reducedMotion: boolean },
 ) => {
   const scale = reducedMotion ? 1 : ease(t * 4);
   const r = PINCH_EFFECT.iconPx * scale;
   const fade = Math.min(1, (1 - t) * 3);
   ctx.save();
-  ctx.translate(cssWidth / 2, visibleHeight / 2);
+  ctx.translate(screen.cssWidth / 2, hiddenTop(screen) + screen.visibleHeight / 2);
   ctx.globalAlpha = fade;
   ctx.fillStyle = linked ? "rgb(22 163 74)" : "rgb(220 38 38)";
   ctx.beginPath();

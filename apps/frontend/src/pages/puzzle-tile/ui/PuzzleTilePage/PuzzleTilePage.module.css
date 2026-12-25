@@ -47,9 +47,8 @@
   min-height: 100vh;
 }
 
-.standalone,
 .standalone .canvas {
-  bottom: auto;
+  top: auto;
   height: 100vh;
 }
 

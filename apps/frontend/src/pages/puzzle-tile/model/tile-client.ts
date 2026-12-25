@@ -26,6 +26,7 @@ import {
   cssToPhysicalMm,
   deviceAngle,
   drawScene,
+  hiddenTop,
   iosViewSize,
   physicalInsets,
   physicalViewSize,
@@ -383,19 +384,16 @@ export const createTileClient = (roomId: string) => {
   });
 
   const finishStroke = (points: TimedVec[]) => {
-    const { detection, fullscreen } = store.getSnapshot();
+    const { detection } = store.getSnapshot();
     const { mmPerPx } = detection.size;
     const screenNow = currentScreen(detection);
     const view = physicalViewSize(screenNow);
     const hidden = physicalInsets(
       {
-        bottom:
-          fullscreen === "standalone"
-            ? (screenNow.cssHeight - screenNow.visibleHeight) * mmPerPx
-            : 0,
+        bottom: 0,
         left: 0,
         right: 0,
-        top: 0,
+        top: hiddenTop(screenNow) * mmPerPx,
       },
       screenNow.angle,
     );
@@ -493,23 +491,24 @@ export const createTileClient = (roomId: string) => {
       phase: "down" | "move" | "up" | "cancel",
       { pointerId, clientX, clientY }: { pointerId: number; clientX: number; clientY: number },
     ) => {
-      const point = cssToPhysicalMm(currentScreen(store.getSnapshot().detection), clientX, clientY);
+      const screenNow = currentScreen(store.getSnapshot().detection);
+      const x = clientX;
+      const y = clientY + hiddenTop(screenNow);
+      const point = cssToPhysicalMm(screenNow, x, y);
       const stroke =
-        phase === "down"
-          ? { points: [], trailId: ++lastTrailId, x: clientX, y: clientY }
-          : strokes.get(pointerId);
+        phase === "down" ? { points: [], trailId: ++lastTrailId, x, y } : strokes.get(pointerId);
       if (!stroke) {
         return;
       }
-      if (phase === "down" || clientX !== stroke.x || clientY !== stroke.y) {
-        trail.push({ at: performance.now(), trailId: stroke.trailId, x: clientX, y: clientY });
+      if (phase === "down" || x !== stroke.x || y !== stroke.y) {
+        trail.push({ at: performance.now(), trailId: stroke.trailId, x, y });
       }
       const kept =
         stroke.points.length >= 1500
           ? [...stroke.points.slice(0, 50), ...stroke.points.slice(-1000)]
           : stroke.points;
       const timedPoint = { ...point, at: clock.now() };
-      strokes.set(pointerId, { ...stroke, points: [...kept, timedPoint], x: clientX, y: clientY });
+      strokes.set(pointerId, { ...stroke, points: [...kept, timedPoint], x, y });
       if (phase === "down") {
         playFeedback("touch");
       } else if (phase !== "move") {
