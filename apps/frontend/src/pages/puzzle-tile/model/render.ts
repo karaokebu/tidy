@@ -68,6 +68,8 @@ export const deviceAngle = (
   { angle, type }: Pick<ScreenOrientation, "angle" | "type">,
 ) => (platform === "iPad" ? PORTRAIT_BASED_ANGLE[type] : angle);
 
+export const hiddenTop = ({ cssHeight, visibleHeight }: Screen) => cssHeight - visibleHeight;
+
 export const physicalViewSize = ({ cssWidth, cssHeight, angle }: Screen) =>
   angle % 180 === 0
     ? { height: cssHeight, width: cssWidth }
@@ -182,14 +184,14 @@ const drawPinchWave = (
 
 const drawPinchIcon = (
   ctx: CanvasRenderingContext2D,
-  { cssWidth, visibleHeight }: Screen,
+  screen: Screen,
   { t, linked, reducedMotion }: { t: number; linked: boolean; reducedMotion: boolean },
 ) => {
   const scale = reducedMotion ? 1 : ease(t * 4);
   const r = PINCH_EFFECT.iconPx * scale;
   const fade = Math.min(1, (1 - t) * 3);
   ctx.save();
-  ctx.translate(cssWidth / 2, visibleHeight / 2);
+  ctx.translate(screen.cssWidth / 2, hiddenTop(screen) + screen.visibleHeight / 2);
   ctx.globalAlpha = fade;
   ctx.fillStyle = linked ? "rgb(22 163 74)" : "rgb(220 38 38)";
   ctx.beginPath();
@@ -312,6 +314,12 @@ const drawConfetti = (ctx: CanvasRenderingContext2D, bounds: Rect, ms: number) =
   }
 };
 
+export const wallRect = (view: Rect, region: Rect): Rect => {
+  const width = view.width / region.width;
+  const height = view.height / region.height;
+  return { height, width, x: view.x - region.x * width, y: view.y - region.y * height };
+};
+
 export const drawScene = (ctx: CanvasRenderingContext2D, screen: Screen, scene: Scene) => {
   const { cssWidth, cssHeight, dpr, angle, mmPerPx } = screen;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -340,18 +348,13 @@ export const drawScene = (ctx: CanvasRenderingContext2D, screen: Screen, scene: 
     viewWidthMm: width,
   });
   if (scene.media && mediaRect) {
-    const { frame, region } = scene.media;
-    ctx.drawImage(
-      frame.source,
-      region.x * frame.width,
-      region.y * frame.height,
-      region.width * frame.width,
-      region.height * frame.height,
-      mediaRect.x,
-      mediaRect.y,
-      mediaRect.width,
-      mediaRect.height,
-    );
+    const wall = wallRect(mediaRect, scene.media.region);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(mediaRect.x, mediaRect.y, mediaRect.width, mediaRect.height);
+    ctx.clip();
+    ctx.drawImage(scene.media.frame.source, wall.x, wall.y, wall.width, wall.height);
+    ctx.restore();
   }
   if (scene.sinceSolvedMs === null || scene.sinceSolvedMs < 0) {
     drawLinkedEdges(ctx, scene, shownRect);
