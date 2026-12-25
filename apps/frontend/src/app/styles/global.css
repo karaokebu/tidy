@@ -7,7 +7,8 @@
 
 body {
   margin: 0;
-  font-family: "Space Grotesk", system-ui, sans-serif;
+  font-family:
+    "Space Grotesk", "IBM Plex Sans JP", "Noto Sans JP", "Hiragino Sans", system-ui, sans-serif;
   line-height: 1.7;
   color: var(--color-ink);
   background: var(--color-ground);
