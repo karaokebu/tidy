@@ -118,8 +118,14 @@
 
 .bleed {
   align-self: center;
-  width: min(100dvw - 2.5rem - env(safe-area-inset-left) - env(safe-area-inset-right), 64rem);
-  min-width: min(100dvw - 2.5rem - env(safe-area-inset-left) - env(safe-area-inset-right), 64rem);
+  width: min(
+    100dvw - 2.5rem - env(safe-area-inset-left) - env(safe-area-inset-right),
+    var(--stage-max-width)
+  );
+  min-width: min(
+    100dvw - 2.5rem - env(safe-area-inset-left) - env(safe-area-inset-right),
+    var(--stage-max-width)
+  );
 }
 
 .frame {

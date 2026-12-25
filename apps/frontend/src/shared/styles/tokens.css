@@ -51,4 +51,5 @@
   --radius-m: 1rem;
   --radius-l: 1.5rem;
   --radius-full: 9999px;
+  --stage-max-width: calc((max(100dvh, 33.75rem) - 14.5rem) * 21 / 9);
 }
