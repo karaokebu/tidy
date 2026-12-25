@@ -12,10 +12,11 @@ export const loader = () =>
         { purpose, sizes: "192x192", src: icon192Url, type: "image/png" },
         { purpose, sizes: "512x512", src: icon512Url, type: "image/png" },
       ]),
+      id: "/",
       name: APP_NAME,
       scope: "/",
       short_name: APP_NAME,
-      start_url: "/",
+      start_url: "/launch",
       theme_color: "#07122b",
     },
     {

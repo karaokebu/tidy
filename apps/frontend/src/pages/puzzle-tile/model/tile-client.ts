@@ -20,6 +20,7 @@ import {
 } from "#/pages/puzzle-tile/model/device-catalog.ts";
 import { readDeviceCookie, writeDeviceCookie } from "#/pages/puzzle-tile/model/device-cookie.ts";
 import { playFeedback, unlockFeedback } from "#/pages/puzzle-tile/model/feedback.ts";
+import { holdLaunchRoom } from "#/pages/puzzle-tile/model/launch-room.ts";
 import { openLiveMedia, type PuzzleMedia } from "#/pages/puzzle-tile/model/media.ts";
 import {
   cssToPhysicalMm,
@@ -305,6 +306,7 @@ export const createTileClient = (roomId: string) => {
 
   const subscribe = store.subscribeWith(() => {
     const wakeLock = createWakeLock();
+    const forgetLaunchRoom = holdLaunchRoom(roomId);
     const puzzleSocket = openPuzzleSocket(roomId, {
       onMessage: handleMessage,
       onOpen: () => {
@@ -361,6 +363,7 @@ export const createTileClient = (roomId: string) => {
     );
     return () => {
       socket = null;
+      forgetLaunchRoom();
       puzzleSocket.dispose();
       stopClock();
       media?.current?.dispose();
