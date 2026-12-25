@@ -1,6 +1,7 @@
 export { isConnectedLayout, neighborsOf } from "#/adjacency.ts";
 export {
   planWall,
+  wallEncodings,
   wallRegion,
   type CropTile,
   type Size,

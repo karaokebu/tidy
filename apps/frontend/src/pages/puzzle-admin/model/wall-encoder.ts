@@ -1,28 +1,30 @@
 import { planWall, type StreamPlan, type TileCrop, type WallCrop } from "tiling-puzzle";
 
-import type { SourceSize } from "#/pages/puzzle-admin/model/video-capture.ts";
-import type { DecoderSetup } from "#/shared/lib/moq/index.ts";
+import {
+  openVideoEncoder,
+  pickEncoderConfig,
+  type EncodedFrame,
+} from "#/pages/puzzle-admin/model/video-encoder.ts";
 
-export type EncodedFrame = {
-  capturedAt: number;
-  data: Uint8Array;
-  key: boolean;
-  setup: DecoderSetup | null;
-};
+import type { RecordingPlayer } from "#/pages/puzzle-admin/model/recording-player.ts";
+import type { SourceSize } from "#/pages/puzzle-admin/model/video-capture.ts";
+import type { StreamFrame } from "#/shared/lib/moq/index.ts";
 
 type EncodeRequest = {
   image: CanvasImageSource;
   source: SourceSize;
   capturedAt: number;
   keyFrame: boolean;
+  recorded: { player: RecordingPlayer; mediaAt: number } | null;
 };
 
 type FrameEncoder = {
-  encode: (request: Omit<EncodeRequest, "source">) => void;
+  encode: (request: Pick<EncodeRequest, "image" | "capturedAt" | "keyFrame">) => void;
   close: () => void;
 };
 
 type Layout = {
+  layoutVersion: number;
   source: SourceSize;
   switchAt: number;
   tiles: TileCrop[];
@@ -33,82 +35,35 @@ type Layout = {
 type WallEncoderOptions = {
   frameRate: number;
   bitsPerPixel: number;
-  onFrame: (frame: EncodedFrame) => void;
+  onFrame: (frame: StreamFrame) => void;
   onSwitch: (tiles: readonly TileCrop[]) => void;
   onError: (error: unknown) => void;
 };
 
 const openFrameEncoder = async ({
   wall: { source, encodings },
-  layoutVersion,
   bitsPerPixel,
   onFrame,
   onError,
 }: {
   wall: WallCrop;
-  layoutVersion: number;
   bitsPerPixel: number;
   onFrame: (frame: EncodedFrame) => void;
   onError: (error: unknown) => void;
 }): Promise<FrameEncoder> => {
-  const configs = encodings.map(({ bitrateScale, codec, frameRate, size }): VideoEncoderConfig => ({
-    ...(codec.startsWith("hvc1") ? { hevc: { format: "annexb" } } : { avc: { format: "annexb" } }),
-    bitrate: Math.round(size.width * size.height * frameRate * bitsPerPixel * bitrateScale),
-    codec,
-    framerate: frameRate,
-    hardwareAcceleration: "prefer-hardware",
-    height: size.height,
-    latencyMode: "realtime",
-    width: size.width,
-  }));
-  const supports = await Promise.all(
-    configs.map(async (candidate) => {
-      const support = await VideoEncoder.isConfigSupported(candidate);
-      return support.supported === true;
-    }),
-  );
-  const config = configs.find((_, index) => supports[index]);
-  if (!config) {
-    throw new Error("Cannot create a video encoder at this size");
-  }
+  const config = await pickEncoderConfig(encodings, bitsPerPixel);
   const ctx = new OffscreenCanvas(config.width, config.height).getContext("2d");
   if (!ctx) {
     throw new Error("Could not set up the canvas");
   }
-  let setup: DecoderSetup | null = null;
-  const encoder = new VideoEncoder({
-    error: onError,
-    output: (chunk, metadata) => {
-      const decoderConfig = metadata?.decoderConfig;
-      if (decoderConfig) {
-        setup = {
-          codec: decoderConfig.codec,
-          codedHeight: decoderConfig.codedHeight ?? config.height,
-          codedWidth: decoderConfig.codedWidth ?? config.width,
-          layoutVersion,
-        };
-      }
-      const data = new Uint8Array(chunk.byteLength);
-      chunk.copyTo(data);
-      const key = chunk.type === "key";
-      onFrame({ capturedAt: chunk.timestamp / 1000, data, key, setup: key ? setup : null });
-    },
-  });
-  encoder.configure(config);
-  const minIntervalMs = (1000 / (config.framerate ?? 60)) * 0.75;
-  let encodedAt = -Infinity;
+  const encoder = openVideoEncoder(config, { onError, onFrame });
 
   return {
-    close: () => {
-      if (encoder.state !== "closed") {
-        encoder.close();
-      }
-    },
+    close: encoder.close,
     encode: ({ image, capturedAt, keyFrame }) => {
-      if (!keyFrame && (encoder.encodeQueueSize > 2 || capturedAt - encodedAt < minIntervalMs)) {
+      if (!keyFrame && (encoder.queued() > 2 || !encoder.due(capturedAt))) {
         return;
       }
-      encodedAt = capturedAt;
       ctx.drawImage(
         image,
         source.x,
@@ -120,9 +75,7 @@ const openFrameEncoder = async ({
         config.width,
         config.height,
       );
-      const frame = new VideoFrame(ctx.canvas, { timestamp: Math.round(capturedAt * 1000) });
-      encoder.encode(frame, { keyFrame });
-      frame.close();
+      encoder.encode(ctx.canvas, capturedAt, keyFrame);
     },
   };
 };
@@ -136,15 +89,22 @@ export const createWallEncoder = ({
 }: WallEncoderOptions) => {
   let active: Layout | null = null;
   let pending: Layout | null = null;
+  let liveFrom = 0;
+  let lastAt = 0;
+
+  const send = ({ capturedAt, data, setup }: EncodedFrame, { layoutVersion }: Layout) => {
+    onFrame({ capturedAt, data, setup: setup && { ...setup, layoutVersion } });
+  };
 
   return {
+    busy: () => Boolean(active?.encoder) && liveFrom !== Infinity,
     close: () => {
       active?.encoder?.close();
       pending?.encoder?.close();
       active = null;
       pending = null;
     },
-    encode: ({ image, source, capturedAt, keyFrame }: EncodeRequest) => {
+    encode: ({ image, source, capturedAt, keyFrame, recorded }: EncodeRequest) => {
       const switching = pending?.ready && capturedAt >= pending.switchAt ? pending : null;
       if (switching) {
         active?.encoder?.close();
@@ -152,14 +112,39 @@ export const createWallEncoder = ({
         pending = null;
         onSwitch(switching.tiles);
       }
-      if (active?.source === source) {
-        active.encoder?.encode({ capturedAt, image, keyFrame: keyFrame || switching !== null });
+      if (!active?.encoder || active.source !== source) {
+        return;
       }
+      const wasRecorded = liveFrom === Infinity;
+      const frames = recorded?.player.take({
+        after: lastAt,
+        capturedAt,
+        continuing: wasRecorded && !switching,
+        mediaAt: recorded.mediaAt,
+      });
+      if (frames) {
+        liveFrom = Infinity;
+        for (const frame of frames) {
+          lastAt = frame.capturedAt;
+          send(frame, active);
+        }
+        return;
+      }
+      if (wasRecorded) {
+        liveFrom = capturedAt;
+      }
+      lastAt = capturedAt;
+      active.encoder.encode({
+        capturedAt,
+        image,
+        keyFrame: keyFrame || switching !== null || wasRecorded,
+      });
     },
     prepare: async ({ layoutVersion, switchAt, tiles }: StreamPlan, source: SourceSize) => {
       const wall = planWall(source, tiles, frameRate);
       const layout: Layout = {
         encoder: null,
+        layoutVersion,
         ready: false,
         source,
         switchAt,
@@ -170,11 +155,10 @@ export const createWallEncoder = ({
       const encoder = wall
         ? await openFrameEncoder({
             bitsPerPixel,
-            layoutVersion,
             onError,
             onFrame: (frame) => {
-              if (active === layout) {
-                onFrame(frame);
+              if (active === layout && frame.capturedAt > liveFrom - 1) {
+                send(frame, layout);
               }
             },
             wall,
