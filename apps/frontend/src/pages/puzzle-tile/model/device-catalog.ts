@@ -334,7 +334,10 @@ const modelNamesOf = (label: string) => {
 
 const screenShortMm = (entry: CatalogEntry) => (entry.pixelShort / entry.ppi) * MM_PER_INCH;
 
-const platformOf = ({ userAgent, maxTouchPoints }: ScreenInfo): Detection["platform"] => {
+export const platformOf = ({
+  userAgent,
+  maxTouchPoints,
+}: Pick<ScreenInfo, "userAgent" | "maxTouchPoints">): Detection["platform"] => {
   if (/iPhone|iPod/.test(userAgent)) {
     return "iPhone";
   }

@@ -1,0 +1,8 @@
+.note {
+  composes: ink from "#/shared/ui/FluidBackdrop/FluidBackdrop.module.css";
+}
+
+.path {
+  composes: note;
+  font-weight: 700;
+}
