@@ -292,7 +292,7 @@ export const createTileClient = (roomId: string) => {
     socket = puzzleSocket;
     const unwatchInterruptions = watchInterruptions(() => {
       if (store.getSnapshot().detection.platform === "iPhone") {
-        puzzleSocket.send({ type: "interrupt" });
+        puzzleSocket.send({ at: clock.now(), type: "interrupt" });
       }
     });
     let layoutWidth = document.documentElement.clientWidth;

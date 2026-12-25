@@ -451,26 +451,29 @@ describe("PuzzleRoom stream plan", () => {
     expect(tile.ws.last("state")?.lettersMs).toBe(0);
   });
 
-  it("warns two phones of AirDrop when both are interrupted within a second", () => {
+  it("warns two phones of AirDrop when both were interrupted within a second, however late they say so", () => {
     const room = openRoom();
     const [a, b, c] = [1, 2, 3].map((n) => room.tile(n));
-    a.send({ type: "interrupt" });
-    vi.setSystemTime(11_000);
-    b.send({ type: "interrupt" });
+    a.send({ at: 10_200, type: "interrupt" });
+    vi.setSystemTime(25_000);
+    b.send({ at: 11_200, type: "interrupt" });
     expect(a.ws.last("airdrop")).toEqual({ type: "airdrop" });
     expect(b.ws.last("airdrop")).toEqual({ type: "airdrop" });
     expect(c.ws.last("airdrop")).toBeUndefined();
   });
 
-  it("does not warn a phone that is interrupted alone or again by itself", () => {
+  it("does not warn a phone that was interrupted alone, again by itself, or over a minute ago", () => {
     const room = openRoom();
-    const [a, b] = [1, 2].map((n) => room.tile(n));
-    a.send({ type: "interrupt" });
-    a.send({ type: "interrupt" });
-    vi.setSystemTime(11_500);
-    b.send({ type: "interrupt" });
-    expect(a.ws.last("airdrop")).toBeUndefined();
-    expect(b.ws.last("airdrop")).toBeUndefined();
+    const [a, b, c] = [1, 2, 3].map((n) => room.tile(n));
+    a.send({ at: 10_000, type: "interrupt" });
+    a.send({ at: 10_100, type: "interrupt" });
+    vi.setSystemTime(12_000);
+    b.send({ at: 11_200, type: "interrupt" });
+    vi.setSystemTime(80_000);
+    c.send({ at: 10_100, type: "interrupt" });
+    for (const { ws } of [a, b, c]) {
+      expect(ws.last("airdrop")).toBeUndefined();
+    }
   });
 
   it("ignores a second hello on a socket that has already joined", () => {

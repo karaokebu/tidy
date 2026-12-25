@@ -264,7 +264,7 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
       }
       case "interrupt": {
         if (attachment.role === "tile") {
-          new ReportInterruptionUsecase(room).execute(attachment.id);
+          new ReportInterruptionUsecase(room).execute({ at: message.at, id: attachment.id });
         }
         return;
       }
