@@ -11,8 +11,12 @@ export const launchRoomOf = (cookies: string) => {
   return roomIdSchema.safeParse(pair?.slice(prefix.length)).data ?? null;
 };
 
+const isInstalledApp = () =>
+  (navigator as Navigator & { standalone?: boolean }).standalone === true ||
+  window.matchMedia("(display-mode: standalone)").matches;
+
 export const holdLaunchRoom = (roomId: string) => {
-  if ((navigator as Navigator & { standalone?: boolean }).standalone !== false) {
+  if (isInstalledApp()) {
     return () => {};
   }
   const secure = window.location.protocol === "https:" ? "; Secure" : "";

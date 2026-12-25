@@ -6,11 +6,14 @@ import {
   launchRoomOf,
 } from "#/pages/puzzle-tile/model/launch-room.ts";
 
-const stubPage = (standalone: boolean | undefined) => {
+const stubPage = (standalone: boolean | undefined, displayMode = "browser") => {
   const page = { cookie: "" };
   vi.stubGlobal("document", page);
   vi.stubGlobal("navigator", { standalone });
-  vi.stubGlobal("window", { location: { protocol: "https:" } });
+  vi.stubGlobal("window", {
+    location: { protocol: "https:" },
+    matchMedia: (query: string) => ({ matches: query === `(display-mode: ${displayMode})` }),
+  });
   return page;
 };
 
@@ -19,8 +22,8 @@ describe("ホーム画面のアプリを最初に開いたときの部屋", () =
     vi.unstubAllGlobals();
   });
 
-  it("iOS の Safari で開いている間だけ残す", () => {
-    const page = stubPage(false);
+  it.each([false, undefined])("ブラウザで開いている間だけ残す (%s)", (standalone) => {
+    const page = stubPage(standalone);
     const forget = holdLaunchRoom("0479");
     expect(launchRoomOf(`other=1; ${page.cookie}`)).toBe("0479");
     forget();
@@ -28,8 +31,11 @@ describe("ホーム画面のアプリを最初に開いたときの部屋", () =
     expect(launchRoomOf(page.cookie)).toBeNull();
   });
 
-  it.each([true, undefined])("ホーム画面のアプリと iOS 以外では残さない (%s)", (standalone) => {
-    const page = stubPage(standalone);
+  it.each([
+    ["iOS", true],
+    ["Android", undefined],
+  ])("ホーム画面のアプリでは残さない (%s)", (_, standalone) => {
+    const page = stubPage(standalone, "standalone");
     holdLaunchRoom("0479")();
     expect(page.cookie).toBe("");
   });
