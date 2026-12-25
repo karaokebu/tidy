@@ -64,10 +64,13 @@ type Session = {
   stop: () => void;
 };
 
+const SAMPLE_VIDEO_URL = "https://assets.tidy.stream/big-buck-bunny.mp4";
+
 export const createPublishController = (roomId: string) => {
   const secret = readHostSecret(roomId);
   const clock = createServerClock();
   let session: Session | null = null;
+  let sampleLoad: AbortController | null = null;
   let announce: ((live: boolean) => void) | null = null;
   let startAt = 0;
   let stillRun: { url: string; result: Promise<string> } | null = null;
@@ -90,6 +93,8 @@ export const createPublishController = (roomId: string) => {
   const { update } = store;
 
   const stop = (status: PublishSnapshot["status"] = "idle", message = "") => {
+    sampleLoad?.abort();
+    sampleLoad = null;
     if (session) {
       announce?.(false);
     }
@@ -353,6 +358,53 @@ export const createPublishController = (roomId: string) => {
     }
   };
 
+  const loadSample = async (signal: AbortSignal) => {
+    const response = await fetch(SAMPLE_VIDEO_URL, { signal });
+    if (!response.ok || !response.body) {
+      throw new Error(`The sample video responded with ${response.status}`);
+    }
+    const total = Number(response.headers.get("content-length"));
+    let loaded = 0;
+    const counted = response.body.pipeThrough(
+      new TransformStream<Uint8Array<ArrayBuffer>, Uint8Array<ArrayBuffer>>({
+        transform: (chunk, controller) => {
+          loaded += chunk.byteLength;
+          if (!signal.aborted) {
+            update({ progress: loaded < total ? loaded / total : null });
+          }
+          controller.enqueue(chunk);
+        },
+      }),
+    );
+    const blob = await new Response(counted).blob();
+    return new File([blob], "big-buck-bunny.mp4", { type: "video/mp4" });
+  };
+
+  const startSample = async () => {
+    pendingStill = null;
+    stop();
+    const load = new AbortController();
+    sampleLoad = load;
+    update({ progress: null, status: "starting" });
+    const message = await loadSample(load.signal).then(
+      async (file) => {
+        const failure = load.signal.aborted ? "" : await open({ file, kind: "file" });
+        return failure;
+      },
+      (error: unknown) => {
+        if (load.signal.aborted) {
+          return "";
+        }
+        reportError("Failed to load the sample video", error);
+        return "Couldn't load the sample video";
+      },
+    );
+    if (message !== "") {
+      stop("failed", message);
+      update({ kind: "file" });
+    }
+  };
+
   const start = async (form: FormData) => {
     const input = startFormSchema.safeParse(Object.fromEntries(form));
     if (!input.success) {
@@ -403,6 +455,7 @@ export const createPublishController = (roomId: string) => {
     },
     showStill,
     start,
+    startSample,
     subscribe: store.subscribeWith(() => {
       const puzzleSocket = openPuzzleSocket(roomId, {
         onMessage: handleMessage,

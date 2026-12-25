@@ -128,6 +128,7 @@ export const PuzzleAdminPage = ({
       <Screen
         step={view === "media" && mode ? mode : view}
         fit
+        compact={view === "media" && mode === "video"}
         side={
           view === "choose" || view === "media"
             ? undefined
