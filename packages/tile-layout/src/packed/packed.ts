@@ -1,6 +1,5 @@
-import { ROTATIONS, type Placement } from "tiling-puzzle";
+import { isConnectedLayout, unionBounds, type Placement } from "tiling-puzzle";
 
-import { packRects } from "#/packed/packing.ts";
 import {
   normalize,
   placedOf,
@@ -11,63 +10,63 @@ import {
 } from "#/placing.ts";
 import { arrangeScattered } from "#/scattered/scattered.ts";
 
-const FLIP_SEARCH_STEPS = 20_000;
+const cellOf = ({ spec }: LayoutTile) => ({
+  height: Math.ceil(spec.bodyHeightMm),
+  width: Math.ceil(spec.bodyWidthMm),
+});
 
-const chooseFacings = (
-  facings: readonly (readonly [Placed, Placed])[],
-  random: () => number,
-): Placed[] | null => {
-  const rowByRow = facings
-    .toSorted(([a], [b]) => a.rect.y - b.rect.y || a.rect.x - b.rect.x)
-    .map(([up, down]) => (random() < 0.5 ? [up, down] : [down, up]));
-  const tried: number[] = [];
-  const chosen: Placed[] = [];
-  for (let step = 0; chosen.length < rowByRow.length; step++) {
-    const depth = chosen.length;
-    const attempt = tried[depth] ?? 0;
-    if (step >= FLIP_SEARCH_STEPS || (attempt === 2 && depth === 0)) {
-      return null;
-    }
-    if (attempt === 2) {
-      tried.length = depth;
-      chosen.pop();
-    } else {
-      tried[depth] = attempt + 1;
-      const candidate = rowByRow[depth][attempt];
-      if (chosen.every((other) => !topsMeet(other, candidate))) {
-        chosen.push(candidate);
-      }
-    }
+const stackColumns = (tiles: readonly LayoutTile[], count: number): Placed[] => {
+  const stagger = Math.min(...tiles.map((tile) => cellOf(tile).height)) / 2;
+  const columns = Array.from({ length: count }, (_, i) => ({
+    bottom: i % 2 === 1 ? stagger : 0,
+    stacked: [] as { tile: LayoutTile; top: number }[],
+  }));
+  for (const tile of tiles) {
+    const [lowest] = columns.toSorted((a, b) => a.bottom - b.bottom);
+    lowest.stacked.push({ tile, top: lowest.bottom });
+    lowest.bottom += cellOf(tile).height;
   }
-  return chosen;
+  let left = 0;
+  return columns.flatMap(({ stacked }) => {
+    const width = Math.max(...stacked.map(({ tile }) => cellOf(tile).width));
+    const placed = stacked.map(({ tile, top }) =>
+      placedOf(
+        {
+          id: tile.id,
+          rotation: 0,
+          x: left + cellOf(tile).width / 2,
+          y: top + cellOf(tile).height / 2,
+        },
+        tile.spec,
+      ),
+    );
+    left += width;
+    return placed;
+  });
+};
+
+const isValidBrick = (placed: readonly Placed[], tiles: readonly LayoutTile[]) =>
+  placed.every((a, i) => placed.slice(i + 1).every((b) => !topsMeet(a, b))) &&
+  isConnectedLayout(
+    placed.map((p) => p.placement),
+    new Map(tiles.map((t) => [t.id, t.spec])),
+  );
+
+const sizeOf = (placed: readonly Placed[]) => {
+  const { height, width } = unionBounds(placed.map((p) => p.rect));
+  return { area: width * height, side: Math.max(width, height) };
 };
 
 export const arrangePacked = (
   tiles: readonly LayoutTile[],
   options: ArrangeOptions,
 ): Placement[] => {
-  const cells = tiles.map(({ spec }) => ({
-    height: Math.ceil(spec.bodyHeightMm),
-    width: Math.ceil(spec.bodyWidthMm),
-  }));
-  const { rects } = packRects(cells);
-  const chosen = chooseFacings(
-    tiles.map(({ id, spec }, i) => {
-      const { rotation, x, y } = rects[i];
-      const { height, width } = cells[i];
-      const facing = (flipped: 0 | 1) =>
-        placedOf(
-          {
-            id,
-            rotation: ROTATIONS[rotation / 90 + flipped * 2],
-            x: x + (rotation === 90 ? height : width) / 2,
-            y: y + (rotation === 90 ? width : height) / 2,
-          },
-          spec,
-        );
-      return [facing(0), facing(1)] as const;
-    }),
-    options.random,
-  );
-  return chosen ? normalize(chosen) : arrangeScattered(tiles, options);
+  const tallestFirst = tiles.toSorted((a, b) => b.spec.bodyHeightMm - a.spec.bodyHeightMm);
+  const best = tiles
+    .map((_, i) => stackColumns(tallestFirst, i + 1))
+    .filter((placed) => isValidBrick(placed, tiles))
+    .map((placed) => ({ placed, size: sizeOf(placed) }))
+    .toSorted((a, b) => a.size.side - b.size.side || a.size.area - b.size.area)
+    .at(0);
+  return best ? normalize(best.placed) : arrangeScattered(tiles, options);
 };
