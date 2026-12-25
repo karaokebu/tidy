@@ -81,6 +81,7 @@
 
 .heading {
   composes: ink from "#/shared/ui/FluidBackdrop/FluidBackdrop.module.css";
+  text-wrap: balance;
 }
 
 .heading,

@@ -70,7 +70,7 @@ export const PuzzleTilePage = ({ roomId, client, debug }: PuzzleTilePageProps) =
           heading={
             <>
               <VisuallyHidden as="h1">
-                {APP_NAME} room {roomId}
+                <span translate="no">{APP_NAME}</span> room {roomId}
               </VisuallyHidden>
               <LiveStatus>
                 {
@@ -219,7 +219,7 @@ export const PuzzleTilePage = ({ roomId, client, debug }: PuzzleTilePageProps) =
           }
         >
           <VisuallyHidden as="h1">
-            {APP_NAME} room {roomId}
+            <span translate="no">{APP_NAME}</span> room {roomId}
           </VisuallyHidden>
           <canvas
             ref={client.attachCanvas}
