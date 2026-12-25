@@ -95,14 +95,87 @@ export const debugRows = (sample: DebugSample, previous: DebugSample | null): De
   ];
 };
 
+export type DebugEvent = { at: number; name: string };
+
+const EVENT_ROWS = 8;
+const STALL_MS = 400;
+
+export const eventRows = (events: readonly DebugEvent[]): DebugRow[] =>
+  events
+    .slice(-EVENT_ROWS)
+    .map(({ at, name }, i) => ({ label: `e${i + 1}`, value: `${timeFormat.format(at)} ${name}` }));
+
+const watchEvents = (record: (name: string) => void) => {
+  const controller = new AbortController();
+  const options = { capture: true, signal: controller.signal };
+  document.addEventListener(
+    "visibilitychange",
+    () => {
+      record(`visibility ${document.visibilityState}`);
+    },
+    options,
+  );
+  for (const type of ["blur", "focus"]) {
+    window.addEventListener(
+      type,
+      (event) => {
+        if (event.target === window) {
+          record(type);
+        }
+      },
+      options,
+    );
+  }
+  for (const type of ["pagehide", "pageshow", "pointercancel", "touchcancel", "resize"]) {
+    window.addEventListener(
+      type,
+      () => {
+        record(type);
+      },
+      options,
+    );
+  }
+  for (const type of ["resize", "scroll"]) {
+    window.visualViewport?.addEventListener(
+      type,
+      () => {
+        record(`viewport ${type}`);
+      },
+      options,
+    );
+  }
+  for (const type of ["freeze", "resume"]) {
+    document.addEventListener(
+      type,
+      () => {
+        record(type);
+      },
+      options,
+    );
+  }
+  return () => {
+    controller.abort();
+  };
+};
+
 export const createDebugMonitor = (client: TileClient) => {
   const store = createStore<{ rows: DebugRow[] }>({ rows: [] });
   const subscribe = store.subscribeWith(() => {
     let frames = 0;
-    let frame = requestAnimationFrame(function count() {
+    let events: DebugEvent[] = [];
+    const record = (name: string) => {
+      events = [...events, { at: Date.now(), name }].slice(-EVENT_ROWS);
+    };
+    let drawnAt = performance.now();
+    let frame = requestAnimationFrame(function count(now) {
       frames++;
+      if (now - drawnAt >= STALL_MS) {
+        record(`draw stalled ${Math.round(now - drawnAt)}ms`);
+      }
+      drawnAt = now;
       frame = requestAnimationFrame(count);
     });
+    const unwatchEvents = watchEvents(record);
     let previous: DebugSample | null = null;
     const sample = () => {
       const { clock, media } = client.inspect();
@@ -125,7 +198,20 @@ export const createDebugMonitor = (client: TileClient) => {
           status,
         },
       };
-      store.update({ rows: debugRows(current, previous) });
+      if (previous && previous.tile.status !== status) {
+        record(`ws ${status}`);
+      }
+      store.update({
+        rows: [
+          ...debugRows(current, previous),
+          {
+            label: "pong",
+            value:
+              clock.pongAt === null ? "–" : `${ms(clock.now - clock.offsetMs - clock.pongAt)} ago`,
+          },
+          ...eventRows(events),
+        ],
+      });
       previous = current;
     };
     sample();
@@ -133,6 +219,7 @@ export const createDebugMonitor = (client: TileClient) => {
     return () => {
       cancelAnimationFrame(frame);
       clearInterval(timer);
+      unwatchEvents();
     };
   });
   return { getSnapshot: store.getSnapshot, subscribe };

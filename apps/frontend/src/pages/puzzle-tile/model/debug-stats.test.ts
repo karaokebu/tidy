@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { debugRows, type DebugSample } from "#/pages/puzzle-tile/model/debug-stats.ts";
+import { debugRows, eventRows, type DebugSample } from "#/pages/puzzle-tile/model/debug-stats.ts";
 
 const media = {
   bytes: 0,
@@ -67,5 +67,16 @@ describe("debugRows", () => {
     expect(valueOf(rows, "net")).toBe("wifi · 4g · ↓10Mbps · rtt 50ms");
     const unsupported = debugRows(sample({}), null);
     expect(valueOf(unsupported, "net")).toBe("unsupported");
+  });
+});
+
+describe("eventRows", () => {
+  it("lists the latest events with the time they happened", () => {
+    const at = new Date(2026, 0, 1, 12, 34, 56, 789).getTime();
+    const events = Array.from({ length: 10 }, (_, i) => ({ at: at + i, name: `event ${i}` }));
+    const rows = eventRows(events);
+    expect(rows).toHaveLength(8);
+    expect(rows.at(0)).toEqual({ label: "e1", value: "12:34:56.791 event 2" });
+    expect(rows.at(-1)).toEqual({ label: "e8", value: "12:34:56.798 event 9" });
   });
 });
