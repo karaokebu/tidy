@@ -69,7 +69,11 @@ export const openFile = async (file: File): Promise<VideoCapture> => {
   video.src = URL.createObjectURL(file);
   try {
     await video.play();
+    if (video.videoWidth === 0) {
+      throw new DOMException("The video has no playable picture", "NotSupportedError");
+    }
   } catch (error) {
+    video.pause();
     URL.revokeObjectURL(video.src);
     throw error;
   }
