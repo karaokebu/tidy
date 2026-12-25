@@ -25,6 +25,11 @@ export const readDeviceCookie = <T>(key: keyof typeof COOKIES, schema: z.ZodType
 export const writeDeviceCookie = (key: keyof typeof COOKIES, value: unknown) => {
   const { days, name } = COOKIES[key];
   const secure = window.location.protocol === "https:" ? "; Secure" : "";
-  // oxlint-disable-next-line unicorn/no-document-cookie -- Cookie Store API は iOS 18.4 以降でしか使えない
-  document.cookie = `${name}=${encodeURIComponent(JSON.stringify(value))}; Path=/puzzles; Max-Age=${days * DAY_SECONDS}; SameSite=Lax${secure}`;
+  for (const cookie of [
+    `${name}=; Path=/puzzles; Max-Age=0`,
+    `${name}=${encodeURIComponent(JSON.stringify(value))}; Path=/; Max-Age=${days * DAY_SECONDS}; SameSite=Lax${secure}`,
+  ]) {
+    // oxlint-disable-next-line unicorn/no-document-cookie -- Cookie Store API は iOS 18.4 以降でしか使えない
+    document.cookie = cookie;
+  }
 };

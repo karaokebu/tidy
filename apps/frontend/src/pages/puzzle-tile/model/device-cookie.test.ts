@@ -24,10 +24,27 @@ describe("端末の Cookie", () => {
     expect(readDeviceCookie("card", cardSchema)).toEqual({ mmPerPx: 0.15 });
   });
 
-  it("参加者の画面にだけ送り、https では Secure を付ける", () => {
+  it("トップ画面から移動してきても読めるパスに保存し、https では Secure を付ける", () => {
     writeDeviceCookie("card", { mmPerPx: 0.15 });
-    expect(page.cookie).toContain("; Path=/puzzles;");
+    expect(page.cookie).toContain("; Path=/;");
     expect(page.cookie).toContain("; Secure");
+  });
+
+  it("以前のパスに保存した値を消してから書く", () => {
+    const written: string[] = [];
+    vi.stubGlobal("document", {
+      get cookie() {
+        return written.join("; ");
+      },
+      set cookie(cookie: string) {
+        written.push(cookie);
+      },
+    });
+    writeDeviceCookie("card", { mmPerPx: 0.15 });
+    expect(written).toEqual([
+      "karaokebu-puzzle-card=; Path=/puzzles; Max-Age=0",
+      expect.stringContaining("; Path=/;"),
+    ]);
   });
 
   it.each(["", "karaokebu-puzzle-card=%", "karaokebu-puzzle-card=%7B%22mmPerPx%22%3A9%7D"])(
