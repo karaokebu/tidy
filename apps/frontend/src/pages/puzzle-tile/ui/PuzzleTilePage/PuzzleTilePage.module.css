@@ -235,6 +235,11 @@
   pointer-events: none;
 }
 
+:root:has(.announcer) {
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
 @keyframes appear {
   to {
     visibility: visible;
