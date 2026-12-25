@@ -11,7 +11,7 @@ type DebugOverlayProps = {
 export const DebugOverlay = ({ monitor }: DebugOverlayProps) => {
   const { rows } = useSyncExternalStore(monitor.subscribe, monitor.getSnapshot);
   return (
-    <dl className={styles.overlay} aria-hidden="true">
+    <dl className={styles.overlay} aria-hidden="true" translate="no">
       {rows.map(({ label, value }) => (
         <div key={label} className={styles.row}>
           <dt className={styles.label}>{label}</dt>
