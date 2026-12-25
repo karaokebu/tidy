@@ -1,7 +1,7 @@
 import { useActionState, useId, useDeferredValue, useRef, useSyncExternalStore } from "react";
 
 import {
-  BroadcastIcon,
+  CameraIcon,
   CaretRightIcon,
   EyeIcon,
   EyeSlashIcon,
@@ -105,7 +105,7 @@ export const PuzzleAdminPage = ({
     phase === "lobby"
       ? mode === null
         ? "choose"
-        : mode === "live"
+        : mode === "camera"
           ? gathering || !canStart
             ? "gather"
             : "media"
@@ -180,7 +180,7 @@ export const PuzzleAdminPage = ({
                 {
                   choose: "Choose what to show",
                   media: {
-                    live: "Go live",
+                    camera: "Use the camera",
                     picture: "Choose a picture",
                     video: "Choose a video",
                   }[mode ?? "picture"],
@@ -195,7 +195,7 @@ export const PuzzleAdminPage = ({
             <BackButton to="/" />
           ) : view === "media" ? (
             <BackButton
-              to={mode === "live" ? `${adminPath}/live/gather` : streaming ? adminPath : "/"}
+              to={mode === "camera" ? `${adminPath}/camera/gather` : streaming ? adminPath : "/"}
             />
           ) : view === "gather" ? (
             <BackButton
@@ -237,18 +237,18 @@ export const PuzzleAdminPage = ({
                 Next
               </Button>
             )}
-            {view === "gather" && mode === "live" && canStart && (
+            {view === "gather" && mode === "camera" && canStart && (
               <Button
-                to={`${adminPath}/live`}
+                to={`${adminPath}/camera`}
                 variant="primary"
-                icon={<BroadcastIcon weight="bold" aria-hidden="true" />}
+                icon={<CameraIcon weight="bold" aria-hidden="true" />}
               >
-                Go live
+                Use the camera
               </Button>
             )}
             {canStart &&
-              ((view === "gather" && mode !== "live") ||
-                (view === "media" && mode === "live" && live)) && (
+              ((view === "gather" && mode !== "camera") ||
+                (view === "media" && mode === "camera" && live)) && (
                 <>
                   <Button
                     type="submit"
@@ -308,7 +308,7 @@ export const PuzzleAdminPage = ({
               </div>
               <RoomCode roomId={roomId} />
             </div>
-            {mode !== "live" && (
+            {mode !== "camera" && (
               <form id={startFormId} action={startAction} hidden>
                 <input
                   type="hidden"
@@ -342,9 +342,9 @@ export const PuzzleAdminPage = ({
                 to: "video",
               },
               {
-                icon: <BroadcastIcon weight="duotone" aria-hidden="true" />,
-                label: "Live",
-                to: "live/gather",
+                icon: <CameraIcon weight="duotone" aria-hidden="true" />,
+                label: "Camera",
+                to: "camera/gather",
               },
             ].map((kind) => (
               <Link
@@ -372,7 +372,7 @@ export const PuzzleAdminPage = ({
             changeVideoId={changeVideoId}
           />
         )}
-        {view === "media" && mode === "live" && (
+        {view === "media" && mode === "camera" && (
           <>
             <form id={startFormId} action={startAction} hidden>
               <input type="hidden" name="image" value="live" />

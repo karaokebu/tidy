@@ -16,7 +16,7 @@ import { createStore } from "#/shared/lib/store.ts";
 
 import type { ConnectionStatus, RealtimeSocket } from "#/shared/lib/realtime.ts";
 
-export const MEDIA_MODES = ["picture", "video", "live"] as const;
+export const MEDIA_MODES = ["picture", "video", "camera"] as const;
 
 export type AdminSnapshot = {
   status: ConnectionStatus;
