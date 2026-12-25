@@ -1,5 +1,7 @@
 import { roomIdSchema } from "websocket-contract";
 
+import { isInstalledApp } from "#/shared/lib/installed-app.ts";
+
 const COOKIE_NAME = "karaokebu-launch-room";
 const MAX_AGE_SECONDS = 24 * 60 * 60;
 
@@ -10,10 +12,6 @@ export const launchRoomOf = (cookies: string) => {
   const pair = cookies.split("; ").find((entry) => entry.startsWith(prefix));
   return roomIdSchema.safeParse(pair?.slice(prefix.length)).data ?? null;
 };
-
-const isInstalledApp = () =>
-  (navigator as Navigator & { standalone?: boolean }).standalone === true ||
-  window.matchMedia("(display-mode: standalone)").matches;
 
 export const holdLaunchRoom = (roomId: string) => {
   if (isInstalledApp()) {

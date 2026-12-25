@@ -214,7 +214,9 @@ describe("PuzzleRoom stream plan", () => {
     });
     expect(admin.ws.last("state")?.puzzle?.placements).toEqual(placements);
     expect(publisher.ws.received.filter((m) => m.type === "plan")).toHaveLength(3);
-    expect(publisher.ws.last("plan")?.tiles[0].spec.viewHeightMm).toBe(110);
+    expect(
+      publisher.ws.last("plan")?.tiles.find((t) => t.placement.id === tileId(1))?.spec.viewHeightMm,
+    ).toBe(110);
   });
 
   it("starts only after every connected tile has finished the guide", () => {
