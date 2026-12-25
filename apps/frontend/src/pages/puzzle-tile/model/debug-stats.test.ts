@@ -33,6 +33,12 @@ const sample = (overrides: Partial<DebugSample>): DebugSample => ({
     resolution: "1179×2556",
     status: "open",
   },
+  view: {
+    layout: { height: 682, width: 1180 },
+    orientation: "portrait-primary",
+    screen: { height: 1180, width: 820 },
+    visual: { height: 1042, scale: 1, width: 820 },
+  },
   ...overrides,
 });
 
@@ -67,6 +73,15 @@ describe("debugRows", () => {
     expect(valueOf(rows, "net")).toBe("wifi · 4g · ↓10Mbps · rtt 50ms");
     const unsupported = debugRows(sample({}), null);
     expect(valueOf(unsupported, "net")).toBe("unsupported");
+  });
+
+  it("shows the layout viewport next to the visual viewport and the screen", () => {
+    const rows = debugRows(sample({}), null);
+    expect(valueOf(rows, "view")).toBe("layout 1180×682 · visual 820×1042 @1.00");
+    expect(valueOf(rows, "scr")).toBe("820×1180 · portrait-primary");
+    const { view } = sample({});
+    const unsupported = debugRows(sample({ view: { ...view, visual: null } }), null);
+    expect(valueOf(unsupported, "view")).toBe("layout 1180×682 · visual –");
   });
 });
 

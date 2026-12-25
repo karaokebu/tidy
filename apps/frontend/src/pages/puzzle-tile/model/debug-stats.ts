@@ -23,7 +23,17 @@ export type DebugSample = {
     resolution: string;
     angle: number;
   };
+  view: {
+    layout: Size;
+    visual: (Size & { scale: number }) | null;
+    screen: Size;
+    orientation: string;
+  };
 };
+
+type Size = { width: number; height: number };
+
+const size = ({ width, height }: Size) => `${Math.round(width)}×${Math.round(height)}`;
 
 export type DebugRow = { label: string; value: string };
 
@@ -42,7 +52,7 @@ const perSecond = (current: number, previous: number, elapsedMs: number) =>
 
 export const debugRows = (sample: DebugSample, previous: DebugSample | null): DebugRow[] => {
   const elapsed = previous ? sample.at - previous.at : 0;
-  const { media, network, tile, clock } = sample;
+  const { media, network, tile, clock, view } = sample;
   const previousMedia = previous?.media ?? null;
   const renderFps = previous ? perSecond(sample.frames, previous.frames, elapsed) : 0;
   const videoFps =
@@ -92,6 +102,11 @@ export const debugRows = (sample: DebugSample, previous: DebugSample | null): De
       label: "dev",
       value: `${tile.device} · ${tile.resolution} @${tile.dpr} · ${tile.angle}°`,
     },
+    {
+      label: "view",
+      value: `layout ${size(view.layout)} · visual ${view.visual ? `${size(view.visual)} @${view.visual.scale.toFixed(2)}` : "–"}`,
+    },
+    { label: "scr", value: `${size(view.screen)} · ${view.orientation}` },
     { label: "room", value: `${tile.id.slice(0, 8)} · ${tile.phase} · ${tile.mediaStatus}` },
   ];
 };
@@ -216,6 +231,12 @@ export const createDebugMonitor = (client: TileClient) => {
           phase: state?.phase ?? "–",
           resolution: `${device.resolution.width}×${device.resolution.height}`,
           status,
+        },
+        view: {
+          layout: { height: window.innerHeight, width: document.documentElement.clientWidth },
+          orientation: "orientation" in screen ? screen.orientation.type : "–",
+          screen: { height: screen.height, width: screen.width },
+          visual: window.visualViewport,
         },
       };
       if (previous && previous.tile.status !== status) {
