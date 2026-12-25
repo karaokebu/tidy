@@ -1,10 +1,10 @@
 # Tidy
 
-![Tidy: みんなの画面がピースになる協力パズル](docs/images/main-visual.jpg)
+![Tidy: みんなのスマホがピースになる協力パズル](docs/images/main-visual.jpg)
 
 **みんなのスマホ 1 台 1 台がパズルのピースになる、協力型のジグソーパズル。**
 
-- 遊ぶ: https://tidy.stream
+- 本番: https://tidy.stream
 - 作品紹介: [Topa'z](https://topaz.dev/projects/hfrb9cnbbybapssq)
 
 ## 開発
@@ -15,4 +15,4 @@ pnpm --filter worker typecheck   # 型の生成を兼ねるので、clone した
 pnpm --filter worker dev         # http://localhost:5173
 ```
 
-遊ぶには MoQ relay のトークンなどのシークレットが必要です ([`terraform/README.md`](terraform/README.md))。開発のルールは [`AGENTS.md`](AGENTS.md)、手順は [dev-workflow](.claude/skills/dev-workflow/SKILL.md) にあります。
+ローカルで映像を配信するには、MoQ relay のトークンなどのシークレットが必要です ([`terraform/README.md`](terraform/README.md))。開発のルールは [`AGENTS.md`](AGENTS.md)、手順は [dev-workflow](.claude/skills/dev-workflow/SKILL.md) にあります。
