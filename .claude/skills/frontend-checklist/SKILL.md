@@ -104,4 +104,17 @@ BASE_URL=https://<PR のプレビュー> node <リポジトリ>/.claude/skills/f
 - 最後に `RESULT: no problems` が出れば通過。問題は場面と画面の名前付きで並ぶ。場面ごとのスクリーンショットは `out/` に出る
 - **開始 (`Let's play!`) 以降は、映像の中継先 (MoQ relay) がある環境でしか通らない。** ローカルの dev サーバーには設定がないので、PR のプレビューか dev (`https://dev.tidy.stream`) を `BASE_URL` に指定する。ローカルでは開始の直前までを確かめられる
 - sandbox の外で実行する。mise で Node を入れている場合は `mise x node@<版> -- node …` のように版を指定する (`flow-video` スキルの「つまずく点」と同じ)
-- 模しているのは DOM の書き換え方だけで、訳文は `訳:` を前に付けた元の文言。実際の訳文での見た目 (折り返しなど) は、実機の Chrome で翻訳して見る
+- 模しているのは DOM の書き換え方だけで、訳文は `訳:` を前に付けた元の文言。実際の訳文での動きと見た目 (折り返しなど) は、下の「Google 翻訳での検証」で見る
+
+### Google 翻訳での検証
+
+`google-translate-check.mjs` は、インストール済みの Google Chrome を日本語の設定で起動し、Chrome 自身の自動翻訳 (英語 → 日本語) をかけた状態で同じ流れ (絵のみ) を通す。調べる内容と結果の読み方は上と同じで、加えて翻訳が外れた画面を `NOT TRANSLATED` として出す。
+
+```sh
+BASE_URL=https://<PR のプレビュー> node <リポジトリ>/.claude/skills/frontend-checklist/google-translate-check.mjs
+```
+
+- 文言が訳されるので、要素は文言ではなく `href` やクラス名で探している。画面の構造を変えたらスクリプトの探し方も合わせる
+- 自動翻訳は playwright-core が同梱する Chromium では動かない。`channel: "chrome"` で Google Chrome を使い、プロファイルの `translate_whitelists` に `en → ja` を入れて「常に翻訳」にしている
+- Google の翻訳サーバーに画面の文言を送るので、ネットワークにつながる環境で実行する。翻訳側のスクリプトが例外 (`pageerror Ma` など) を出して英語に戻ることがある。そのときはアプリの不具合ではないので流し直す
+- 場面ごとのスクリーンショットは `out-google/` に出る。訳文での折り返しやはみ出しはここで見る
