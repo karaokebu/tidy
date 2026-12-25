@@ -334,7 +334,11 @@ export const createPublishController = (roomId: string) => {
       if (!still) {
         update({ status: "failed" });
       }
-      return "Couldn't start the stream";
+      return source.kind === "file" &&
+        error instanceof DOMException &&
+        error.name === "NotSupportedError"
+        ? "This device can't play it. Try another one."
+        : "Couldn't start the stream";
     }
   };
 
