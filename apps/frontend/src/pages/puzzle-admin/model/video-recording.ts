@@ -14,22 +14,17 @@ import type { SourceSize } from "#/pages/puzzle-admin/model/video-capture.ts";
 
 const RECORDING = { encodeQueue: 4, maxBytes: 256 * 1024 * 1024, waitMs: 20 } as const;
 
-export const recordVideo = (
-  {
-    file,
-    size,
-    durationMs,
-    frameRate,
-    maxSide,
-    bitsPerPixel,
-  }: {
-    file: File;
-    size: SourceSize;
-    durationMs: number;
-    frameRate: number;
-    maxSide: number;
-    bitsPerPixel: number;
-  },
+type VideoToRecord = {
+  file: File;
+  size: SourceSize;
+  durationMs: number;
+  frameRate: number;
+  bitsPerPixel: number;
+};
+
+const recordVideo = (
+  { file, size, durationMs, frameRate, bitsPerPixel }: VideoToRecord,
+  maxSide: number,
   busy: () => boolean,
 ) => {
   const cleanup = createCleanup("the video recording");
@@ -122,3 +117,19 @@ export const recordVideo = (
     player: createRecordingPlayer({ complete: () => complete, durationMs, frames: () => frames }),
   };
 };
+
+export const createVideoRecorder = (video: VideoToRecord, busy: () => boolean) => {
+  let recording: ReturnType<typeof recordVideo> | null = null;
+  return {
+    close: () => {
+      recording?.close();
+    },
+    player: () => recording?.player ?? null,
+    restart: (maxSide: number) => {
+      recording?.close();
+      recording = recordVideo(video, maxSide, busy);
+    },
+  };
+};
+
+export type VideoRecorder = ReturnType<typeof createVideoRecorder>;

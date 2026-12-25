@@ -8,6 +8,8 @@ import {
   worldEdge,
 } from "tiling-puzzle";
 
+import type { SourceSize } from "#/pages/puzzle-admin/model/video-capture.ts";
+
 import type { RoomTile } from "websocket-contract";
 
 const MARKER_INSET_MM = 4;
@@ -59,5 +61,31 @@ export const previewShapes = (placements: readonly Placement[], tiles: readonly 
     shapes,
     viewBox: `${bodies.x - margin} ${bodies.y - margin} ${bodies.width + margin * 2} ${bodies.height + margin * 2}`,
     views: unionBounds(shapes.map((s) => s.view)),
+  };
+};
+
+export const paintPreview = (
+  canvas: HTMLCanvasElement,
+  current: () => { image: CanvasImageSource; size: SourceSize } | null,
+) => {
+  const ctx = canvas.getContext("2d");
+  let frame = requestAnimationFrame(function loop() {
+    frame = requestAnimationFrame(loop);
+    const source = current();
+    if (!ctx || !source) {
+      return;
+    }
+    const { image, size } = source;
+    const shown = Math.round(canvas.clientWidth * window.devicePixelRatio);
+    const width = shown === 0 ? canvas.width : Math.min(size.width, shown);
+    const height = Math.round((size.height * width) / size.width);
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
+    }
+    ctx.drawImage(image, 0, 0, width, height);
+  });
+  return () => {
+    cancelAnimationFrame(frame);
   };
 };
