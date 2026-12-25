@@ -16,6 +16,7 @@ type ScreenProps = {
   brand?: boolean;
   fit?: boolean;
   side?: "hidden" | "shown";
+  wide?: boolean;
   step?: string;
   children: ReactNode;
 };
@@ -28,6 +29,7 @@ export const Screen = ({
   brand = true,
   fit = false,
   side,
+  wide = false,
   step = "",
   children,
 }: ScreenProps) => {
@@ -63,6 +65,7 @@ export const Screen = ({
             fit && styles.fit,
             side && styles.split,
             side === "shown" && styles.sideShown,
+            wide && styles.wide,
           ]
             .filter(Boolean)
             .join(" ")}

@@ -135,6 +135,7 @@ export const PuzzleAdminPage = ({
               ? "hidden"
               : "shown"
         }
+        wide={view === "playing" || view === "solved"}
         status={
           <>
             <LiveStatus className={styles.connection}>
