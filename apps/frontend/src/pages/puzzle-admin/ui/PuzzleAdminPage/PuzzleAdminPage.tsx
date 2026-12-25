@@ -21,7 +21,6 @@ import { LiveSource } from "#/pages/puzzle-admin/ui/LiveSource/index.ts";
 import { PictureChoices } from "#/pages/puzzle-admin/ui/PictureChoices/index.ts";
 import styles from "#/pages/puzzle-admin/ui/PuzzleAdminPage/PuzzleAdminPage.module.css";
 import { QrCode } from "#/pages/puzzle-admin/ui/QrCode/index.ts";
-import { RollingNumber } from "#/pages/puzzle-admin/ui/RollingNumber/index.ts";
 import { RoomCode } from "#/pages/puzzle-admin/ui/RoomCode/index.ts";
 import { ShuffleDialog } from "#/pages/puzzle-admin/ui/ShuffleDialog/index.ts";
 import { SolvedResult } from "#/pages/puzzle-admin/ui/SolvedResult/index.ts";
@@ -115,6 +114,7 @@ export const PuzzleAdminPage = ({
       : phase;
   const videoPlaying =
     view === "playing" && state?.puzzle?.image.kind === "live" && source === "file";
+  const sourceLost = view === "playing" && state?.puzzle?.image.kind === "live" && !live;
   const placedIds = state?.puzzle?.placements.map((p) => p.id) ?? [];
   const previewUrl = state?.puzzle ? mediaUrl(state.puzzle.image, admin.uploadUrl) : null;
   const solvedSeconds =
@@ -171,22 +171,22 @@ export const PuzzleAdminPage = ({
           </>
         }
         heading={
-          view === "solved" ? undefined : view === "gather" ? (
-            <h1 aria-live="polite" aria-atomic="true">
-              <RollingNumber value={connected.length} />{" "}
-              {connected.length === 1 ? "phone" : "phones"} joined
-            </h1>
-          ) : (
+          view === "solved" ? undefined : (
             <h1>
               {
                 {
                   choose: "Choose what to show",
+                  gather: "Invite phones",
                   media: {
                     camera: "Use the camera",
                     picture: "Choose a picture",
                     video: "Choose a video",
                   }[mode ?? "picture"],
-                  playing: "Line up & connect",
+                  playing: sourceLost
+                    ? source === "file"
+                      ? "Choose a video"
+                      : "Use the camera"
+                    : "Line up & connect",
                 }[view]
               }
             </h1>
@@ -474,6 +474,8 @@ export const PuzzleAdminPage = ({
           {uploading && "Uploading… "}
           {starting && "Starting… "}
           {view === "solved" && "Puzzle solved. "}
+          {view === "gather" &&
+            `${connected.length} ${connected.length === 1 ? "phone" : "phones"} joined`}
           {(view === "playing" || view === "solved") &&
             state &&
             `${state.tiles.length} ${state.tiles.length === 1 ? "phone" : "phones"} in the room`}
