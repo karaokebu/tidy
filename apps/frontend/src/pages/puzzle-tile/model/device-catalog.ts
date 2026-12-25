@@ -1,3 +1,5 @@
+import { platformOf, type Platform } from "#/shared/lib/platform.ts";
+
 type Match =
   | { platform: "iPhone" | "iPad"; cssShort: number; cssLong: number; dpr: number }
   | { platform: "Android"; models: RegExp };
@@ -316,7 +318,7 @@ export type DeviceSize = {
 };
 
 export type Detection = {
-  platform: "iPhone" | "iPad" | "Android" | "PC";
+  platform: Platform;
   size: DeviceSize;
   candidates: string[];
 };
@@ -333,19 +335,6 @@ const modelNamesOf = (label: string) => {
 };
 
 const screenShortMm = (entry: CatalogEntry) => (entry.pixelShort / entry.ppi) * MM_PER_INCH;
-
-export const platformOf = ({
-  userAgent,
-  maxTouchPoints,
-}: Pick<ScreenInfo, "userAgent" | "maxTouchPoints">): Detection["platform"] => {
-  if (/iPhone|iPod/.test(userAgent)) {
-    return "iPhone";
-  }
-  if (userAgent.includes("iPad") || (userAgent.includes("Macintosh") && maxTouchPoints > 1)) {
-    return "iPad";
-  }
-  return userAgent.includes("Android") ? "Android" : "PC";
-};
 
 const bezelEstimate = (screenWidthMm: number, screenHeightMm: number) =>
   screenWidthMm < 100

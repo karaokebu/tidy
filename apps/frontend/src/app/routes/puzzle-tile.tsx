@@ -1,17 +1,12 @@
 import { data } from "react-router";
 import { roomIdSchema } from "websocket-contract";
 
-import {
-  createDebugMonitor,
-  createTileClient,
-  platformOf,
-  PuzzleTilePage,
-  UpdateRequired,
-} from "#/pages/puzzle-tile/index.ts";
+import { createDebugMonitor, createTileClient, PuzzleTilePage } from "#/pages/puzzle-tile/index.ts";
 import { apiContext } from "#/shared/api/index.ts";
 import { APP_NAME } from "#/shared/config/index.ts";
 import { NOINDEX, pageMeta } from "#/shared/lib/page-meta.ts";
 import { LoadingScreen } from "#/shared/ui/index.ts";
+import { outdatedPlatform, UpdateRequired } from "#/widgets/update-required/index.ts";
 
 import type { Route } from "./+types/puzzle-tile";
 
@@ -47,15 +42,16 @@ export const loader = async ({ context, params }: Route.LoaderArgs) => {
 
 export const clientLoader = async ({ serverLoader }: Route.ClientLoaderArgs) => {
   const loaded = await serverLoader();
-  if (typeof WebTransport === "undefined") {
-    return { ...loaded, platform: platformOf(navigator), supported: false as const };
+  const outdated = outdatedPlatform();
+  if (outdated) {
+    return { outdated };
   }
   const client = createTileClient(loaded.roomId);
   return {
     ...loaded,
     client,
     debug: import.meta.env.KARAOKEBU_DEBUG === true ? createDebugMonitor(client) : null,
-    supported: true as const,
+    outdated,
   };
 };
 
@@ -64,14 +60,14 @@ clientLoader.hydrate = true as const;
 export const HydrateFallback = () => <LoadingScreen message="Getting ready to join…" />;
 
 const PuzzleTile = ({ loaderData }: Route.ComponentProps) =>
-  loaderData.supported ? (
+  loaderData.outdated ? (
+    <UpdateRequired platform={loaderData.outdated} />
+  ) : (
     <PuzzleTilePage
       roomId={loaderData.roomId}
       client={loaderData.client}
       debug={loaderData.debug}
     />
-  ) : (
-    <UpdateRequired platform={loaderData.platform} />
   );
 
 export default PuzzleTile;

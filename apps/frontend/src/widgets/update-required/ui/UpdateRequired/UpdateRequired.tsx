@@ -1,11 +1,11 @@
-import styles from "#/pages/puzzle-tile/ui/UpdateRequired/UpdateRequired.module.css";
 import { APP_NAME } from "#/shared/config/index.ts";
 import { ClayBadge, HomeButton, Ink, Screen } from "#/shared/ui/index.ts";
+import styles from "#/widgets/update-required/ui/UpdateRequired/UpdateRequired.module.css";
 
-import type { Detection } from "#/pages/puzzle-tile/model/device-catalog.ts";
+import type { Platform } from "#/shared/lib/platform.ts";
 
 type UpdateRequiredProps = {
-  platform: Detection["platform"];
+  platform: Platform;
 };
 
 export const UpdateRequired = ({ platform }: UpdateRequiredProps) => {
@@ -19,11 +19,6 @@ export const UpdateRequired = ({ platform }: UpdateRequiredProps) => {
           {os ? `needs ${os} 26.4 or later.` : "needs a newer browser to show the picture."}
         </Ink>
       </p>
-      {os && (
-        <p className={styles.path}>
-          <Ink>Settings → General → Software Update</Ink>
-        </p>
-      )}
     </Screen>
   );
 };
