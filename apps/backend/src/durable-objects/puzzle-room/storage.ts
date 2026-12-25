@@ -4,13 +4,11 @@ import { z } from "zod";
 
 import {
   gameSchema,
-  interruptionsSchema,
   LOBBY,
   pinchesSchema,
   rosterSchema,
   seatsSchema,
   type Game,
-  type Interruption,
   type Pinch,
   type Roster,
   type Seats,
@@ -45,17 +43,6 @@ export const writePinches = (kv: SyncKvStorage, pinches: Pinch[]) => {
     kv.delete("pinches");
   } else {
     kv.put("pinches", pinches);
-  }
-};
-
-export const readInterruptions = (kv: SyncKvStorage): Interruption[] =>
-  interruptionsSchema.safeParse(kv.get("interruptions")).data ?? [];
-
-export const writeInterruptions = (kv: SyncKvStorage, interruptions: Interruption[]) => {
-  if (interruptions.length === 0) {
-    kv.delete("interruptions");
-  } else {
-    kv.put("interruptions", interruptions);
   }
 };
 

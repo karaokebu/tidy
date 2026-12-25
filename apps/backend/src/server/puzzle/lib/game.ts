@@ -18,32 +18,6 @@ export const pinchesSchema = z.array(pinchStrokeSchema.extend({ deviceId: z.uuid
 
 export type Pinch = z.infer<typeof pinchesSchema>[number];
 
-export const interruptionsSchema = z.array(z.object({ at: z.number(), id: z.uuid() }));
-
-export type Interruption = z.infer<typeof interruptionsSchema>[number];
-
-const INTERRUPTED_TOGETHER_MS = 1000;
-const INTERRUPTION_KEPT_MS = 60_000;
-
-export const interruptedTogether = (
-  recent: readonly Interruption[],
-  reported: Interruption,
-  now: number,
-): { together: string[]; waiting: Interruption[] } => {
-  const latest = {
-    at: Math.max(Math.min(reported.at, now), now - INTERRUPTION_KEPT_MS),
-    id: reported.id,
-  };
-  const kept = recent.filter(({ at, id }) => id !== latest.id && now - at <= INTERRUPTION_KEPT_MS);
-  const others = kept.filter(({ at }) => Math.abs(latest.at - at) <= INTERRUPTED_TOGETHER_MS);
-  return others.length > 0
-    ? {
-        together: [latest.id, ...others.map(({ id }) => id)],
-        waiting: kept.filter((interruption) => !others.includes(interruption)),
-      }
-    : { together: [], waiting: [...kept, latest] };
-};
-
 export const rosterSchema = z.array(
   z.object({
     device: tileDeviceSchema,

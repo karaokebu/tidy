@@ -37,7 +37,6 @@
   --gradient-clay-success: linear-gradient(180deg, #22a35a, #15803d);
   --gradient-clay-waiting: linear-gradient(180deg, #a3adc4, #7b859e);
   --gradient-clay-danger: linear-gradient(180deg, #e5484d, #c4282d);
-  --gradient-clay-info: linear-gradient(180deg, #3b82f6, #1d5fd6);
   --shadow-clay:
     0 8px 16px -8px rgb(0 0 0 / 50%), inset 0 -3px 6px rgb(11 23 48 / 14%), inset 0 2px 2px #fff;
   --shadow-clay-status:
