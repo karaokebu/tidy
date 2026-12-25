@@ -34,7 +34,7 @@ export const Screen = ({
   const headingId = useId();
   return (
     <>
-      <header className={fit ? styles.headerFit : styles.header}>
+      <header className={styles.header}>
         {brand && (
           <Link
             to="/"
