@@ -20,12 +20,14 @@ export const recordVideo = (
     size,
     durationMs,
     frameRate,
+    maxSide,
     bitsPerPixel,
   }: {
     file: File;
     size: SourceSize;
     durationMs: number;
     frameRate: number;
+    maxSide: number;
     bitsPerPixel: number;
   },
   busy: () => boolean,
@@ -49,7 +51,10 @@ export const recordVideo = (
       throw new Error("Cannot read the frames of this video");
     }
     const { averagePacketRate } = await track.computePacketStats(120);
-    const config = await pickEncoderConfig(wallEncodings(size, frameRate, false), bitsPerPixel);
+    const config = await pickEncoderConfig(
+      wallEncodings(size, { frameRate, maxSide }, false),
+      bitsPerPixel,
+    );
     if (!cleanup.isPending()) {
       return;
     }

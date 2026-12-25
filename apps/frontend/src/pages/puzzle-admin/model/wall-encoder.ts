@@ -34,6 +34,7 @@ type Layout = {
 
 type WallEncoderOptions = {
   frameRate: number;
+  maxSide: number;
   bitsPerPixel: number;
   onFrame: (frame: StreamFrame) => void;
   onSwitch: (tiles: readonly TileCrop[]) => void;
@@ -82,6 +83,7 @@ const openFrameEncoder = async ({
 
 export const createWallEncoder = ({
   frameRate,
+  maxSide,
   bitsPerPixel,
   onFrame,
   onSwitch,
@@ -141,7 +143,7 @@ export const createWallEncoder = ({
       });
     },
     prepare: async ({ layoutVersion, switchAt, tiles }: StreamPlan, source: SourceSize) => {
-      const wall = planWall(source, tiles, frameRate);
+      const wall = planWall(source, tiles, { frameRate, maxSide });
       const layout: Layout = {
         encoder: null,
         layoutVersion,

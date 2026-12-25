@@ -51,9 +51,9 @@ export type PublishSnapshot = {
   crops: readonly TileCrop[];
 };
 
-const TIMING = {
-  still: { bitsPerPixel: 0.15, frameRate: 5 },
-  video: { bitsPerPixel: 0.045, frameRate: 60 },
+const QUALITY = {
+  still: { bitsPerPixel: 0.15, frameRate: 5, maxSide: 3840 },
+  video: { bitsPerPixel: 0.045, frameRate: 60, maxSide: 2560 },
 } as const;
 
 type Source = { kind: "camera" } | { kind: "file"; file: File } | { kind: "still"; url: string };
@@ -125,7 +125,7 @@ export const createPublishController = (roomId: string) => {
       return "The relay is not set up on this server";
     }
     const still = source.kind === "still";
-    const timing = still ? TIMING.still : TIMING.video;
+    const quality = still ? QUALITY.still : QUALITY.video;
     stop();
     if (!still) {
       update({ message: "", progress: null, status: "starting" });
@@ -137,7 +137,7 @@ export const createPublishController = (roomId: string) => {
         ? openFile(source.file)
         : source.kind === "still"
           ? openStill(source.url)
-          : openCamera(timing.frameRate));
+          : openCamera(quality.frameRate));
       cleanup.add(capture.stop);
 
       const relay: {
@@ -192,8 +192,7 @@ export const createPublishController = (roomId: string) => {
       });
 
       const encoder = createWallEncoder({
-        bitsPerPixel: timing.bitsPerPixel,
-        frameRate: timing.frameRate,
+        ...quality,
         onError: (error) => {
           reportError("Publishing the video failed", error);
           fail(still, "The video stopped");
@@ -254,7 +253,7 @@ export const createPublishController = (roomId: string) => {
               : null,
           source: size,
         });
-      }, 1000 / timing.frameRate);
+      }, 1000 / quality.frameRate);
       cleanup.add(() => {
         clearInterval(ticker);
       });
@@ -315,7 +314,7 @@ export const createPublishController = (roomId: string) => {
       if (source.kind === "file" && capture.audible) {
         const recording = recordVideo(
           {
-            ...timing,
+            ...quality,
             durationMs: capture.audible.duration * 1000,
             file: source.file,
             size,
