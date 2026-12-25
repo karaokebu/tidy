@@ -130,7 +130,7 @@ export const LiveSource = ({
                   event.currentTarget.form?.requestSubmit();
                 }}
               />
-              <UploadSimpleIcon weight="duotone" aria-hidden="true" />
+              <UploadSimpleIcon weight="bold" aria-hidden="true" />
               Use your own video
             </label>
             {starting && <VideoProgress value={publishing.progress} />}
