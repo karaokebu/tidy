@@ -1,4 +1,4 @@
-import { WALL_TRACK, wallView, type StreamPlan } from "tiling-puzzle";
+import { WALL_TRACK, wallRegion, type StreamPlan } from "tiling-puzzle";
 
 import { readGame } from "#/durable-objects/puzzle-room/storage.ts";
 
@@ -18,12 +18,12 @@ export const planMessage = async (
   }
   if (attachment.role === "tile") {
     const access = await relayAccess.execute("subscriber");
-    const view = wallView(plan.tiles, attachment.id);
+    const region = wallRegion(plan.tiles, attachment.id);
     return {
       ...access,
       layoutVersion: plan.layoutVersion,
       switchAt: plan.switchAt,
-      track: view ? { name: WALL_TRACK, ...view } : null,
+      track: region ? { name: WALL_TRACK, region } : null,
       type: "track",
     };
   }

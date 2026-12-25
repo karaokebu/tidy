@@ -1,4 +1,4 @@
-import { ownPinches, pinchEdge, type TimedVec, type WallView } from "tiling-puzzle";
+import { ownPinches, pinchEdge, type Rect, type TimedVec } from "tiling-puzzle";
 import {
   PUZZLE_LIMITS,
   type PuzzleClientMessage,
@@ -20,11 +20,13 @@ import {
 } from "#/pages/puzzle-tile/model/device-catalog.ts";
 import { readDeviceCookie, writeDeviceCookie } from "#/pages/puzzle-tile/model/device-cookie.ts";
 import { playFeedback, unlockFeedback } from "#/pages/puzzle-tile/model/feedback.ts";
+import { holdLaunchRoom } from "#/pages/puzzle-tile/model/launch-room.ts";
 import { openLiveMedia, type PuzzleMedia } from "#/pages/puzzle-tile/model/media.ts";
 import {
   cssToPhysicalMm,
   deviceAngle,
   drawScene,
+  hiddenTop,
   iosViewSize,
   physicalInsets,
   physicalViewSize,
@@ -132,7 +134,7 @@ export const createTileClient = (roomId: string) => {
   let socket: RealtimeSocket<PuzzleClientMessage> | null = null;
   const clock = createServerClock();
   let media: { key: string; current: PuzzleMedia | null } | null = null;
-  let views: ReadonlyMap<number, WallView | null> = new Map();
+  let regions: ReadonlyMap<number, Rect | null> = new Map();
   const strokes = new Map<number, { points: TimedVec[]; trailId: number; x: number; y: number }>();
   let trail: { trailId: number; x: number; y: number; at: number }[] = [];
   let lastTrailId = 0;
@@ -278,7 +280,9 @@ export const createTileClient = (roomId: string) => {
     }
     if (message.type === "track") {
       const { type: _type, ...stream } = message;
-      views = new Map([...views, [stream.layoutVersion, stream.track] as const].slice(-4));
+      regions = new Map(
+        [...regions, [stream.layoutVersion, stream.track?.region ?? null] as const].slice(-4),
+      );
       update({ stream });
       syncMedia();
       return;
@@ -303,6 +307,7 @@ export const createTileClient = (roomId: string) => {
 
   const subscribe = store.subscribeWith(() => {
     const wakeLock = createWakeLock();
+    const forgetLaunchRoom = holdLaunchRoom(roomId);
     const puzzleSocket = openPuzzleSocket(roomId, {
       onMessage: handleMessage,
       onOpen: () => {
@@ -359,6 +364,7 @@ export const createTileClient = (roomId: string) => {
     );
     return () => {
       socket = null;
+      forgetLaunchRoom();
       puzzleSocket.dispose();
       stopClock();
       media?.current?.dispose();
@@ -378,19 +384,16 @@ export const createTileClient = (roomId: string) => {
   });
 
   const finishStroke = (points: TimedVec[]) => {
-    const { detection, fullscreen } = store.getSnapshot();
+    const { detection } = store.getSnapshot();
     const { mmPerPx } = detection.size;
     const screenNow = currentScreen(detection);
     const view = physicalViewSize(screenNow);
     const hidden = physicalInsets(
       {
-        bottom:
-          fullscreen === "standalone"
-            ? (screenNow.cssHeight - screenNow.visibleHeight) * mmPerPx
-            : 0,
+        bottom: 0,
         left: 0,
         right: 0,
-        top: 0,
+        top: hiddenTop(screenNow) * mmPerPx,
       },
       screenNow.angle,
     );
@@ -434,17 +437,17 @@ export const createTileClient = (roomId: string) => {
           ctx.fillRect(0, 0, width, height);
           return;
         }
-        const wallView =
+        const region =
           mediaFrame?.layoutVersion === null || mediaFrame?.layoutVersion === undefined
             ? null
-            : (views.get(mediaFrame.layoutVersion) ?? null);
+            : (regions.get(mediaFrame.layoutVersion) ?? null);
         const { judgement } = state;
         const now = performance.now();
         trail = trail.filter((point) => now - point.at < TRAIL_LIFE_MS);
         const own = judgement && ownPinches(judgement.results, identity.id);
         drawScene(ctx, view, {
           links: state.links,
-          media: mediaFrame && wallView ? { frame: mediaFrame, view: wallView } : null,
+          media: mediaFrame && region ? { frame: mediaFrame, region } : null,
           pinch: judgement && own ? { ...own, sinceMs: clock.now() - judgement.at } : null,
           placements: state.puzzle.placements,
           reducedMotion: reducedMotion.matches,
@@ -488,23 +491,24 @@ export const createTileClient = (roomId: string) => {
       phase: "down" | "move" | "up" | "cancel",
       { pointerId, clientX, clientY }: { pointerId: number; clientX: number; clientY: number },
     ) => {
-      const point = cssToPhysicalMm(currentScreen(store.getSnapshot().detection), clientX, clientY);
+      const screenNow = currentScreen(store.getSnapshot().detection);
+      const x = clientX;
+      const y = clientY + hiddenTop(screenNow);
+      const point = cssToPhysicalMm(screenNow, x, y);
       const stroke =
-        phase === "down"
-          ? { points: [], trailId: ++lastTrailId, x: clientX, y: clientY }
-          : strokes.get(pointerId);
+        phase === "down" ? { points: [], trailId: ++lastTrailId, x, y } : strokes.get(pointerId);
       if (!stroke) {
         return;
       }
-      if (phase === "down" || clientX !== stroke.x || clientY !== stroke.y) {
-        trail.push({ at: performance.now(), trailId: stroke.trailId, x: clientX, y: clientY });
+      if (phase === "down" || x !== stroke.x || y !== stroke.y) {
+        trail.push({ at: performance.now(), trailId: stroke.trailId, x, y });
       }
       const kept =
         stroke.points.length >= 1500
           ? [...stroke.points.slice(0, 50), ...stroke.points.slice(-1000)]
           : stroke.points;
       const timedPoint = { ...point, at: clock.now() };
-      strokes.set(pointerId, { ...stroke, points: [...kept, timedPoint], x: clientX, y: clientY });
+      strokes.set(pointerId, { ...stroke, points: [...kept, timedPoint], x, y });
       if (phase === "down") {
         playFeedback("touch");
       } else if (phase !== "move") {

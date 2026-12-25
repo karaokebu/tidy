@@ -68,19 +68,15 @@ const LONG_SIDE_PX = 360;
 const FRAME_INTERVAL_MS = 1000 / 30;
 const TIME_OFFSET = Math.random() * 1000;
 
-export const attachFluidCanvas = (canvas: HTMLCanvasElement) => {
-  const gl = canvas.getContext("webgl", { antialias: false, powerPreference: "low-power" });
-  const program = gl?.createProgram();
-  if (!gl || !program) {
-    return () => {};
-  }
+const createFluidProgram = (gl: WebGLRenderingContext) => {
+  const program = gl.createProgram();
   for (const [type, source] of [
     [gl.VERTEX_SHADER, VERTEX_SHADER],
     [gl.FRAGMENT_SHADER, FRAGMENT_SHADER],
   ] as const) {
     const shader = gl.createShader(type);
     if (!shader) {
-      return () => {};
+      return null;
     }
     gl.shaderSource(shader, source);
     gl.compileShader(shader);
@@ -88,7 +84,7 @@ export const attachFluidCanvas = (canvas: HTMLCanvasElement) => {
   }
   gl.linkProgram(program);
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-    return () => {};
+    return null;
   }
   gl.useProgram(program);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
@@ -96,9 +92,18 @@ export const attachFluidCanvas = (canvas: HTMLCanvasElement) => {
   const position = gl.getAttribLocation(program, "position");
   gl.enableVertexAttribArray(position);
   gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
+  return program;
+};
+
+export const attachFluidCanvas = (canvas: HTMLCanvasElement) => {
+  const gl = canvas.getContext("webgl", { antialias: false, powerPreference: "low-power" });
+  if (!gl) {
+    return () => {};
+  }
+  let program = createFluidProgram(gl);
 
   const style = getComputedStyle(canvas);
-  const applyColors = () => {
+  const applyColors = (target: WebGLProgram) => {
     for (const [uniform, token] of [
       ["ground", "--color-ground"],
       ["colorA", "--color-fluid-a"],
@@ -111,7 +116,7 @@ export const attachFluidCanvas = (canvas: HTMLCanvasElement) => {
         return false;
       }
       gl.uniform3f(
-        gl.getUniformLocation(program, uniform),
+        gl.getUniformLocation(target, uniform),
         Number.parseInt(hex.slice(1, 3), 16) / 255,
         Number.parseInt(hex.slice(3, 5), 16) / 255,
         Number.parseInt(hex.slice(5, 7), 16) / 255,
@@ -119,12 +124,11 @@ export const attachFluidCanvas = (canvas: HTMLCanvasElement) => {
     }
     return true;
   };
-  const resolution = gl.getUniformLocation(program, "resolution");
-  const time = gl.getUniformLocation(program, "time");
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   let frame = 0;
   let resizeFrame = 0;
   let drawnAt = 0;
+  let time: WebGLUniformLocation | null = null;
 
   const draw = (now: number) => {
     frame = reducedMotion.matches ? 0 : requestAnimationFrame(draw);
@@ -137,7 +141,9 @@ export const attachFluidCanvas = (canvas: HTMLCanvasElement) => {
   };
   const restart = () => {
     cancelAnimationFrame(frame);
-    if (applyColors()) {
+    if (program && applyColors(program)) {
+      time = gl.getUniformLocation(program, "time");
+      gl.uniform2f(gl.getUniformLocation(program, "resolution"), canvas.width, canvas.height);
       draw(performance.now());
     }
   };
@@ -146,20 +152,34 @@ export const attachFluidCanvas = (canvas: HTMLCanvasElement) => {
     canvas.width = Math.max(Math.round(canvas.clientWidth * scale), 1);
     canvas.height = Math.max(Math.round(canvas.clientHeight * scale), 1);
     gl.viewport(0, 0, canvas.width, canvas.height);
-    gl.uniform2f(resolution, canvas.width, canvas.height);
     restart();
+  };
+  const onContextLost = (event: Event) => {
+    event.preventDefault();
+    cancelAnimationFrame(frame);
+    program = null;
+    canvas.style.visibility = "hidden";
+  };
+  const onContextRestored = () => {
+    program = createFluidProgram(gl);
+    canvas.style.visibility = "";
+    resize();
   };
   const observer = new ResizeObserver(() => {
     cancelAnimationFrame(resizeFrame);
     resizeFrame = requestAnimationFrame(resize);
   });
   observer.observe(canvas);
+  canvas.addEventListener("webglcontextlost", onContextLost);
+  canvas.addEventListener("webglcontextrestored", onContextRestored);
   reducedMotion.addEventListener("change", restart);
 
   return () => {
     cancelAnimationFrame(frame);
     cancelAnimationFrame(resizeFrame);
     observer.disconnect();
+    canvas.removeEventListener("webglcontextlost", onContextLost);
+    canvas.removeEventListener("webglcontextrestored", onContextRestored);
     reducedMotion.removeEventListener("change", restart);
   };
 };

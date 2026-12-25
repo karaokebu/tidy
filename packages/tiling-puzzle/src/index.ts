@@ -1,15 +1,13 @@
 export { isConnectedLayout, neighborsOf } from "#/adjacency.ts";
 export {
   planWall,
-  viewInFrame,
   wallEncodings,
-  wallView,
+  wallRegion,
   type CropTile,
   type Size,
   type TileCrop,
   type WallCrop,
   type WallEncoding,
-  type WallView,
 } from "#/crop.ts";
 export {
   bodyRect,

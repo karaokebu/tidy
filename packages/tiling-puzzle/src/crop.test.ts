@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { planWall, viewInFrame, wallEncodings, wallView } from "#/crop.ts";
+import { planWall, wallEncodings, wallRegion } from "#/crop.ts";
 
 const spec = { bodyHeightMm: 150, bodyWidthMm: 70, viewHeightMm: 140, viewWidthMm: 60 };
 const phone = { height: 2532, width: 1170 };
@@ -130,11 +130,10 @@ describe("planWall", () => {
   });
 });
 
-describe("wallView", () => {
+describe("wallRegion", () => {
   it("gives each screen its share of the wall, whatever the source is", () => {
-    const a = wallView(sideBySide, "a")?.region;
-    const b = wallView(sideBySide, "b")?.region;
-    expect(wallView(sideBySide, "a")?.aspect).toBeCloseTo(130 / 140);
+    const a = wallRegion(sideBySide, "a");
+    const b = wallRegion(sideBySide, "b");
     expect(a).toEqual({ height: 1, width: 60 / 130, x: 0, y: 0 });
     expect(b?.x).toBeCloseTo(70 / 130);
     expect((b?.x ?? 0) + (b?.width ?? 0)).toBeCloseTo(1);
@@ -142,7 +141,7 @@ describe("wallView", () => {
 
   it("matches the part of the encoded wall that the publisher cut for the screen", () => {
     const wall = planWall({ height: 1080, width: 1920 }, sideBySide, 60);
-    const region = wallView(sideBySide, "b")?.region;
+    const region = wallRegion(sideBySide, "b");
     const crop = wall?.tiles[1].source;
     expect(((crop?.x ?? 0) - (wall?.source.x ?? 0)) / (wall?.source.width ?? 1)).toBeCloseTo(
       region?.x ?? -1,
@@ -155,51 +154,12 @@ describe("wallView", () => {
       sideBySide[0],
       { placement: { id: "r", rotation: 90, x: 140, y: 35 }, resolution: phone, spec },
     ] as const;
-    const region = wallView(tiles, "r")?.region;
+    const region = wallRegion(tiles, "r");
     expect(region?.width).toBeCloseTo(140 / 205);
     expect(region?.height).toBeCloseTo(60 / 140);
   });
 
   it("has no region for a screen that is not on the wall", () => {
-    expect(wallView(sideBySide, "z")).toBeNull();
-  });
-});
-
-describe("viewInFrame", () => {
-  const view = { aspect: 1, region: { height: 1, width: 0.5, x: 0.5, y: 0 } };
-
-  it("cuts straight from a frame that holds only the wall", () => {
-    expect(viewInFrame(view, { height: 800, width: 800 })).toEqual({
-      height: 800,
-      width: 400,
-      x: 400,
-      y: 0,
-    });
-  });
-
-  it("skips what a full frame shows outside the wall", () => {
-    expect(viewInFrame(view, { height: 1000, width: 2000 })).toEqual({
-      height: 1000,
-      width: 500,
-      x: 1000,
-      y: 0,
-    });
-    expect(viewInFrame(view, { height: 2000, width: 1000 })).toEqual({
-      height: 1000,
-      width: 500,
-      x: 500,
-      y: 500,
-    });
-  });
-
-  it("finds the same pixels in a full frame as the publisher cuts for the screen", () => {
-    const source = { height: 1080, width: 1920 };
-    const crop = planWall(source, sideBySide, 60)?.tiles[1].source;
-    const own = wallView(sideBySide, "b");
-    const found = own && viewInFrame(own, source);
-    expect(found?.x).toBeCloseTo(crop?.x ?? -1);
-    expect(found?.y).toBeCloseTo(crop?.y ?? -1);
-    expect(found?.width).toBeCloseTo(crop?.width ?? -1);
-    expect(found?.height).toBeCloseTo(crop?.height ?? -1);
+    expect(wallRegion(sideBySide, "z")).toBeNull();
   });
 });

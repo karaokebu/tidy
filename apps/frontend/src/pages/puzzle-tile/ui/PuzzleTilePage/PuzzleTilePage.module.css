@@ -43,9 +43,12 @@
   background: var(--color-screen);
 }
 
-.standalone,
+:root:has(.standalone) {
+  min-height: 100vh;
+}
+
 .standalone .canvas {
-  bottom: auto;
+  top: auto;
   height: 100vh;
 }
 
