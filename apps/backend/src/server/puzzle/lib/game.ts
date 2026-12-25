@@ -150,6 +150,26 @@ export const joinRoster = ({
   };
 };
 
+export const resizePlacedView = (
+  roster: Roster,
+  id: string,
+  { viewHeightMm, viewWidthMm }: TileDevice["spec"],
+): Roster | null => {
+  const placed = roster.find((t) => t.id === id);
+  if (!placed) {
+    return null;
+  }
+  const { spec } = placed.device;
+  const resized = {
+    ...spec,
+    viewHeightMm: Math.min(viewHeightMm, spec.bodyHeightMm),
+    viewWidthMm: Math.min(viewWidthMm, spec.bodyWidthMm),
+  };
+  return resized.viewHeightMm === spec.viewHeightMm && resized.viewWidthMm === spec.viewWidthMm
+    ? null
+    : roster.map((t) => (t === placed ? { ...t, device: { ...t.device, spec: resized } } : t));
+};
+
 export const startGame = ({
   previous,
   tiles,

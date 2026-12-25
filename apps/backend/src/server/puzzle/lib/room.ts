@@ -16,6 +16,7 @@ export type Room = {
   readonly saveAdminSecret: (secret: string) => void;
   readonly connectedTileIds: () => Set<string>;
   readonly disconnectTile: (id: string, close: { code: number; reason: string }) => void;
+  readonly replan: () => void;
   readonly broadcast: () => void;
   readonly scheduleAlarm: (at: number) => void;
 };

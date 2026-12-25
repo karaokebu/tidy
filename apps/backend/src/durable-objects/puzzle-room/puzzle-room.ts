@@ -151,6 +151,9 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
       },
       game: () => readGame(kv),
       pinches: () => readPinches(kv),
+      replan: () => {
+        this.replan(readGame(kv).puzzle?.placements ?? []);
+      },
       roster: () => readRoster(kv),
       saveAdminSecret: (secret) => {
         writeAdminSecret(kv, secret);
