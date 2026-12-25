@@ -114,6 +114,7 @@ export const PuzzleAdminPage = ({
       : phase;
   const videoPlaying =
     view === "playing" && state?.puzzle?.image.kind === "live" && source === "file";
+  const sourceLost = view === "playing" && state?.puzzle?.image.kind === "live" && !live;
   const placedIds = state?.puzzle?.placements.map((p) => p.id) ?? [];
   const previewUrl = state?.puzzle ? mediaUrl(state.puzzle.image, admin.uploadUrl) : null;
   const solvedSeconds =
@@ -181,7 +182,11 @@ export const PuzzleAdminPage = ({
                     picture: "Choose a picture",
                     video: "Choose a video",
                   }[mode ?? "picture"],
-                  playing: "Line up & connect",
+                  playing: sourceLost
+                    ? source === "file"
+                      ? "Choose a video"
+                      : "Use the camera"
+                    : "Line up & connect",
                 }[view]
               }
             </h1>
