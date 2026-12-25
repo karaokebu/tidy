@@ -24,7 +24,7 @@
 
 .letters {
   margin-right: -0.2em;
-  font-size: 2rem;
+  font-size: var(--font-size-xl);
   font-weight: 700;
   line-height: 1.5;
   text-transform: uppercase;

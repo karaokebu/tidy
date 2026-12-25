@@ -50,7 +50,7 @@
 }
 
 .choiceLabel {
-  font-size: 0.875rem;
+  font-size: var(--font-size-s);
   font-weight: 700;
 }
 

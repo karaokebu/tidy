@@ -97,7 +97,7 @@
 .clearedText {
   padding: 0.25rem 1.75rem;
   margin: 0;
-  font-size: 2rem;
+  font-size: var(--font-size-xl);
   font-weight: 700;
   color: var(--color-success);
   user-select: none;
@@ -143,7 +143,7 @@
   place-items: center;
   width: 10rem;
   height: 10rem;
-  font-size: 6rem;
+  font-size: var(--font-size-display);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   line-height: 1;
@@ -172,7 +172,7 @@
 .bufferingText {
   padding: 0.25rem 1rem;
   margin: 0;
-  font-size: 0.875rem;
+  font-size: var(--font-size-s);
   font-weight: 700;
   color: var(--color-on-surface);
   background: var(--gradient-clay);
@@ -196,7 +196,7 @@
 .noticeText {
   place-self: center;
   margin: 0;
-  font-size: 1.75rem;
+  font-size: var(--font-size-xl);
   font-weight: 700;
   line-height: 1.4;
   color: var(--color-ink);
@@ -221,7 +221,7 @@
 
 .dialogTitle {
   margin: 0;
-  font-size: 1.75rem;
+  font-size: var(--font-size-xl);
   line-height: 1.4;
 }
 

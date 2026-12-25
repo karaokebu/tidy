@@ -15,10 +15,10 @@
 
 .small {
   composes: logo;
-  font-size: 1.5rem;
+  font-size: var(--font-size-l);
 }
 
 .large {
   composes: logo;
-  font-size: 6rem;
+  font-size: var(--font-size-display);
 }

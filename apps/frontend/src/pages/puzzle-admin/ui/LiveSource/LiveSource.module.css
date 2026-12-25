@@ -69,7 +69,7 @@
 }
 
 .tileLabel {
-  font-size: 1.125rem;
+  font-size: var(--font-size-l);
   font-weight: 700;
   line-height: 1.4;
 }
@@ -119,7 +119,7 @@
 .status {
   composes: ink from "#/shared/ui/FluidBackdrop/FluidBackdrop.module.css";
   min-height: 1.5em;
-  font-size: 0.875rem;
+  font-size: var(--font-size-s);
   line-height: 1.5;
 }
 
