@@ -3,6 +3,7 @@ import { isInstalledApp } from "#/shared/lib/installed-app.ts";
 type Point = { x: number; y: number };
 
 const SWIPE = { reach: 32, travel: 56 };
+const HOLD = { duration: 700, slop: 10 };
 
 export const swipedEdge = (
   start: Point,
@@ -25,21 +26,25 @@ export const swipedEdge = (
   );
 };
 
-export const revealOnEdgeSwipe = (prompt: HTMLElement | null) => {
+export const revealOnGesture = (prompt: HTMLElement | null) => {
   const controller = new AbortController();
   if (prompt === null) {
     return () => {};
   }
-  const options = { capture: true, passive: true, signal: controller.signal };
+  const { signal } = controller;
+  const options = { capture: true, passive: true, signal };
   let start: Point | null = null;
-  let timer = 0;
+  let holdTimer = 0;
+  const show = () => {
+    prompt.togglePopover(true);
+  };
   const hide = () => {
-    clearTimeout(timer);
     prompt.togglePopover(false);
   };
   window.addEventListener(
     "touchstart",
     ({ target, touches }) => {
+      clearTimeout(holdTimer);
       if (!(target instanceof Node && prompt.contains(target))) {
         hide();
       }
@@ -48,6 +53,12 @@ export const revealOnEdgeSwipe = (prompt: HTMLElement | null) => {
         touches.length === 1 && touch && isInstalledApp()
           ? { x: touch.clientX, y: touch.clientY }
           : null;
+      if (
+        start !== null &&
+        !(target instanceof Element && target.closest("a, button, input, select, textarea, label"))
+      ) {
+        holdTimer = window.setTimeout(show, HOLD.duration);
+      }
     },
     options,
   );
@@ -56,31 +67,30 @@ export const revealOnEdgeSwipe = (prompt: HTMLElement | null) => {
     ({ touches }) => {
       const touch = touches.item(0);
       if (start === null || touches.length !== 1 || !touch) {
+        clearTimeout(holdTimer);
         return;
       }
-      const edge = swipedEdge(
-        start,
-        { x: touch.clientX, y: touch.clientY },
-        { height: window.innerHeight, width: window.innerWidth },
-      );
-      if (edge === null) {
-        return;
+      const end = { x: touch.clientX, y: touch.clientY };
+      if (Math.hypot(end.x - start.x, end.y - start.y) > HOLD.slop) {
+        clearTimeout(holdTimer);
       }
-      start = null;
-      prompt.dataset.edge = edge;
-      prompt.togglePopover(true);
-      clearTimeout(timer);
-      timer = window.setTimeout(hide, 4000);
+      if (swipedEdge(start, end, { height: window.innerHeight, width: window.innerWidth })) {
+        start = null;
+        show();
+      }
     },
     options,
   );
-  const forget = () => {
+  const release = () => {
+    clearTimeout(holdTimer);
     start = null;
   };
-  window.addEventListener("touchend", forget, options);
-  window.addEventListener("touchcancel", forget, options);
+  window.addEventListener("touchend", release, options);
+  window.addEventListener("touchcancel", release, options);
+  prompt.addEventListener("focus", show, { signal });
+  prompt.addEventListener("blur", hide, { signal });
   return () => {
-    clearTimeout(timer);
+    clearTimeout(holdTimer);
     controller.abort();
   };
 };

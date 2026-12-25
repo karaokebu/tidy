@@ -1,12 +1,12 @@
 import { ArrowClockwiseIcon } from "@phosphor-icons/react";
 
 import { Button } from "#/shared/ui/index.ts";
-import { revealOnEdgeSwipe } from "#/widgets/reload-prompt/model/edge-swipe.ts";
+import { revealOnGesture } from "#/widgets/reload-prompt/model/edge-swipe.ts";
 import styles from "#/widgets/reload-prompt/ui/ReloadPrompt/ReloadPrompt.module.css";
 
 export const ReloadPrompt = () => (
   <Button
-    ref={revealOnEdgeSwipe}
+    ref={revealOnGesture}
     popover="manual"
     variant="primary"
     className={styles.prompt}
