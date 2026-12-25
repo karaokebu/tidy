@@ -9,7 +9,7 @@ type LogoProps = {
 };
 
 export const Logo = ({ size = "small" }: LogoProps) => (
-  <span className={styles[size]}>
+  <span className={styles[size]} translate="no">
     <ViewTransition name="logo" default="none" share="logoShare">
       <Ink>{APP_NAME}</Ink>
     </ViewTransition>
