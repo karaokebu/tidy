@@ -21,7 +21,6 @@ import {
   readAdminSecret,
   readCloseAt,
   readGame,
-  readInterruptions,
   readLettersUntil,
   readPinches,
   readPlan,
@@ -31,7 +30,6 @@ import {
   writeAdminSecret,
   writeCloseAt,
   writeGame,
-  writeInterruptions,
   writeLettersUntil,
   writePinches,
   writePlan,
@@ -50,7 +48,6 @@ import { MarkTileReadyUsecase } from "#/server/puzzle/usecase/mark-tile-ready.ts
 import { OpenRoomUsecase } from "#/server/puzzle/usecase/open-room.ts";
 import { RecordPinchUsecase } from "#/server/puzzle/usecase/record-pinch.ts";
 import { RemoveTileUsecase } from "#/server/puzzle/usecase/remove-tile.ts";
-import { ReportInterruptionUsecase } from "#/server/puzzle/usecase/report-interruption.ts";
 import { ResetGameUsecase } from "#/server/puzzle/usecase/reset-game.ts";
 import { ScheduleCloseUsecase } from "#/server/puzzle/usecase/schedule-close.ts";
 import { SetStreamLiveUsecase } from "#/server/puzzle/usecase/set-stream-live.ts";
@@ -153,7 +150,6 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
         closeTileSockets(this.ctx, id, close);
       },
       game: () => readGame(kv),
-      interruptions: () => readInterruptions(kv),
       pinches: () => readPinches(kv),
       replan: () => {
         this.replan(readGame(kv).puzzle?.placements ?? []);
@@ -167,9 +163,6 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
       },
       saveGame: (game) => {
         this.saveGame(game);
-      },
-      saveInterruptions: (interruptions) => {
-        writeInterruptions(kv, interruptions);
       },
       saveLettersUntil: (at) => {
         writeLettersUntil(kv, at);
@@ -187,14 +180,6 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
         this.setAlarmAt(at);
       },
       seats: () => readSeats(kv),
-      warnOfAirdrop: (ids) => {
-        for (const ws of openSockets(this.ctx)) {
-          const attachment = readAttachment(ws);
-          if (attachment.role === "tile" && ids.includes(attachment.id)) {
-            send(ws, { type: "airdrop" });
-          }
-        }
-      },
     };
   }
 
@@ -259,12 +244,6 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
       case "pinch": {
         if (attachment.role === "tile") {
           new RecordPinchUsecase(room).execute({ deviceId: attachment.id, ...message.stroke });
-        }
-        return;
-      }
-      case "interrupt": {
-        if (attachment.role === "tile") {
-          new ReportInterruptionUsecase(room).execute({ at: message.at, id: attachment.id });
         }
         return;
       }

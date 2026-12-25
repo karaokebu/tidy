@@ -80,7 +80,6 @@ const clientMessageSchema = z.discriminatedUnion("type", [
   z.object({ shown: z.boolean(), type: z.literal("letters") }),
   z.object({ stroke: pinchStrokeSchema, type: z.literal("pinch") }),
   z.object({ live: z.boolean(), type: z.literal("stream") }),
-  z.object({ at: time, type: z.literal("interrupt") }),
 ]);
 
 const rotationSchema = z.union(ROTATIONS.map((r) => z.literal(r)));
@@ -186,7 +185,6 @@ const serverMessageSchema = z.discriminatedUnion("type", [
     track: wallTrackSchema.nullable(),
     type: z.literal("track"),
   }),
-  z.object({ type: z.literal("airdrop") }),
 ]);
 
 export type TileDevice = z.infer<typeof tileDeviceSchema>;

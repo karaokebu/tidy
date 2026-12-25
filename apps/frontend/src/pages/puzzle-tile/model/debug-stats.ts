@@ -1,4 +1,3 @@
-import { watchDrawRate } from "#/pages/puzzle-tile/model/interruption.ts";
 import { createStore } from "#/shared/lib/store.ts";
 
 import type { TileClient } from "#/pages/puzzle-tile/model/tile-client.ts";
@@ -164,12 +163,8 @@ const watchEvents = (record: (name: string) => void) => {
       options,
     );
   }
-  const unwatchDrawRate = watchDrawRate((rate, usual) => {
-    record(`draw dropped ${rate.toFixed(0)}/${usual.toFixed(0)}`);
-  });
   return () => {
     controller.abort();
-    unwatchDrawRate();
   };
 };
 

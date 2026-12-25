@@ -15,7 +15,6 @@ import {
   Button,
   ClayBadge,
   DrawnArrow,
-  GlassDialog,
   HomeButton,
   Ink,
   LiveStatus,
@@ -38,7 +37,6 @@ export const PuzzleTilePage = ({ roomId, client, debug }: PuzzleTilePageProps) =
   const tile = useDeferredValue(useSyncExternalStore(client.subscribe, client.getSnapshot));
   const calibrationFormId = useId();
   const fullscreenTitleId = useId();
-  const airdropHelpId = useId();
   const phase = tile.state?.phase ?? "lobby";
   const self = tile.state?.puzzle?.placements.find((p) => p.id === client.deviceId);
   const letter = tile.lettersShown
@@ -385,19 +383,6 @@ export const PuzzleTilePage = ({ roomId, client, debug }: PuzzleTilePageProps) =
             {letter}
           </span>
         </div>
-      )}
-      {tile.airdropWarnings > 0 && (
-        <GlassDialog
-          key={tile.airdropWarnings}
-          openOnMount
-          title="Did AirDrop pop up?"
-          describedBy={airdropHelpId}
-        >
-          <ClayBadge tone="info" icon="info" />
-          <p id={airdropHelpId} className={styles.airdropHelp}>
-            We recommend turning off AirDrop
-          </p>
-        </GlassDialog>
       )}
       {debug && <DebugOverlay monitor={debug} />}
       <LiveStatus className={styles.announcer}>
