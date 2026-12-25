@@ -451,6 +451,28 @@ describe("PuzzleRoom stream plan", () => {
     expect(tile.ws.last("state")?.lettersMs).toBe(0);
   });
 
+  it("warns two phones of AirDrop when both are interrupted within a second", () => {
+    const room = openRoom();
+    const [a, b, c] = [1, 2, 3].map((n) => room.tile(n));
+    a.send({ type: "interrupt" });
+    vi.setSystemTime(11_000);
+    b.send({ type: "interrupt" });
+    expect(a.ws.last("airdrop")).toEqual({ type: "airdrop" });
+    expect(b.ws.last("airdrop")).toEqual({ type: "airdrop" });
+    expect(c.ws.last("airdrop")).toBeUndefined();
+  });
+
+  it("does not warn a phone that is interrupted alone or again by itself", () => {
+    const room = openRoom();
+    const [a, b] = [1, 2].map((n) => room.tile(n));
+    a.send({ type: "interrupt" });
+    a.send({ type: "interrupt" });
+    vi.setSystemTime(11_500);
+    b.send({ type: "interrupt" });
+    expect(a.ws.last("airdrop")).toBeUndefined();
+    expect(b.ws.last("airdrop")).toBeUndefined();
+  });
+
   it("ignores a second hello on a socket that has already joined", () => {
     const room = openRoom();
     const admin = room.admin();

@@ -18,6 +18,24 @@ export const pinchesSchema = z.array(pinchStrokeSchema.extend({ deviceId: z.uuid
 
 export type Pinch = z.infer<typeof pinchesSchema>[number];
 
+export const interruptionsSchema = z.array(z.object({ at: z.number(), id: z.uuid() }));
+
+export type Interruption = z.infer<typeof interruptionsSchema>[number];
+
+const INTERRUPTED_TOGETHER_MS = 1000;
+
+export const interruptedTogether = (
+  recent: readonly Interruption[],
+  latest: Interruption,
+): { together: string[]; waiting: Interruption[] } => {
+  const others = recent.filter(
+    ({ at, id }) => id !== latest.id && latest.at - at <= INTERRUPTED_TOGETHER_MS,
+  );
+  return others.length > 0
+    ? { together: [latest.id, ...others.map(({ id }) => id)], waiting: [] }
+    : { together: [], waiting: [latest] };
+};
+
 export const rosterSchema = z.array(
   z.object({
     device: tileDeviceSchema,

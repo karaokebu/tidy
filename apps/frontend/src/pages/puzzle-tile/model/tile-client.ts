@@ -1,38 +1,33 @@
 import { ownPinches, pinchEdge, type Rect, type TimedVec } from "tiling-puzzle";
-import {
-  PUZZLE_LIMITS,
-  type PuzzleClientMessage,
-  type PuzzleServerMessage,
-  type PuzzleState,
-  type TileDevice,
-} from "websocket-contract";
 import { z } from "zod";
 
 import { createLetterTimer, openPuzzleSocket } from "#/entities/puzzle/index.ts";
 import { createCountdown } from "#/pages/puzzle-tile/model/countdown.ts";
 import {
-  bodySizeFor,
   CARD_SHORT_SIDE_MM,
   detectDevice,
-  displayNameOf,
   sizeFromMmPerPx,
   type Detection,
 } from "#/pages/puzzle-tile/model/device-catalog.ts";
 import { readDeviceCookie, writeDeviceCookie } from "#/pages/puzzle-tile/model/device-cookie.ts";
 import { playFeedback, unlockFeedback } from "#/pages/puzzle-tile/model/feedback.ts";
+import { watchInterruptions } from "#/pages/puzzle-tile/model/interruption.ts";
 import { holdLaunchRoom } from "#/pages/puzzle-tile/model/launch-room.ts";
 import { openLiveMedia, type PuzzleMedia } from "#/pages/puzzle-tile/model/media.ts";
 import {
   cssToPhysicalMm,
-  deviceAngle,
   drawScene,
   hiddenTop,
-  iosViewSize,
   physicalInsets,
   physicalViewSize,
   TRAIL_LIFE_MS,
-  type Screen,
 } from "#/pages/puzzle-tile/model/render.ts";
+import {
+  currentScreen,
+  deviceFor,
+  fullscreenState,
+  type FullscreenState,
+} from "#/pages/puzzle-tile/model/tile-screen.ts";
 import { createWakeLock } from "#/pages/puzzle-tile/model/wake-lock.ts";
 import { canDecodeHevc } from "#/shared/lib/moq/index.ts";
 import {
@@ -41,6 +36,13 @@ import {
   type RealtimeSocket,
 } from "#/shared/lib/realtime.ts";
 import { createStore } from "#/shared/lib/store.ts";
+
+import type {
+  PuzzleClientMessage,
+  PuzzleServerMessage,
+  PuzzleState,
+  TileDevice,
+} from "websocket-contract";
 
 type TileStream = Omit<Extract<PuzzleServerMessage, { type: "track" }>, "type">;
 
@@ -53,76 +55,16 @@ export type TileSnapshot = {
   mediaStatus: "none" | "loading" | "ready" | "error";
   countdown: number | null;
   lettersShown: boolean;
-  fullscreen: "unsupported" | "on" | "off" | "standalone";
+  fullscreen: FullscreenState;
   screenAngle: number;
   guided: boolean;
+  airdropWarnings: number;
 };
 
 const modelHintSchema = z.object({ model: z.string().max(100).optional() });
 
 const identitySchema = z.object({ id: z.uuid(), secret: z.string().min(16).max(128) });
 const cardSchema = z.object({ mmPerPx: z.number().positive().max(2) });
-
-const isIosHomeScreenApp = () =>
-  (navigator as Navigator & { standalone?: boolean }).standalone === true;
-
-const currentScreen = ({ platform, size: { mmPerPx } }: Detection): Screen => {
-  const angle = "orientation" in screen ? deviceAngle(platform, screen.orientation) : 0;
-  const screenHeight =
-    angle % 180 === 0
-      ? Math.max(screen.width, screen.height)
-      : Math.min(screen.width, screen.height);
-  return {
-    angle,
-    cssHeight: isIosHomeScreenApp()
-      ? Math.max(window.innerHeight, screenHeight)
-      : window.innerHeight,
-    cssWidth: document.documentElement.clientWidth,
-    dpr: window.devicePixelRatio,
-    mmPerPx,
-    visibleHeight: window.innerHeight,
-  };
-};
-
-const fullscreenState = (platform: Detection["platform"]): TileSnapshot["fullscreen"] => {
-  if (isIosHomeScreenApp()) {
-    return "standalone";
-  }
-  if (platform === "iPad" || !document.fullscreenEnabled) {
-    return "unsupported";
-  }
-  return document.fullscreenElement ? "on" : "off";
-};
-
-const clampMm = (mm: number) => Math.min(Math.max(mm, PUZZLE_LIMITS.mm.min), PUZZLE_LIMITS.mm.max);
-
-const deviceFor = (detection: Detection): TileDevice => {
-  const screenNow = currentScreen(detection);
-  const isIos = detection.platform === "iPhone" || detection.platform === "iPad";
-  const view = isIos ? iosViewSize(screenNow, screen) : physicalViewSize(screenNow);
-  const body = isIos
-    ? { height: detection.size.bodyHeightMm, width: detection.size.bodyWidthMm }
-    : bodySizeFor(
-        detection.size,
-        physicalViewSize({ ...screenNow, cssHeight: screen.height, cssWidth: screen.width }),
-      );
-  const viewWidthMm = clampMm(view.width * detection.size.mmPerPx);
-  const viewHeightMm = clampMm(view.height * detection.size.mmPerPx);
-  return {
-    label: displayNameOf(detection.size.label).slice(0, PUZZLE_LIMITS.labelLength),
-    resolution: {
-      height: Math.round(screen.height * window.devicePixelRatio),
-      width: Math.round(screen.width * window.devicePixelRatio),
-    },
-    sizeSource: detection.size.sizeSource,
-    spec: {
-      bodyHeightMm: clampMm(Math.max(body.height, viewHeightMm)),
-      bodyWidthMm: clampMm(Math.max(body.width, viewWidthMm)),
-      viewHeightMm,
-      viewWidthMm,
-    },
-  };
-};
 
 export const createTileClient = (roomId: string) => {
   const identity = readDeviceCookie("identity", identitySchema) ?? {
@@ -165,6 +107,7 @@ export const createTileClient = (roomId: string) => {
 
   const initialDetection = resolveDetection();
   const store = createStore<TileSnapshot>({
+    airdropWarnings: 0,
     countdown: null,
     detection: initialDetection,
     device: deviceFor(initialDetection),
@@ -281,6 +224,10 @@ export const createTileClient = (roomId: string) => {
       clock.receive(message);
       return;
     }
+    if (message.type === "airdrop") {
+      update({ airdropWarnings: store.getSnapshot().airdropWarnings + 1 });
+      return;
+    }
     if (message.type === "track") {
       const { type: _type, ...stream } = message;
       regions = new Map(
@@ -343,6 +290,11 @@ export const createTileClient = (roomId: string) => {
       puzzleSocket.send({ t0, type: "ping" });
     });
     socket = puzzleSocket;
+    const unwatchInterruptions = watchInterruptions(() => {
+      if (store.getSnapshot().detection.platform === "iPhone") {
+        puzzleSocket.send({ type: "interrupt" });
+      }
+    });
     let layoutWidth = document.documentElement.clientWidth;
     const layoutObserver = new ResizeObserver(() => {
       if (document.documentElement.clientWidth !== layoutWidth) {
@@ -382,6 +334,7 @@ export const createTileClient = (roomId: string) => {
       countdown.stop();
       letters.stop();
       document.removeEventListener("visibilitychange", wakeLock.acquire);
+      unwatchInterruptions();
       wakeLock.release();
     };
   });
