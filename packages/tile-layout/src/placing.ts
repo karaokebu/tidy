@@ -1,9 +1,7 @@
 import {
   bodyRect,
-  contactSide,
   EDGES,
   fitImage,
-  oppositeEdge,
   rectsOverlap,
   rotateVec,
   ROTATIONS,
@@ -30,7 +28,7 @@ export type Placing = {
 
 const MIN_CONTACT_RATIO = 0.4;
 const ATTEMPTS_PER_TILE = 400;
-const TOP_CLEARANCE_MM = 50;
+const TOP_CLEARANCE_MM = 40;
 
 export const placedOf = (placement: Placement, spec: TileSpec): Placed => ({
   placement,
@@ -80,26 +78,25 @@ const attachCenter = (
   }[edge];
 };
 
-const topCenter = ({ placement: { rotation }, rect }: Placed) => {
-  const cx = rect.x + rect.width / 2;
-  const cy = rect.y + rect.height / 2;
+const topEdge = ({ placement: { rotation }, rect }: Placed) => {
+  const left = rect.x;
+  const right = rect.x + rect.width;
+  const top = rect.y;
+  const bottom = rect.y + rect.height;
   return {
-    bottom: { x: cx, y: rect.y + rect.height },
-    left: { x: rect.x, y: cy },
-    right: { x: rect.x + rect.width, y: cy },
-    top: { x: cx, y: rect.y },
+    bottom: { x1: left, x2: right, y1: bottom, y2: bottom },
+    left: { x1: left, x2: left, y1: top, y2: bottom },
+    right: { x1: right, x2: right, y1: top, y2: bottom },
+    top: { x1: left, x2: right, y1: top, y2: top },
   }[worldEdge("top", rotation)];
 };
 
 export const topsMeet = (a: Placed, b: Placed) => {
-  const topA = topCenter(a);
-  const topB = topCenter(b);
-  const contact = contactSide(a.rect, b.rect);
-  const facing =
-    contact !== null &&
-    worldEdge("top", a.placement.rotation) === contact.edge &&
-    worldEdge("top", b.placement.rotation) === oppositeEdge(contact.edge);
-  return facing || Math.hypot(topA.x - topB.x, topA.y - topB.y) < TOP_CLEARANCE_MM;
+  const edgeA = topEdge(a);
+  const edgeB = topEdge(b);
+  const dx = Math.max(0, edgeA.x1 - edgeB.x2, edgeB.x1 - edgeA.x2);
+  const dy = Math.max(0, edgeA.y1 - edgeB.y2, edgeB.y1 - edgeA.y2);
+  return Math.hypot(dx, dy) < TOP_CLEARANCE_MM;
 };
 
 export const placeTiles = (

@@ -12,11 +12,20 @@ describe("topsMeet", () => {
     expect(topsMeet(upper, lower)).toBe(true);
   });
 
-  it("accepts phones side by side and top to bottom", () => {
+  it("rejects phones side by side whose top edges line up", () => {
     const base = placedOf({ id, rotation: 0, x: 0, y: 0 }, phone);
     const beside = placedOf({ id, rotation: 0, x: phone.bodyWidthMm, y: 0 }, phone);
+    expect(topsMeet(base, beside)).toBe(true);
+  });
+
+  it("accepts phones top to bottom and side by side shifted by half a phone", () => {
+    const base = placedOf({ id, rotation: 0, x: 0, y: 0 }, phone);
     const below = placedOf({ id, rotation: 0, x: 0, y: phone.bodyHeightMm }, phone);
-    expect(topsMeet(base, beside)).toBe(false);
+    const shifted = placedOf(
+      { id, rotation: 0, x: phone.bodyWidthMm, y: phone.bodyHeightMm / 2 },
+      phone,
+    );
     expect(topsMeet(base, below)).toBe(false);
+    expect(topsMeet(base, shifted)).toBe(false);
   });
 });
