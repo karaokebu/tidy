@@ -312,6 +312,12 @@ const drawConfetti = (ctx: CanvasRenderingContext2D, bounds: Rect, ms: number) =
   }
 };
 
+export const wallRect = (view: Rect, region: Rect): Rect => {
+  const width = view.width / region.width;
+  const height = view.height / region.height;
+  return { height, width, x: view.x - region.x * width, y: view.y - region.y * height };
+};
+
 export const drawScene = (ctx: CanvasRenderingContext2D, screen: Screen, scene: Scene) => {
   const { cssWidth, cssHeight, dpr, angle, mmPerPx } = screen;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -340,18 +346,13 @@ export const drawScene = (ctx: CanvasRenderingContext2D, screen: Screen, scene: 
     viewWidthMm: width,
   });
   if (scene.media && mediaRect) {
-    const { frame, region } = scene.media;
-    ctx.drawImage(
-      frame.source,
-      region.x * frame.width,
-      region.y * frame.height,
-      region.width * frame.width,
-      region.height * frame.height,
-      mediaRect.x,
-      mediaRect.y,
-      mediaRect.width,
-      mediaRect.height,
-    );
+    const wall = wallRect(mediaRect, scene.media.region);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(mediaRect.x, mediaRect.y, mediaRect.width, mediaRect.height);
+    ctx.clip();
+    ctx.drawImage(scene.media.frame.source, wall.x, wall.y, wall.width, wall.height);
+    ctx.restore();
   }
   if (scene.sinceSolvedMs === null || scene.sinceSolvedMs < 0) {
     drawLinkedEdges(ctx, scene, shownRect);

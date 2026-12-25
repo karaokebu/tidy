@@ -1,6 +1,12 @@
+import { wallRegion, viewRect, type CropTile } from "tiling-puzzle";
 import { describe, expect, it } from "vitest";
 
-import { deviceAngle, iosViewSize, physicalInsets } from "#/pages/puzzle-tile/model/render.ts";
+import {
+  deviceAngle,
+  iosViewSize,
+  physicalInsets,
+  wallRect,
+} from "#/pages/puzzle-tile/model/render.ts";
 
 describe("physicalInsets", () => {
   const insets = { bottom: 2, left: 4, right: 3, top: 1 };
@@ -44,5 +50,26 @@ describe("deviceAngle", () => {
   it("keeps the reported angle on other devices", () => {
     expect(deviceAngle("iPhone", { angle: 90, type: "landscape-primary" })).toBe(90);
     expect(deviceAngle("Android", { angle: 0, type: "landscape-primary" })).toBe(0);
+  });
+});
+
+describe("wallRect", () => {
+  const spec = { bodyHeightMm: 248, bodyWidthMm: 179, viewHeightMm: 228, viewWidthMm: 159 };
+  const resolution = { height: 2360, width: 1640 };
+  const tiles: CropTile[] = [
+    { placement: { id: "a", rotation: 0, x: 90, y: 124 }, resolution, spec },
+    { placement: { id: "b", rotation: 180, x: 269, y: 124 }, resolution, spec },
+    { placement: { id: "c", rotation: 90, x: 124, y: 338 }, resolution, spec },
+  ];
+
+  it("places the whole wall at the same spot for every device", () => {
+    for (const { placement } of tiles) {
+      const region = wallRegion(tiles, placement.id);
+      const wall = region && wallRect(viewRect(placement, spec), region);
+      expect(wall?.x).toBeCloseTo(10);
+      expect(wall?.y).toBeCloseTo(10);
+      expect(wall?.width).toBeCloseTo(338.5);
+      expect(wall?.height).toBeCloseTo(407.5);
+    }
   });
 });
