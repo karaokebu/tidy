@@ -47,6 +47,12 @@
     inset 0 -1px 0 rgb(0 0 0 / 12%);
   --shadow-well: inset 0 2px 6px rgb(0 0 0 / 40%), inset 0 -1px 0 rgb(255 255 255 / 20%);
   --shadow-focus-gap: 0 0 0 3px #07122b;
+  --font-size-xs: 0.75rem;
+  --font-size-s: 0.875rem;
+  --font-size-m: 1rem;
+  --font-size-l: 1.25rem;
+  --font-size-xl: 1.75rem;
+  --font-size-display: 6rem;
   --radius-s: 0.5rem;
   --radius-m: 1rem;
   --radius-l: 1.5rem;

@@ -1,13 +1,15 @@
 import { useActionState, useRef, useState } from "react";
 
-import { ArrowsOutSimpleIcon, CameraIcon, FilmStripIcon } from "@phosphor-icons/react";
+import { ArrowsOutSimpleIcon, CameraIcon, UploadSimpleIcon } from "@phosphor-icons/react";
 
+import sampleThumb from "#/pages/puzzle-admin/assets/big-buck-bunny-thumb.webp";
 import { morphStageDialog } from "#/pages/puzzle-admin/model/stage-dialog.ts";
 import { CropsToggle } from "#/pages/puzzle-admin/ui/CropsToggle/index.ts";
 import styles from "#/pages/puzzle-admin/ui/LiveSource/LiveSource.module.css";
 import { StageDialog } from "#/pages/puzzle-admin/ui/StageDialog/index.ts";
 import { StageView } from "#/pages/puzzle-admin/ui/StageView/index.ts";
 import { UploadErrorDialog } from "#/pages/puzzle-admin/ui/UploadErrorDialog/index.ts";
+import { VideoProgress } from "#/pages/puzzle-admin/ui/VideoProgress/index.ts";
 import { Ink, LiveStatus, Spinner, VisuallyHidden } from "#/shared/ui/index.ts";
 
 import type {
@@ -41,6 +43,7 @@ export const LiveSource = ({
   const [revealed, setRevealed] = useState(false);
   const cropsShown = crops === "shown" || (crops === "toggle" && revealed);
   const current = publishing.kind === source;
+  const busy = starting || publishing.status === "starting";
   const live = current && publishing.status === "live";
   const failure =
     (source === "camera" && started.message) ||
@@ -55,7 +58,7 @@ export const LiveSource = ({
   );
 
   return (
-    <div className={live ? styles.live : styles.root}>
+    <div className={live ? styles.live : source === "file" ? styles.chooser : styles.root}>
       {live && (
         <>
           <StageView
@@ -108,40 +111,65 @@ export const LiveSource = ({
         </form>
       )}
       {!live && source === "file" && (
-        <form action={startAction} className={styles.form}>
-          <input type="hidden" name="source" value="file" />
-          <label className={styles.tile} data-busy={starting ? "" : undefined}>
-            <input
-              ref={(input) => {
-                if (publishing.kind === "file" && document.activeElement === document.body) {
-                  input?.focus();
-                }
-              }}
-              className={styles.input}
-              type="file"
-              name="file"
-              accept="video/*"
-              disabled={starting}
-              onChange={(event) => {
-                event.currentTarget.form?.requestSubmit();
-              }}
-            />
-            <FilmStripIcon weight="duotone" aria-hidden="true" />
-            <span className={styles.tileLabel}>Choose a video</span>
-          </label>
-          {starting && (
-            <progress
-              className={styles.progress}
-              aria-label="Loading the video"
-              value={publishing.progress ?? undefined}
-            />
-          )}
-        </form>
+        <div className={styles.videos}>
+          <form action={startAction} className={styles.uploadForm}>
+            <input type="hidden" name="source" value="file" />
+            <label className={styles.upload} data-busy={busy ? "" : undefined}>
+              <input
+                ref={(input) => {
+                  if (publishing.kind === "file" && document.activeElement === document.body) {
+                    input?.focus();
+                  }
+                }}
+                className={styles.input}
+                type="file"
+                name="file"
+                accept="video/*"
+                disabled={busy}
+                onChange={(event) => {
+                  event.currentTarget.form?.requestSubmit();
+                }}
+              />
+              <UploadSimpleIcon weight="duotone" aria-hidden="true" />
+              Use your own video
+            </label>
+            {starting && <VideoProgress value={publishing.progress} />}
+          </form>
+          <button
+            type="button"
+            className={styles.sample}
+            disabled={busy}
+            data-busy={busy ? "" : undefined}
+            onClick={() => {
+              publisher.startSample().catch(() => {});
+            }}
+          >
+            <img src={sampleThumb} alt="" className={styles.sampleThumb} />
+            <span className={styles.sampleLabel}>Big Buck Bunny</span>
+            {busy && !starting && <VideoProgress value={publishing.progress} />}
+          </button>
+          <p className={styles.credit}>
+            <Ink>
+              © 2008{" "}
+              <a href="https://www.bigbuckbunny.org" target="_blank" rel="noreferrer">
+                Blender Foundation
+              </a>
+              ,{" "}
+              <a
+                href="https://creativecommons.org/licenses/by/3.0/"
+                target="_blank"
+                rel="noreferrer"
+              >
+                CC BY 3.0
+              </a>
+            </Ink>
+          </p>
+        </div>
       )}
       <LiveStatus className={styles.status}>{failure && <Ink>{failure}</Ink>}</LiveStatus>
       <VisuallyHidden>
         <span role="status">
-          {starting && (source === "camera" ? "Starting the camera…" : "Loading the video…")}
+          {busy && (source === "camera" ? "Starting the camera…" : "Loading the video…")}
         </span>
       </VisuallyHidden>
       {source === "file" && changeVideoId !== undefined && (

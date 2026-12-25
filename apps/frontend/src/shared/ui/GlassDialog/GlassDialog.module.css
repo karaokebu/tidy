@@ -68,7 +68,7 @@ button.close {
 
 .title {
   margin: 0;
-  font-size: 1.25rem;
+  font-size: var(--font-size-l);
   line-height: 1.4;
 }
 

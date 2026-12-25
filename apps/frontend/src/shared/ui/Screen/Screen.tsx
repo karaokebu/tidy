@@ -15,6 +15,7 @@ type ScreenProps = {
   status?: ReactNode;
   brand?: boolean;
   fit?: boolean;
+  compact?: boolean;
   side?: "hidden" | "shown";
   wide?: boolean;
   step?: string;
@@ -28,6 +29,7 @@ export const Screen = ({
   status,
   brand = true,
   fit = false,
+  compact = false,
   side,
   wide = false,
   step = "",
@@ -63,6 +65,7 @@ export const Screen = ({
           className={[
             styles.body,
             fit && styles.fit,
+            compact && styles.compact,
             side && styles.split,
             side === "shown" && styles.sideShown,
             wide && styles.wide,

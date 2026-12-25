@@ -10,6 +10,6 @@
 
 .message {
   composes: ink from "#/shared/ui/FluidBackdrop/FluidBackdrop.module.css";
-  font-size: 1.125rem;
+  font-size: var(--font-size-l);
   font-weight: 700;
 }

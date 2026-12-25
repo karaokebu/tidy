@@ -10,7 +10,8 @@ terraform/
 ├── modules/
 │   └── newrelic/          Worker 1 つぶんのダッシュボードとアラート
 └── scripts/
-    └── bootstrap-state.sh  state を置く R2 バケットを cf CLI で作る (最初の 1 回だけ)
+    ├── bootstrap-state.sh       state を置く R2 バケットを cf CLI で作る (最初の 1 回だけ)
+    └── publish-sample-video.sh  サンプル動画を公開 R2 バケットに置く
 ```
 
 | 環境         | 作るもの                                                                           | 使う Worker                                    |

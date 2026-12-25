@@ -12,7 +12,7 @@
 
 .lead {
   composes: ink from "#/shared/ui/FluidBackdrop/FluidBackdrop.module.css";
-  font-size: 0.875rem;
+  font-size: var(--font-size-s);
   font-weight: 700;
 }
 
@@ -46,7 +46,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   font-weight: 700;
   white-space: nowrap;
   border-block: 1px solid currentcolor;

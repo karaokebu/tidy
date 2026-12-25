@@ -30,7 +30,8 @@
     ],
     "font-weight-notation": "numeric",
     "declaration-property-value-allowed-list": {
-      "font-weight": ["400", "700"]
+      "font-weight": ["400", "700"],
+      "font-size": ["/^var\\(--font-size-/", "inherit"]
     },
     "declaration-property-value-disallowed-list": {
       "/.+/": ["/(?<![\\d.])\\d*\\.(?!(?:125|25|375|5|625|75|875)rem)\\d+rem/"]

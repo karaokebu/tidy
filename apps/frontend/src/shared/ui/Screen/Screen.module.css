@@ -82,7 +82,7 @@
 
 .heading,
 .heading :where(h1) {
-  font-size: 1.75rem;
+  font-size: var(--font-size-xl);
   font-weight: 700;
   line-height: 1.4;
 }
@@ -124,6 +124,14 @@
 .actionsWithBack > :nth-child(n + 3) {
   grid-column: 1 / -1;
   justify-self: stretch;
+}
+
+@media (height < 33.75rem) and (orientation: landscape) {
+  .compact {
+    gap: 0.75rem;
+    min-height: 19rem;
+    padding-bottom: calc(0.75rem + env(safe-area-inset-bottom));
+  }
 }
 
 @media (width >= 60rem) {

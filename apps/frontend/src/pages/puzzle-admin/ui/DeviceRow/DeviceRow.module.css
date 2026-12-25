@@ -52,7 +52,7 @@
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-size: 0.875rem;
+  font-size: var(--font-size-s);
   font-weight: 700;
   white-space: nowrap;
 }
@@ -60,7 +60,7 @@
 .status {
   flex-shrink: 0;
   padding: 0 0.5rem;
-  font-size: 0.875rem;
+  font-size: var(--font-size-s);
   background: var(--color-danger);
   border-radius: var(--radius-s);
 }

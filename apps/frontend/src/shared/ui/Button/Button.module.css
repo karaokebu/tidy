@@ -31,7 +31,7 @@
 .compact {
   min-height: 2.5rem;
   padding: 0.25rem 0.875rem;
-  font-size: 0.875rem;
+  font-size: var(--font-size-s);
 }
 
 .compact:has(.icon) {

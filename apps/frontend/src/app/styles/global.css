@@ -9,6 +9,7 @@ body {
   margin: 0;
   font-family:
     "Space Grotesk", "IBM Plex Sans JP", "Noto Sans JP", "Hiragino Sans", system-ui, sans-serif;
+  font-size: var(--font-size-m);
   line-height: 1.7;
   color: var(--color-ink);
   word-break: auto-phrase;
