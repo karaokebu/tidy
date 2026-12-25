@@ -21,23 +21,7 @@
 5. 隣り合う 2 台の画面に指を 1 本ずつ置き、境目に向かってつまむ。正しければ緑の波、違えば赤の点滅が出る
 6. すべてつながったら完成
 
-## 仕組み
-
-```mermaid
-flowchart LR
-  admin["管理者のブラウザ<br>端末ごとに切り出し・エンコード"]
-  tile["参加者のブラウザ<br>自分の分だけ受信して描画"]
-  subgraph cf["Cloudflare"]
-    worker["Worker<br>Hono API / React Router (SSR)"]
-    room["Durable Object (1 部屋に 1 つ)<br>参加・並べ方・判定・時刻の基準"]
-    relay["MoQ relay<br>映像の中継"]
-  end
-  admin <-->|HTTP / WebSocket| worker
-  tile <-->|HTTP / WebSocket| worker
-  worker <--> room
-  admin -.->|端末ごとの映像| relay
-  relay -.->|自分の映像| tile
-```
+## 技術
 
 | 分野           | 技術                                                            |
 | -------------- | --------------------------------------------------------------- |
@@ -57,15 +41,6 @@ pnpm --filter worker dev         # http://localhost:5173
 ```
 
 絵・動画・カメラのどのモードも映像を MoQ relay で配るので、遊ぶには MoQ relay のトークンなどのシークレットが必要です ([`terraform/README.md`](terraform/README.md))。
-
-| コマンド                     | 内容                                       |
-| ---------------------------- | ------------------------------------------ |
-| `pnpm -r test`               | 全パッケージのテスト                       |
-| `pnpm lint`                  | Oxlint (`lint:fix` で自動修正)             |
-| `pnpm lint:style`            | Stylelint (`lint:style:fix` で自動修正)    |
-| `pnpm format`                | Oxfmt のチェック (`format:fix` で書き換え) |
-| `pnpm knip`                  | 未使用のファイル・export・依存の検出       |
-| `pnpm --filter worker build` | ビルド                                     |
 
 ### ディレクトリ構成
 

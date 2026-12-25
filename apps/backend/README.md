@@ -11,11 +11,6 @@
 | `src/server/<domain>/lib/`     | usecase ではないもの。パズルは `game.ts` (状態のスキーマと、状態遷移の純粋関数。usecase から呼ぶ)、`room.ts` (usecase が使う保存先と接続の型)                                                                                                                                                                                                                                                         |
 | `src/test/`                    | テストと、テスト用の偽物 (`cloudflare-workers.ts`。vitest で `cloudflare:workers` の代わりに読み込む)。テストはコードの横に置かず、ここにまとめる                                                                                                                                                                                                                                                     |
 
-```sh
-pnpm --filter backend typecheck
-pnpm --filter backend test
-```
-
 dev サーバーを立てずにルートを叩くには、このディレクトリで `app.request` を呼ぶ。第 2 引数に JSON を渡すと POST になる。`npx hono request` は subpath imports (`#/...`) を解決できないので使えない。
 
 ```sh

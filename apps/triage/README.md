@@ -2,18 +2,6 @@
 
 New Relic のアラートを Discord に投稿し、そのスレッドで調査を進める Worker (`karaokebu-triage`)。アプリ本体の Worker とは別にデプロイする。調査はすべて Cloudflare の中で動き、外に出るのはモデルの呼び出し (Claude API) だけ。API キーは使わず、Cloudflare の OIDC で認証する。
 
-```
-New Relic ──POST /newrelic──▶ triage ──▶ Discord にアラートを投稿し、スレッドを作る
-Discord ──POST /discord/interactions (/ask)──┐
-                                             ▼
-                          Investigation (スレッドごとの Durable Object)
-                            ├─ Claude を呼び、bash の実行を繰り返す
-                            ├─ 会話の履歴を保存する
-                            ├─ コンテナでコマンドを実行する (curl / git / cf / jq)
-                            │    └─ 外への通信は Egress が中継し、読み取りだけ通してキーを付ける
-                            └─ まとまった報告を Discord のスレッドに投稿する
-```
-
 | 場所                          | 置くもの                                                                                                      |
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | `src/worker.ts`               | Worker の入口。Durable Object と `Egress` の re-export と、`ctx.exports` を env として渡すことだけ            |
@@ -68,11 +56,7 @@ Claude の呼び出しは Workload ID フェデレーションで認証する。
 
 ## 確かめ方
 
-```sh
-pnpm --filter triage typecheck
-pnpm --filter triage test
-pnpm --filter triage build   # コンテナのイメージも組むので Docker が要る
-```
+`build` はコンテナのイメージも組むので、Docker が要る。
 
 デプロイ後は、New Relic の代わりに手でアラートを送って流れを確かめられる。
 
