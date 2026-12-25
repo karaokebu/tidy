@@ -19,15 +19,16 @@ React Router (Framework モード, SSR) の画面。[Feature-Sliced Design](http
 
 いまあるスライス:
 
-| スライス              | 内容                                                                                                                  |
-| --------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `pages/home`          | トップ画面 (`/`)                                                                                                      |
-| `pages/puzzle-join`   | 参加コードの入力と QR の読み取り (`/puzzles/join`)                                                                    |
-| `pages/puzzle-tile`   | 参加者の画面 (`/puzzles/:roomId`)。端末サイズの判定、描画、ピンチの検出                                               |
-| `pages/puzzle-admin`  | 管理者の画面 (`/puzzles/:roomId/admin`)。部屋の操作、絵・動画・カメラの映像の配信                                     |
-| `widgets/how-to-play` | 遊び方の図と、それを開くヘルプボタン (参加ページ・管理者の画面)                                                       |
-| `entities/puzzle`     | 参加者と管理者の両方が使う、部屋の API の URL とサンプル画像                                                          |
-| `shared/lib`          | `store.ts` (`useSyncExternalStore` で読むストア)、`realtime.ts` (WebSocket と時刻合わせ)、`moq/` (映像の送受信の形式) |
+| スライス                | 内容                                                                                                                  |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `pages/home`            | トップ画面 (`/`)                                                                                                      |
+| `pages/puzzle-join`     | 参加コードの入力と QR の読み取り (`/puzzles/join`)                                                                    |
+| `pages/puzzle-tile`     | 参加者の画面 (`/puzzles/:roomId`)。端末サイズの判定、描画、ピンチの検出                                               |
+| `pages/puzzle-admin`    | 管理者の画面 (`/puzzles/:roomId/admin`)。部屋の操作、絵・動画・カメラの映像の配信                                     |
+| `widgets/how-to-play`   | 遊び方の図と、それを開くヘルプボタン (参加ページ・管理者の画面)                                                       |
+| `widgets/reload-prompt` | ホーム画面のアプリで、画面の端から内側へスワイプしたときに出す再読み込みボタン (全画面)                               |
+| `entities/puzzle`       | 参加者と管理者の両方が使う、部屋の API の URL とサンプル画像                                                          |
+| `shared/lib`            | `store.ts` (`useSyncExternalStore` で読むストア)、`realtime.ts` (WebSocket と時刻合わせ)、`moq/` (映像の送受信の形式) |
 
 - スライスは `ui/` / `api/` / `model/` / `lib/` などのセグメントに分け、スライス直下の `index.ts` を公開 API とする。スライスの外からは `#/pages/home/index.ts` のように `index.ts` 経由で import する
 - ルートモジュール (`src/app/routes/*.tsx`) は loader / action / meta を持ち、表示は `pages` のコンポーネントに渡すだけにする (`./+types/*` の型はルートモジュールでしか使えないため)

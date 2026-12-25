@@ -27,6 +27,7 @@ import {
   lineExternalUrl,
   OpenInBrowserDialog,
 } from "#/widgets/open-in-browser/index.ts";
+import { ReloadPrompt } from "#/widgets/reload-prompt/index.ts";
 
 import type { Route } from "./+types/root";
 
@@ -92,6 +93,7 @@ export const Layout = ({ children }: { children: React.ReactNode }) => {
             url={new URL(`${pathname}${search}`, origin)}
           />
         )}
+        <ReloadPrompt />
         <ScrollRestoration />
         <Scripts />
       </body>

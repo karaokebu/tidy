@@ -1,0 +1,55 @@
+.prompt {
+  --prompt-gap: 1rem;
+
+  inset: 0;
+  margin: auto;
+  transition:
+    opacity 0.2s,
+    translate 0.2s,
+    transform 0.12s;
+}
+
+.prompt:not(:popover-open) {
+  display: none;
+}
+
+.prompt[data-edge="top"] {
+  --prompt-from: 0 -1.5rem;
+
+  bottom: auto;
+  margin-top: calc(var(--prompt-gap) + env(safe-area-inset-top));
+}
+
+.prompt[data-edge="bottom"] {
+  --prompt-from: 0 1.5rem;
+
+  top: auto;
+  margin-bottom: calc(var(--prompt-gap) + env(safe-area-inset-bottom));
+}
+
+.prompt[data-edge="left"] {
+  --prompt-from: -1.5rem 0;
+
+  right: auto;
+  margin-left: calc(var(--prompt-gap) + env(safe-area-inset-left));
+}
+
+.prompt[data-edge="right"] {
+  --prompt-from: 1.5rem 0;
+
+  left: auto;
+  margin-right: calc(var(--prompt-gap) + env(safe-area-inset-right));
+}
+
+@starting-style {
+  .prompt:popover-open {
+    opacity: 0;
+    translate: var(--prompt-from, 0 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .prompt {
+    transition: none;
+  }
+}
