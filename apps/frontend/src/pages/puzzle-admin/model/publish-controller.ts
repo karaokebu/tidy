@@ -52,7 +52,7 @@ const TIMING = {
 
 type Source = { kind: "camera" } | { kind: "file"; file: File } | { kind: "still"; url: string };
 
-const startFormSchema = z.object({ source: z.enum(["camera", "file"]) });
+const startFormSchema = z.object({ source: z.enum(["camera", "file", "sample"]) });
 
 type Session = {
   capture: VideoCapture;
@@ -394,15 +394,19 @@ export const createPublishController = (roomId: string) => {
       },
     );
     if (message !== "") {
-      stop("failed", message);
+      stop("failed");
       update({ kind: "file" });
     }
+    return message;
   };
 
   const start = async (form: FormData) => {
     const input = startFormSchema.safeParse(Object.fromEntries(form));
     if (!input.success) {
       return "Choose a source video";
+    }
+    if (input.data.source === "sample") {
+      return startSample();
     }
     const file = form.get("file");
     const source =
@@ -445,7 +449,6 @@ export const createPublishController = (roomId: string) => {
     getSnapshot: store.getSnapshot,
     showStill,
     start,
-    startSample,
     subscribe: store.subscribeWith(() => {
       const puzzleSocket = openPuzzleSocket(roomId, {
         onMessage: handleMessage,

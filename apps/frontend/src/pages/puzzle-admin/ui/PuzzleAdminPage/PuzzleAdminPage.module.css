@@ -216,3 +216,17 @@
     transition: none;
   }
 }
+
+.otherVideos {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 0.75rem;
+
+  --video-choice-height: 8.75rem;
+}
+
+@media (width < 32rem) {
+  .otherVideos {
+    grid-template-columns: auto;
+  }
+}

@@ -8,7 +8,6 @@ import {
   PlayIcon,
   SpeakerHighIcon,
   SpeakerSlashIcon,
-  SwapIcon,
 } from "@phosphor-icons/react";
 
 import { morphStageDialog } from "#/pages/puzzle-admin/model/stage-dialog.ts";
@@ -27,7 +26,6 @@ type StageDialogProps = {
   publishing: PublishSnapshot;
   crops: boolean;
   playing: boolean;
-  changeVideoId?: string;
   children?: ReactNode;
 };
 
@@ -37,7 +35,6 @@ export const StageDialog = ({
   publishing,
   crops,
   playing,
-  changeVideoId,
   children,
 }: StageDialogProps) => (
   <dialog
@@ -102,17 +99,6 @@ export const StageDialog = ({
               ) : (
                 <SpeakerSlashIcon weight="bold" aria-hidden="true" />
               )}
-            </Button>
-          )}
-          {changeVideoId !== undefined && (
-            <Button
-              className={styles.control}
-              tooltip="Change video"
-              onClick={() => {
-                document.querySelector<HTMLElement>(`#${CSS.escape(changeVideoId)}`)?.click();
-              }}
-            >
-              <SwapIcon weight="bold" aria-hidden="true" />
             </Button>
           )}
         </div>

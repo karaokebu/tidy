@@ -1,0 +1,17 @@
+.same {
+  display: grid;
+  min-height: 3rem;
+}
+
+.other {
+  display: grid;
+  gap: 1rem;
+  justify-items: center;
+  margin-top: 0.75rem;
+}
+
+.otherLabel {
+  margin: 0;
+  font-size: var(--font-size-s);
+  line-height: 1.5;
+}
