@@ -9,11 +9,13 @@ import {
 } from "websocket-contract";
 
 import {
+  admitSocket,
   closeTileSockets,
   connectedTileIds,
   openSockets,
   readAttachment,
   send,
+  turnAwayIfFull,
   type Attachment,
 } from "#/durable-objects/puzzle-room/sockets.ts";
 import {
@@ -83,12 +85,7 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
       return new Response("Expected WebSocket upgrade", { status: 426 });
     }
     const { 0: client, 1: server } = new WebSocketPair();
-    const full = this.ctx.getWebSockets().length >= PUZZLE_LIMITS.sockets;
-    this.ctx.acceptWebSocket(server);
-    server.serializeAttachment({ role: "none" } satisfies Attachment);
-    if (full) {
-      server.close(CLOSE_CODE.full, "room is full");
-    }
+    admitSocket(this.ctx, server, Date.now());
     this.logConnections();
     return new Response(null, { status: 101, webSocket: client });
   }
@@ -102,6 +99,9 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
       typeof raw !== "string" ||
       new TextEncoder().encode(raw).byteLength > PUZZLE_LIMITS.messageBytes
     ) {
+      return;
+    }
+    if (turnAwayIfFull(ws)) {
       return;
     }
     const message = parsePuzzleClientMessage(raw);
