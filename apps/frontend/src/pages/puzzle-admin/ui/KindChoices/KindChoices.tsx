@@ -1,13 +1,22 @@
-import { CameraIcon, FilmStripIcon, ImageIcon } from "@phosphor-icons/react";
+import { CameraIcon, FilmStripIcon, ImageIcon, MonitorIcon } from "@phosphor-icons/react";
 import { Link } from "react-router";
 
 import styles from "#/pages/puzzle-admin/ui/KindChoices/KindChoices.module.css";
 
-type KindChoicesProps = { adminPath: string };
+type KindChoicesProps = { adminPath: string; screenCapture: boolean };
 
-export const KindChoices = ({ adminPath }: KindChoicesProps) => (
+export const KindChoices = ({ adminPath, screenCapture }: KindChoicesProps) => (
   <nav aria-label="What to show" className={styles.kinds}>
     {[
+      ...(screenCapture
+        ? [
+            {
+              icon: <MonitorIcon weight="duotone" aria-hidden="true" />,
+              label: "Screen capture",
+              to: "screen",
+            },
+          ]
+        : []),
       {
         icon: <ImageIcon weight="duotone" aria-hidden="true" />,
         label: "Picture",
@@ -34,7 +43,7 @@ export const KindChoices = ({ adminPath }: KindChoicesProps) => (
         }}
       >
         <span className={styles.kindIcon}>{kind.icon}</span>
-        {kind.label}
+        <span>{kind.label}</span>
       </Link>
     ))}
   </nav>

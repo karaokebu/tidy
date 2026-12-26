@@ -38,6 +38,7 @@ export const clientLoader = async ({ serverLoader }: Route.ClientLoaderArgs) => 
     ...loaded,
     client: createAdminClient(loaded.roomId, publisher),
     publisher,
+    screenCapture: "mediaDevices" in navigator && "getDisplayMedia" in navigator.mediaDevices,
   };
 };
 
