@@ -14,6 +14,7 @@ import {
 } from "#/entities/puzzle/index.ts";
 import { createStore } from "#/shared/lib/store.ts";
 
+import type { PublishController } from "#/pages/puzzle-admin/model/publish-controller.ts";
 import type { ConnectionStatus, RealtimeSocket } from "#/shared/lib/realtime.ts";
 
 export const MEDIA_MODES = ["picture", "video", "camera"] as const;
@@ -56,7 +57,10 @@ export const saveHostSecret = (roomId: string, secret: string) => {
 export const readHostSecret = (roomId: string) =>
   z.uuid().safeParse(localStorage.getItem(hostSecretKey(roomId))).data ?? crypto.randomUUID();
 
-export const createAdminClient = (roomId: string, showStill: (url: string) => Promise<string>) => {
+export const createAdminClient = (
+  roomId: string,
+  { getSnapshot: getPublishing, showStill, start: startVideo }: PublishController,
+) => {
   const secret = readHostSecret(roomId);
   let socket: RealtimeSocket<PuzzleClientMessage> | null = null;
   const store = createStore<AdminSnapshot>({
@@ -115,6 +119,19 @@ export const createAdminClient = (roomId: string, showStill: (url: string) => Pr
         console.warn("Failed to load the puzzle image", error);
         return "Couldn't load the picture";
       }
+    },
+    startWithVideo: async (form: FormData) => {
+      const failure = await startVideo(form);
+      const size = getPublishing().source;
+      if (failure !== "" || !size) {
+        return failure || "Start the video first";
+      }
+      socket?.send({
+        image: { kind: "live" },
+        mediaAspect: size.width / size.height,
+        type: "start",
+      });
+      return "";
     },
     subscribe: store.subscribeWith(() => {
       const puzzleSocket = openPuzzleSocket(roomId, {

@@ -1,15 +1,13 @@
 import { useActionState, useRef, useState } from "react";
 
-import { ArrowsOutSimpleIcon, CameraIcon, UploadSimpleIcon } from "@phosphor-icons/react";
+import { ArrowsOutSimpleIcon, CameraIcon } from "@phosphor-icons/react";
 
-import sampleThumb from "#/pages/puzzle-admin/assets/big-buck-bunny-thumb.webp";
 import { morphStageDialog } from "#/pages/puzzle-admin/model/stage-dialog.ts";
 import { CropsToggle } from "#/pages/puzzle-admin/ui/CropsToggle/index.ts";
 import styles from "#/pages/puzzle-admin/ui/LiveSource/LiveSource.module.css";
 import { StageDialog } from "#/pages/puzzle-admin/ui/StageDialog/index.ts";
 import { StageView } from "#/pages/puzzle-admin/ui/StageView/index.ts";
-import { UploadErrorDialog } from "#/pages/puzzle-admin/ui/UploadErrorDialog/index.ts";
-import { VideoProgress } from "#/pages/puzzle-admin/ui/VideoProgress/index.ts";
+import { VideoChoices } from "#/pages/puzzle-admin/ui/VideoChoices/index.ts";
 import { Ink, LiveStatus, Spinner, VisuallyHidden } from "#/shared/ui/index.ts";
 
 import type {
@@ -22,22 +20,15 @@ type LiveSourceProps = {
   publishing: PublishSnapshot;
   source: "camera" | "file";
   crops?: "toggle" | "shown";
-  changeVideoId?: string;
 };
 
-export const LiveSource = ({
-  publisher,
-  publishing,
-  source,
-  crops,
-  changeVideoId,
-}: LiveSourceProps) => {
-  const [started, startAction, starting] = useActionState(
-    async (_previous: { at: number; message: string }, form: FormData) => ({
-      at: Date.now(),
-      message: await publisher.start(form),
-    }),
-    { at: 0, message: "" },
+export const LiveSource = ({ publisher, publishing, source, crops }: LiveSourceProps) => {
+  const [startMessage, startAction, starting] = useActionState(
+    async (_previous: string, form: FormData) => {
+      const message = await publisher.start(form);
+      return message;
+    },
+    "",
   );
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [revealed, setRevealed] = useState(false);
@@ -46,7 +37,7 @@ export const LiveSource = ({
   const busy = starting || publishing.status === "starting";
   const live = current && publishing.status === "live";
   const failure =
-    (source === "camera" && started.message) ||
+    (source === "camera" && startMessage) ||
     (current && publishing.status === "failed" && publishing.message);
   const cropsToggle = crops === "toggle" && (
     <CropsToggle
@@ -86,7 +77,6 @@ export const LiveSource = ({
             publishing={publishing}
             crops={cropsShown}
             playing={crops !== undefined}
-            changeVideoId={changeVideoId}
           >
             {cropsToggle}
           </StageDialog>
@@ -112,42 +102,7 @@ export const LiveSource = ({
       )}
       {!live && source === "file" && (
         <div className={styles.videos}>
-          <form action={startAction} className={styles.uploadForm}>
-            <input type="hidden" name="source" value="file" />
-            <label className={styles.upload} data-busy={busy ? "" : undefined}>
-              <input
-                ref={(input) => {
-                  if (publishing.kind === "file" && document.activeElement === document.body) {
-                    input?.focus();
-                  }
-                }}
-                className={styles.input}
-                type="file"
-                name="file"
-                accept="video/*"
-                disabled={busy}
-                onChange={(event) => {
-                  event.currentTarget.form?.requestSubmit();
-                }}
-              />
-              <UploadSimpleIcon weight="bold" aria-hidden="true" />
-              Use your own video
-            </label>
-            {starting && <VideoProgress value={publishing.progress} />}
-          </form>
-          <button
-            type="button"
-            className={styles.sample}
-            disabled={busy}
-            data-busy={busy ? "" : undefined}
-            onClick={() => {
-              publisher.startSample().catch(() => {});
-            }}
-          >
-            <img src={sampleThumb} alt="" className={styles.sampleThumb} />
-            <span className={styles.sampleLabel}>Big Buck Bunny</span>
-            {busy && !starting && <VideoProgress value={publishing.progress} />}
-          </button>
+          <VideoChoices publishing={publishing} start={publisher.start} />
           <p className={styles.credit}>
             <Ink>
               © 2008{" "}
@@ -172,30 +127,6 @@ export const LiveSource = ({
           {busy && (source === "camera" ? "Starting the camera…" : "Loading the video…")}
         </span>
       </VisuallyHidden>
-      {source === "file" && changeVideoId !== undefined && (
-        <form action={startAction} hidden>
-          <input type="hidden" name="source" value="file" />
-          <input
-            id={changeVideoId}
-            type="file"
-            name="file"
-            accept="video/*"
-            onChange={(event) => {
-              morphStageDialog(dialogRef.current, false);
-              event.currentTarget.form?.requestSubmit();
-              event.currentTarget.value = "";
-            }}
-          />
-        </form>
-      )}
-      {source === "file" && started.message !== "" && (
-        <UploadErrorDialog
-          key={started.at}
-          kind="video"
-          message={started.message}
-          uploadAction={startAction}
-        />
-      )}
     </div>
   );
 };

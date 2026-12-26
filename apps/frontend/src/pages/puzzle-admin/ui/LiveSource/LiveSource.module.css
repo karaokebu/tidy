@@ -34,16 +34,8 @@
   width: 100%;
   min-height: 0;
   container-type: size;
-}
 
-.sample,
-.uploadForm {
-  height: min((100cqh - var(--font-size-s) * 1.5 - 2.5rem) / 2, 100cqw * 10 / 16);
-  aspect-ratio: 16 / 10;
-}
-
-.input {
-  composes: choiceInput from "#/pages/puzzle-admin/ui/PictureChoices/PictureChoices.module.css";
+  --video-choice-height: min((100cqh - var(--font-size-s) * 1.5 - 2.5rem) / 2, 100cqw * 10 / 16);
 }
 
 .expand {
@@ -68,43 +60,6 @@
   border-radius: var(--radius-l);
 }
 
-.sample {
-  composes: choice from "#/pages/puzzle-admin/ui/PictureChoices/PictureChoices.module.css";
-  font: inherit;
-  color: var(--color-ink);
-  border: 0;
-
-  --progress-bottom: 2.75rem;
-}
-
-.sampleThumb {
-  composes: thumb from "#/pages/puzzle-admin/ui/PictureChoices/PictureChoices.module.css";
-}
-
-.sampleLabel {
-  composes: choiceLabel from "#/pages/puzzle-admin/ui/PictureChoices/PictureChoices.module.css";
-}
-
-.uploadForm {
-  position: relative;
-  display: grid;
-
-  --progress-bottom: 0.75rem;
-}
-
-.upload {
-  composes: glass from "#/shared/styles/glass.module.css";
-  display: grid;
-  gap: 0.375rem;
-  place-content: center;
-  justify-items: center;
-  font-weight: 700;
-  line-height: 1.4;
-  white-space: nowrap;
-  cursor: pointer;
-  border-radius: var(--radius-m);
-}
-
 .credit {
   composes: ink from "#/shared/ui/FluidBackdrop/FluidBackdrop.module.css";
   font-size: var(--font-size-s);
@@ -121,27 +76,20 @@
   outline-offset: 3px;
 }
 
-.sample:focus-visible,
-.upload:has(input:focus-visible),
 .tile:focus-visible {
   outline: 3px solid var(--color-focus-ring);
   outline-offset: 3px;
 }
 
-.sample:disabled,
-.tile:disabled,
-.upload:has(input:disabled) {
+.tile:disabled {
   cursor: not-allowed;
   opacity: 0.5;
 }
 
-.sample[data-busy],
-.tile[data-busy],
-.upload[data-busy] {
+.tile[data-busy] {
   cursor: progress;
 }
 
-.upload svg,
 .tile svg {
   width: 3rem;
   height: 3rem;
@@ -168,22 +116,15 @@
   .videos {
     grid-template-columns: auto auto;
     gap: 0.75rem;
-  }
 
-  .sample,
-  .uploadForm {
-    height: min(100cqh - var(--font-size-s) * 1.5 - 0.75rem, (100cqw - 0.75rem) / 2 * 10 / 16);
+    --video-choice-height: min(
+      100cqh - var(--font-size-s) * 1.5 - 0.75rem,
+      (100cqw - 0.75rem) / 2 * 10 / 16
+    );
   }
 
   .credit {
     grid-column: 1 / -1;
-  }
-}
-
-@media (forced-colors: active) {
-  .sample,
-  .upload {
-    border: 2px solid ButtonText;
   }
 }
 

@@ -4,18 +4,16 @@ import {
   ArrowsInSimpleIcon,
   CameraIcon,
   CameraSlashIcon,
-  MagicWandIcon,
   PauseIcon,
   PlayIcon,
   SpeakerHighIcon,
   SpeakerSlashIcon,
-  SwapIcon,
 } from "@phosphor-icons/react";
 
 import { morphStageDialog } from "#/pages/puzzle-admin/model/stage-dialog.ts";
 import styles from "#/pages/puzzle-admin/ui/StageDialog/StageDialog.module.css";
 import { StageView } from "#/pages/puzzle-admin/ui/StageView/index.ts";
-import { Button, VisuallyHidden } from "#/shared/ui/index.ts";
+import { Button } from "#/shared/ui/index.ts";
 
 import type {
   PublishController,
@@ -28,7 +26,6 @@ type StageDialogProps = {
   publishing: PublishSnapshot;
   crops: boolean;
   playing: boolean;
-  changeVideoId?: string;
   children?: ReactNode;
 };
 
@@ -38,7 +35,6 @@ export const StageDialog = ({
   publishing,
   crops,
   playing,
-  changeVideoId,
   children,
 }: StageDialogProps) => (
   <dialog
@@ -103,40 +99,6 @@ export const StageDialog = ({
               ) : (
                 <SpeakerSlashIcon weight="bold" aria-hidden="true" />
               )}
-            </Button>
-          )}
-          <Button
-            className={styles.control}
-            tooltip="Change effect"
-            onClick={() => {
-              publisher.rotateEffect();
-            }}
-          >
-            <MagicWandIcon weight="bold" aria-hidden="true" />
-            {publishing.effect !== "none" && <span className={styles.indicator} />}
-          </Button>
-          <VisuallyHidden>
-            <span role="status">
-              {`Effect: ${
-                {
-                  blur: "Blur",
-                  grayscale: "Black & white",
-                  invert: "Invert",
-                  none: "None",
-                  sepia: "Sepia",
-                }[publishing.effect]
-              }`}
-            </span>
-          </VisuallyHidden>
-          {changeVideoId !== undefined && (
-            <Button
-              className={styles.control}
-              tooltip="Change video"
-              onClick={() => {
-                document.querySelector<HTMLElement>(`#${CSS.escape(changeVideoId)}`)?.click();
-              }}
-            >
-              <SwapIcon weight="bold" aria-hidden="true" />
             </Button>
           )}
         </div>

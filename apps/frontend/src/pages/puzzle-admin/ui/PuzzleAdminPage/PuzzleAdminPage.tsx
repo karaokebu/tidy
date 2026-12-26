@@ -5,19 +5,19 @@ import {
   CaretRightIcon,
   EyeIcon,
   EyeSlashIcon,
-  FilmStripIcon,
-  ImageIcon,
   PlayIcon,
   QrCodeIcon,
   ShuffleIcon,
 } from "@phosphor-icons/react";
-import { Link, Navigate } from "react-router";
+import { Navigate } from "react-router";
 import { PUZZLE_LIMITS } from "websocket-contract";
 
 import { mediaUrl } from "#/entities/puzzle/index.ts";
 import { DevicePanel } from "#/pages/puzzle-admin/ui/DevicePanel/index.ts";
+import { KindChoices } from "#/pages/puzzle-admin/ui/KindChoices/index.ts";
 import { LayoutPreview } from "#/pages/puzzle-admin/ui/LayoutPreview/index.ts";
 import { LiveSource } from "#/pages/puzzle-admin/ui/LiveSource/index.ts";
+import { OtherPictures } from "#/pages/puzzle-admin/ui/OtherPictures/index.ts";
 import { PictureChoices } from "#/pages/puzzle-admin/ui/PictureChoices/index.ts";
 import styles from "#/pages/puzzle-admin/ui/PuzzleAdminPage/PuzzleAdminPage.module.css";
 import { QrCode } from "#/pages/puzzle-admin/ui/QrCode/index.ts";
@@ -25,6 +25,7 @@ import { RoomCode } from "#/pages/puzzle-admin/ui/RoomCode/index.ts";
 import { ShuffleDialog } from "#/pages/puzzle-admin/ui/ShuffleDialog/index.ts";
 import { SolvedResult } from "#/pages/puzzle-admin/ui/SolvedResult/index.ts";
 import { UploadErrorDialog } from "#/pages/puzzle-admin/ui/UploadErrorDialog/index.ts";
+import { VideoChoices } from "#/pages/puzzle-admin/ui/VideoChoices/index.ts";
 import {
   BackButton,
   Button,
@@ -67,12 +68,18 @@ export const PuzzleAdminPage = ({
   const pickFormId = useId();
   const addPhoneRef = useRef<HTMLDialogElement>(null);
   const shuffleRef = useRef<HTMLDialogElement>(null);
-  const changeVideoId = useId();
   const [upload, uploadAction, uploading] = useActionState(
-    async (_previous: { at: number; message: string }, form: FormData) => ({
-      at: Date.now(),
-      message: await client.upload(form),
-    }),
+    async (_previous: { at: number; message: string }, form: FormData) => {
+      const failure = await client.upload(form);
+      if (failure !== "" || !form.has("image")) {
+        return { at: Date.now(), message: failure };
+      }
+      const message = await client.start(form, null);
+      if (message === "") {
+        shuffleRef.current?.close();
+      }
+      return { at: Date.now(), message };
+    },
     { at: 0, message: "" },
   );
   const [startMessage, startAction, starting] = useActionState(
@@ -112,8 +119,12 @@ export const PuzzleAdminPage = ({
             ? "gather"
             : "media"
       : phase;
-  const videoPlaying =
-    view === "playing" && state?.puzzle?.image.kind === "live" && source === "file";
+  const roundImage = state?.puzzle?.image;
+  const videoRound =
+    (view === "playing" || view === "solved") && roundImage?.kind === "live" && source === "file";
+  const pictureSolved = view === "solved" && roundImage !== undefined && roundImage.kind !== "live";
+  const roundImageValue = roundImage?.kind === "sample" ? roundImage.id : (roundImage?.kind ?? "");
+  const shuffleReady = canStart && (pictureSolved || live);
   const sourceLost = view === "playing" && state?.puzzle?.image.kind === "live" && !live;
   const placedIds = state?.puzzle?.placements.map((p) => p.id) ?? [];
   const previewUrl = state?.puzzle ? mediaUrl(state.puzzle.image, admin.uploadUrl) : null;
@@ -266,39 +277,35 @@ export const PuzzleAdminPage = ({
                   </LiveStatus>
                 </>
               )}
-            {videoPlaying && live && canStart && (
+            {(videoRound || pictureSolved) && shuffleReady && (
               <Button
+                variant={view === "solved" ? "primary" : "secondary"}
                 aria-haspopup="dialog"
                 onClick={() => {
                   shuffleRef.current?.showModal();
                 }}
                 icon={<ShuffleIcon weight="bold" aria-hidden="true" />}
               >
-                Shuffle
+                {view === "solved" ? "Shuffle and replay!" : "Shuffle"}
               </Button>
             )}
-            {(view === "playing" || view === "solved") && state?.puzzle && !videoPlaying && (
-              <form action={startAction} className={styles.restart}>
-                <input
-                  type="hidden"
-                  name="image"
-                  value={
-                    state.puzzle.image.kind === "sample"
-                      ? state.puzzle.image.id
-                      : state.puzzle.image.kind
-                  }
-                />
-                <Button
-                  type="submit"
-                  variant={view === "solved" ? "primary" : "secondary"}
-                  pending={starting}
-                  disabled={!canStart}
-                  icon={<ShuffleIcon weight="bold" aria-hidden="true" />}
-                >
-                  {view === "solved" ? "Shuffle and replay!" : "Shuffle"}
-                </Button>
-              </form>
-            )}
+            {(view === "playing" || view === "solved") &&
+              state?.puzzle &&
+              !videoRound &&
+              !pictureSolved && (
+                <form action={startAction} className={styles.restart}>
+                  <input type="hidden" name="image" value={roundImageValue} />
+                  <Button
+                    type="submit"
+                    variant={view === "solved" ? "primary" : "secondary"}
+                    pending={starting}
+                    disabled={!canStart}
+                    icon={<ShuffleIcon weight="bold" aria-hidden="true" />}
+                  >
+                    {view === "solved" ? "Shuffle and replay!" : "Shuffle"}
+                  </Button>
+                </form>
+              )}
           </>
         }
       >
@@ -330,49 +337,10 @@ export const PuzzleAdminPage = ({
           </>
         )}
 
-        {view === "choose" && (
-          <nav aria-label="What to show" className={styles.kinds}>
-            {[
-              {
-                icon: <ImageIcon weight="duotone" aria-hidden="true" />,
-                label: "Picture",
-                to: "picture",
-              },
-              {
-                icon: <FilmStripIcon weight="duotone" aria-hidden="true" />,
-                label: "Video",
-                to: "video",
-              },
-              {
-                icon: <CameraIcon weight="duotone" aria-hidden="true" />,
-                label: "Camera",
-                to: "camera/gather",
-              },
-            ].map((kind) => (
-              <Link
-                key={kind.to}
-                to={`${adminPath}/${kind.to}`}
-                prefetch="intent"
-                className={styles.kind}
-                onClick={() => {
-                  document.documentElement.dataset.direction = "forward";
-                }}
-              >
-                <span className={styles.kindIcon}>{kind.icon}</span>
-                {kind.label}
-              </Link>
-            ))}
-          </nav>
-        )}
+        {view === "choose" && <KindChoices adminPath={adminPath} />}
 
         {view === "media" && mode === "video" && (
-          <LiveSource
-            key={mode}
-            publisher={publisher}
-            publishing={publishing}
-            source="file"
-            changeVideoId={changeVideoId}
-          />
+          <LiveSource key={mode} publisher={publisher} publishing={publishing} source="file" />
         )}
         {view === "media" && mode === "camera" && (
           <>
@@ -404,7 +372,6 @@ export const PuzzleAdminPage = ({
                   publisher={publisher}
                   publishing={publishing}
                   source={source}
-                  changeVideoId={videoPlaying ? changeVideoId : undefined}
                 />
               )}
               {state.puzzle.image.kind === "live" ? null : view === "solved" ? (
@@ -461,11 +428,37 @@ export const PuzzleAdminPage = ({
             </GlassDialog>
             <ShuffleDialog
               ref={shuffleRef}
+              title={view === "solved" ? "Shuffle and replay?" : "Shuffle and start over?"}
+              image={roundImageValue}
               startAction={startAction}
               starting={starting}
-              canStart={canStart}
+              ready={shuffleReady}
               message={startMessage}
-            />
+              otherLabel={pictureSolved ? "Or choose another picture" : "Or choose another video"}
+            >
+              {pictureSolved ? (
+                <OtherPictures
+                  current={roundImageValue}
+                  uploadUrl={admin.uploadUrl}
+                  startAction={startAction}
+                  uploadAction={uploadAction}
+                  busy={starting || uploading}
+                />
+              ) : (
+                <div className={styles.otherVideos}>
+                  <VideoChoices
+                    publishing={publishing}
+                    start={async (form) => {
+                      const message = await client.startWithVideo(form);
+                      if (message === "") {
+                        shuffleRef.current?.close();
+                      }
+                      return message;
+                    }}
+                  />
+                </div>
+              )}
+            </ShuffleDialog>
           </>
         )}
       </Screen>

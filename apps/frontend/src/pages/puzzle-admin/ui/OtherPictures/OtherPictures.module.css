@@ -1,0 +1,87 @@
+.pictures {
+  display: grid;
+  grid-template-columns: repeat(3, 9rem);
+  gap: 0.75rem;
+}
+
+.startForm {
+  display: contents;
+}
+
+.picture {
+  composes: choice from "#/pages/puzzle-admin/ui/PictureChoices/PictureChoices.module.css";
+  font: inherit;
+  color: var(--color-ink);
+  border: 0;
+}
+
+.thumb {
+  composes: thumb from "#/pages/puzzle-admin/ui/PictureChoices/PictureChoices.module.css";
+}
+
+.label {
+  composes: choiceLabel from "#/pages/puzzle-admin/ui/PictureChoices/PictureChoices.module.css";
+}
+
+.input {
+  composes: choiceInput from "#/pages/puzzle-admin/ui/PictureChoices/PictureChoices.module.css";
+}
+
+.uploadForm {
+  grid-column: 1 / -1;
+  justify-self: center;
+}
+
+.upload {
+  composes: button from "#/shared/ui/Button/Button.module.css";
+}
+
+.uploadTileForm {
+  display: grid;
+}
+
+.uploadTile {
+  composes: glass from "#/shared/styles/glass.module.css";
+  display: grid;
+  gap: 0.375rem;
+  place-content: center;
+  justify-items: center;
+  padding: 0.5rem;
+  font-size: var(--font-size-s);
+  font-weight: 700;
+  line-height: 1.4;
+  text-wrap: balance;
+  cursor: pointer;
+  border-radius: var(--radius-m);
+}
+
+.uploadTile svg {
+  width: 2.25rem;
+  height: 2.25rem;
+}
+
+.picture:focus-visible,
+.upload:has(input:focus-visible),
+.uploadTile:has(input:focus-visible) {
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: 3px;
+}
+
+.picture:disabled,
+.upload:has(input:disabled),
+.uploadTile:has(input:disabled) {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+@media (width < 32rem) {
+  .pictures {
+    grid-template-columns: repeat(2, 9rem);
+  }
+}
+
+@media (forced-colors: active) {
+  .uploadTile {
+    border: 2px solid ButtonText;
+  }
+}

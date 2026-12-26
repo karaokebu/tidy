@@ -36,7 +36,7 @@ export const clientLoader = async ({ serverLoader }: Route.ClientLoaderArgs) => 
   const publisher = createPublishController(loaded.roomId);
   return {
     ...loaded,
-    client: createAdminClient(loaded.roomId, publisher.showStill),
+    client: createAdminClient(loaded.roomId, publisher),
     publisher,
   };
 };

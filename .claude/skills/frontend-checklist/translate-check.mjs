@@ -292,17 +292,12 @@ const main = async () => {
     await tap(admin.page, admin.page.getByRole("button", { name: /settings/ }).first());
     await sleep(1500);
     await check("settings", admin);
-    for (const name of [
-      /Change effect/,
-      /Change effect/,
-      /^(Pause|Turn off the camera)$/,
-      /^(Play|Turn on the camera)$/,
-    ]) {
+    for (const name of [/^(Pause|Turn off the camera)$/, /^(Play|Turn on the camera)$/]) {
       await tap(admin.page, admin.page.getByRole("button", { name }).first());
       await sleep(1500);
       await check("settings-changed", admin);
     }
-    await admin.page.keyboard.press("Escape");
+    await tap(admin.page, admin.page.getByRole("button", { name: /Close/ }).first());
     await sleep(1000);
   }
 
@@ -342,8 +337,14 @@ const main = async () => {
   await sleep(2500);
   await check("pinch-alone", p1, admin);
 
-  if (MODE === "picture") {
+  const dialog = admin.page.locator("dialog[open]");
+  if (MODE !== "camera") {
     await tap(admin.page, admin.page.getByRole("button", { name: /^(訳:)?Shuffle$/ }));
+    if (MODE === "video") {
+      await sleep(1500);
+      await check("shuffle-dialog", admin);
+      await tap(admin.page, dialog.getByRole("button", { name: /^(訳:)?Shuffle$/ }));
+    }
     await sleep(6000);
     await check("reshuffled", admin, p1, p2);
   }
@@ -355,6 +356,14 @@ const main = async () => {
   const replay = admin.page.getByRole("button", { name: /Shuffle and replay!/ });
   if (await replay.isVisible().catch(() => false)) {
     await tap(admin.page, replay);
+    if (MODE !== "camera") {
+      await sleep(1500);
+      await check("replay-dialog", admin);
+      await tap(
+        admin.page,
+        dialog.getByRole("button", { name: MODE === "picture" ? /Aurora/ : /Big Buck Bunny/ }),
+      );
+    }
     await sleep(6000);
     await check("replay", admin, p1, p2);
     await solve();
