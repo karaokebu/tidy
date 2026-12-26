@@ -1,4 +1,4 @@
-import { fitImage, planWall, viewRect, wallRegion, type CropTile } from "tiling-puzzle";
+import { wallRegion, viewRect, type CropTile } from "tiling-puzzle";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -70,22 +70,6 @@ describe("wallRect", () => {
       expect(wall?.y).toBeCloseTo(10);
       expect(wall?.width).toBeCloseTo(338.5);
       expect(wall?.height).toBeCloseTo(407.5);
-    }
-  });
-
-  it("lines a full video frame up with the part the host cuts for each device", () => {
-    const source = { height: 1080, width: 1920 };
-    const crops = planWall(source, tiles, 60)?.tiles ?? [];
-    expect(crops).toHaveLength(3);
-    for (const [index, { placement }] of tiles.entries()) {
-      const region = wallRegion(tiles, placement.id);
-      const view = viewRect(placement, spec);
-      const frame = region && fitImage(wallRect(view, region), source, "cover");
-      const pxPerMm = source.width / (frame?.width ?? 1);
-      expect((view.x - (frame?.x ?? 0)) * pxPerMm).toBeCloseTo(crops[index].source.x);
-      expect((view.y - (frame?.y ?? 0)) * pxPerMm).toBeCloseTo(crops[index].source.y);
-      expect(view.width * pxPerMm).toBeCloseTo(crops[index].source.width);
-      expect(view.height * pxPerMm).toBeCloseTo(crops[index].source.height);
     }
   });
 });

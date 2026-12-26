@@ -8,8 +8,9 @@ import {
   RELAY_VERSIONS,
   relayTokens,
   type AudioChunk,
-  type StreamFrame,
 } from "#/shared/lib/moq/index.ts";
+
+import type { EncodedFrame } from "#/pages/puzzle-admin/model/wall-encoder.ts";
 
 type TrackFrame = { payload: Uint8Array; timestamp: Moq.Time.Timestamp };
 
@@ -95,10 +96,10 @@ export const openStreamPublisher = async ({
     );
     return {
       close: cleanup.run,
-      publish: (track: string, frame: StreamFrame) => {
+      publish: (track: string, frame: EncodedFrame) => {
         tracks.get(track)?.writer.write({
           capturedAt: frame.capturedAt,
-          key: frame.setup !== null,
+          key: frame.key,
           payload: encodeStreamFrame(frame),
         });
       },
