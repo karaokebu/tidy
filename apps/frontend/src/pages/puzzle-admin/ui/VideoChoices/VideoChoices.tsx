@@ -3,11 +3,17 @@ import { useActionState, useOptimistic } from "react";
 import { UploadSimpleIcon } from "@phosphor-icons/react";
 
 import sampleThumb from "#/pages/puzzle-admin/assets/big-buck-bunny-thumb.webp";
+import { CONNECTION_FAILED } from "#/pages/puzzle-admin/model/connection-failure.ts";
+import { ConnectionErrorDialog } from "#/pages/puzzle-admin/ui/ConnectionErrorDialog/index.ts";
 import { UploadErrorDialog } from "#/pages/puzzle-admin/ui/UploadErrorDialog/index.ts";
 import styles from "#/pages/puzzle-admin/ui/VideoChoices/VideoChoices.module.css";
 import { VideoProgress } from "#/pages/puzzle-admin/ui/VideoProgress/index.ts";
 
 import type { PublishSnapshot } from "#/pages/puzzle-admin/model/publish-controller.ts";
+
+type Started = { at: number; message: string; form: FormData | null };
+
+const NOT_STARTED: Started = { at: 0, form: null, message: "" };
 
 type VideoChoicesProps = {
   publishing: PublishSnapshot;
@@ -17,11 +23,11 @@ type VideoChoicesProps = {
 export const VideoChoices = ({ publishing, start }: VideoChoicesProps) => {
   const [picked, setPicked] = useOptimistic<"file" | "sample" | null>(null);
   const [started, startAction, starting] = useActionState(
-    async (_previous: { at: number; message: string }, form: FormData) => {
+    async (_previous: Started, form: FormData): Promise<Started> => {
       setPicked(form.get("source") === "sample" ? "sample" : "file");
-      return { at: Date.now(), message: await start(form) };
+      return { at: Date.now(), form, message: await start(form) };
     },
-    { at: 0, message: "" },
+    NOT_STARTED,
   );
   const busy = starting || publishing.status === "starting";
 
@@ -63,7 +69,17 @@ export const VideoChoices = ({ publishing, start }: VideoChoicesProps) => {
           {picked === "sample" && <VideoProgress value={publishing.progress} />}
         </button>
       </form>
-      {started.message !== "" && (
+      {started.message === CONNECTION_FAILED && (
+        <ConnectionErrorDialog
+          key={started.at}
+          retryAction={() => {
+            if (started.form) {
+              startAction(started.form);
+            }
+          }}
+        />
+      )}
+      {started.message !== "" && started.message !== CONNECTION_FAILED && (
         <UploadErrorDialog
           key={started.at}
           kind="video"
