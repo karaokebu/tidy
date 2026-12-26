@@ -6,6 +6,7 @@ import {
 } from "websocket-contract";
 
 import { PuzzleRoom } from "#/durable-objects/puzzle-room/puzzle-room.ts";
+import { admitSocket } from "#/durable-objects/puzzle-room/sockets.ts";
 
 class FakeSocket {
   public readyState: number = WebSocket.OPEN;
@@ -58,6 +59,9 @@ export const openRoom = (env: Record<string, string> = {}, { opened = true } = {
   const storage = new Map<string, unknown>();
   let alarmAt: number | null = null;
   const ctx = {
+    acceptWebSocket: (ws: FakeSocket) => {
+      sockets.push(ws);
+    },
     getWebSockets: () => sockets,
     id: { name: "1234", toString: () => "room-id" },
     storage: {
@@ -87,11 +91,16 @@ export const openRoom = (env: Record<string, string> = {}, { opened = true } = {
   if (opened) {
     room.open(ADMIN_SECRET);
   }
-  const connect = (hello: object) => {
+  const knock = () => {
     const ws = new FakeSocket();
-    sockets.push(ws);
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- PuzzleRoom が使う WebSocket のメソッドだけを持つ偽物
     const socket = ws as unknown as WebSocket;
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- テストに要る DurableObjectState の一部だけを渡す
+    admitSocket(ctx as unknown as DurableObjectState, socket, Date.now());
+    return { socket, ws };
+  };
+  const connect = (hello: object) => {
+    const { socket, ws } = knock();
     room.webSocketMessage(socket, JSON.stringify({ ...hello, type: "hello" }));
     return {
       close: () => {
@@ -110,6 +119,7 @@ export const openRoom = (env: Record<string, string> = {}, { opened = true } = {
       await room.alarm();
     },
     alarmAt: () => alarmAt,
+    knock: () => knock().ws,
     open: (secret: string) => room.open(secret),
     publisher: (secret = ADMIN_SECRET) => connect({ role: "publisher", secret }),
     tile: (n: number, ready = true) => {

@@ -30,7 +30,7 @@ export type Placing = {
 
 const MIN_CONTACT_RATIO = 0.4;
 const ATTEMPTS_PER_TILE = 400;
-const TOP_CLEARANCE_MM = 50;
+const TOP_CLEARANCE = { maxMm: 50, ofShortSide: 0.75 };
 
 export const placedOf = (placement: Placement, spec: TileSpec): Placed => ({
   placement,
@@ -99,7 +99,9 @@ export const topsMeet = (a: Placed, b: Placed) => {
     contact !== null &&
     worldEdge("top", a.placement.rotation) === contact.edge &&
     worldEdge("top", b.placement.rotation) === oppositeEdge(contact.edge);
-  return facing || Math.hypot(topA.x - topB.x, topA.y - topB.y) < TOP_CLEARANCE_MM;
+  const shortSide = Math.min(a.rect.width, a.rect.height, b.rect.width, b.rect.height);
+  const clearance = Math.min(TOP_CLEARANCE.maxMm, shortSide * TOP_CLEARANCE.ofShortSide);
+  return facing || Math.hypot(topA.x - topB.x, topA.y - topB.y) < clearance;
 };
 
 export const placeTiles = (

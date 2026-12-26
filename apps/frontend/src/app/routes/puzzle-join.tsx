@@ -16,8 +16,8 @@ import type { Route } from "./+types/puzzle-join";
 export const meta = () => [...pageMeta({ title: `Join a room | ${APP_NAME}` }), NOINDEX];
 
 export const action = async ({ context, request }: Route.ActionArgs) => {
-  const form = await request.formData();
-  const code = form.get("code");
+  const form = await request.formData().catch(() => null);
+  const code = form?.get("code");
   const roomId = typeof code === "string" ? roomIdFromJoinText(code) : null;
   if (roomId === null) {
     return { rejected: "invalid" as const };

@@ -159,6 +159,18 @@ describe("wallRegion", () => {
     expect(region?.height).toBeCloseTo(60 / 140);
   });
 
+  it("keeps a screen as tall as the wall within the frame despite rounding", () => {
+    const tall = { bodyHeightMm: 500, bodyWidthMm: 300, viewHeightMm: 400.3, viewWidthMm: 290 };
+    const tiles = [
+      { placement: { id: "a", rotation: 0, x: 150, y: 250 }, resolution: phone, spec: tall },
+      { placement: { id: "b", rotation: 0, x: 450, y: 250 }, resolution: phone, spec: tall },
+    ] as const;
+    for (const id of ["a", "b"]) {
+      const region = wallRegion(tiles, id);
+      expect(Math.max(region?.height ?? 2, region?.width ?? 2)).toBeLessThanOrEqual(1);
+    }
+  });
+
   it("has no region for a screen that is not on the wall", () => {
     expect(wallRegion(sideBySide, "z")).toBeNull();
   });

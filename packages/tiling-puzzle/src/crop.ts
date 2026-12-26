@@ -112,6 +112,8 @@ export const planWall = (
   };
 };
 
+const share = (part: number, whole: number) => Math.min(Math.max(part / whole, 0), 1);
+
 export const wallRegion = (tiles: readonly CropTile[], id: string): Rect | null => {
   const own = tiles.find((tile) => tile.placement.id === id);
   if (!own) {
@@ -120,9 +122,9 @@ export const wallRegion = (tiles: readonly CropTile[], id: string): Rect | null 
   const wall = unionBounds(tiles.map((tile) => viewRect(tile.placement, tile.spec)));
   const view = viewRect(own.placement, own.spec);
   return {
-    height: view.height / wall.height,
-    width: view.width / wall.width,
-    x: (view.x - wall.x) / wall.width,
-    y: (view.y - wall.y) / wall.height,
+    height: share(view.height, wall.height),
+    width: share(view.width, wall.width),
+    x: share(view.x - wall.x, wall.width),
+    y: share(view.y - wall.y, wall.height),
   };
 };
