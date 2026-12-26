@@ -110,12 +110,19 @@ export const createPublishController = (roomId: string) => {
 
   const follow = (current: Session, plan: StreamPlan) => {
     const maxSide = current.still ? 3840 : store.getSnapshot().quality.maxSide;
-    current.encoder.prepare(plan, current.capture.size(), maxSide).catch((error: unknown) => {
-      reportError("Failed to prepare the new crop plan", error);
-      if (session === current) {
-        fail(current.still, "Couldn't switch the layout");
-      }
-    });
+    current.encoder
+      .prepare(plan, current.capture.size(), maxSide)
+      .then((ready) => {
+        if (ready) {
+          current.recorder?.select(maxSide, plan.tiles.length > 0);
+        }
+      })
+      .catch((error: unknown) => {
+        reportError("Failed to prepare the new crop plan", error);
+        if (session === current) {
+          fail(current.still, "Couldn't switch the layout");
+        }
+      });
   };
 
   const open = async (source: Source) => {
@@ -319,7 +326,6 @@ export const createPublishController = (roomId: string) => {
           status: "live",
         });
       }
-      recorder?.restart(store.getSnapshot().quality.maxSide);
       follow(session, store.getSnapshot().plan ?? EMPTY_STREAM_PLAN);
       announce?.(true);
       return "";
@@ -441,7 +447,6 @@ export const createPublishController = (roomId: string) => {
     changeQuality: (quality: VideoQuality) => {
       update({ quality });
       if (session) {
-        session.recorder?.restart(quality.maxSide);
         follow(session, store.getSnapshot().plan ?? EMPTY_STREAM_PLAN);
       }
     },

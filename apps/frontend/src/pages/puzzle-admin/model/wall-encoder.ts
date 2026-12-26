@@ -57,6 +57,8 @@ const openFrameEncoder = async ({
     throw new Error("Could not set up the canvas");
   }
   const encoder = openVideoEncoder(config, { onError, onFrame });
+  encoder.encode(ctx.canvas, 0, true);
+  await encoder.flush();
 
   return {
     close: encoder.close,
@@ -170,10 +172,11 @@ export const createWallEncoder = ({
         : null;
       if (pending !== layout) {
         encoder?.close();
-        return;
+        return false;
       }
       layout.encoder = encoder;
       layout.ready = true;
+      return true;
     },
   };
 };

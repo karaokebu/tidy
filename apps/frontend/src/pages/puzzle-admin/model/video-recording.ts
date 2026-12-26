@@ -119,15 +119,20 @@ const recordVideo = (
 };
 
 export const createVideoRecorder = (video: VideoToRecord, busy: () => boolean) => {
-  let recording: ReturnType<typeof recordVideo> | null = null;
+  let recording: { maxSide: number; run: ReturnType<typeof recordVideo> } | null = null;
+  let selected = 0;
   return {
     close: () => {
-      recording?.close();
+      recording?.run.close();
     },
-    player: () => recording?.player ?? null,
-    restart: (maxSide: number) => {
-      recording?.close();
-      recording = recordVideo(video, maxSide, busy);
+    player: () => (recording?.maxSide === selected ? recording.run.player : null),
+    select: (maxSide: number, keepRecording: boolean) => {
+      selected = maxSide;
+      if (recording && (keepRecording || recording.maxSide === maxSide)) {
+        return;
+      }
+      recording?.run.close();
+      recording = { maxSide, run: recordVideo(video, maxSide, busy) };
     },
   };
 };

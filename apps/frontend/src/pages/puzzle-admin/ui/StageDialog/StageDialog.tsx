@@ -39,9 +39,7 @@ export const StageDialog = ({
   children,
 }: StageDialogProps) => {
   const qualities =
-    publishing.kind === "file" && !playing && publishing.source
-      ? qualitiesFor(publishing.source)
-      : [];
+    publishing.kind === "file" && publishing.source ? qualitiesFor(publishing.source) : [];
   const quality = qualities.includes(publishing.quality) ? publishing.quality : qualities.at(-1);
 
   return (
