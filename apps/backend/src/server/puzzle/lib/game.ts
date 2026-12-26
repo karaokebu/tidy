@@ -14,7 +14,9 @@ import {
 } from "websocket-contract";
 import { z } from "zod";
 
-export const pinchesSchema = z.array(pinchStrokeSchema.extend({ deviceId: z.uuid() }));
+export const pinchesSchema = z.array(
+  pinchStrokeSchema.extend({ deviceId: z.uuid(), receivedAt: z.number().optional() }),
+);
 
 export type Pinch = z.infer<typeof pinchesSchema>[number];
 
