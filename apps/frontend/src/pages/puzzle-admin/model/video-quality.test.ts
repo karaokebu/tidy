@@ -25,13 +25,17 @@ describe("qualitiesFor", () => {
 
 describe("carries2K", () => {
   it("needs one stream up and one stream down for every phone, with room to spare", () => {
-    expect(carries2K({ down: 26, up: 10 }, 3)).toBe(true);
-    expect(carries2K({ down: 26, up: 10 }, 4)).toBe(false);
-    expect(carries2K({ down: 100, up: 7.2 }, 3)).toBe(false);
+    expect(carries2K({ down: 26, up: 12 }, 3)).toBe(true);
+    expect(carries2K({ down: 26, up: 12 }, 4)).toBe(false);
+  });
+
+  it("stays at HD when the line sends 10 Mbps or less", () => {
+    expect(carries2K({ down: 100, up: 10 }, 2)).toBe(false);
+    expect(carries2K({ down: 100, up: 10.1 }, 2)).toBe(true);
   });
 
   it("counts two phones even before they have joined", () => {
-    expect(carries2K({ down: 17, up: 10 }, 0)).toBe(true);
-    expect(carries2K({ down: 16, up: 10 }, 0)).toBe(false);
+    expect(carries2K({ down: 17, up: 12 }, 0)).toBe(true);
+    expect(carries2K({ down: 16, up: 12 }, 0)).toBe(false);
   });
 });
