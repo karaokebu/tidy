@@ -16,8 +16,6 @@ import {
 
 export type MediaFrame = {
   source: CanvasImageSource;
-  width: number;
-  height: number;
   layoutVersion: number | null;
 };
 
@@ -226,10 +224,8 @@ export const openLiveMedia = (
       failures = 0;
       report("ready");
       return {
-        height: latest.frame.displayHeight,
         layoutVersion: latest.layoutVersion,
         source: latest.frame,
-        width: latest.frame.displayWidth,
       };
     },
     stats: () => decoder?.stats() ?? null,

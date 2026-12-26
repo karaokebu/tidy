@@ -1,7 +1,6 @@
 import {
   type Edge,
   EDGES,
-  fitImage,
   type Link,
   neighborsOf,
   type PinchOutcome,
@@ -349,13 +348,12 @@ export const drawScene = (ctx: CanvasRenderingContext2D, screen: Screen, scene: 
     viewWidthMm: width,
   });
   if (scene.media && mediaRect) {
-    const { frame, region } = scene.media;
-    const shownFrame = fitImage(wallRect(mediaRect, region), frame, "cover");
+    const wall = wallRect(mediaRect, scene.media.region);
     ctx.save();
     ctx.beginPath();
     ctx.rect(mediaRect.x, mediaRect.y, mediaRect.width, mediaRect.height);
     ctx.clip();
-    ctx.drawImage(frame.source, shownFrame.x, shownFrame.y, shownFrame.width, shownFrame.height);
+    ctx.drawImage(scene.media.frame.source, wall.x, wall.y, wall.width, wall.height);
     ctx.restore();
   }
   if (scene.sinceSolvedMs === null || scene.sinceSolvedMs < 0) {
