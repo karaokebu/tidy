@@ -23,6 +23,8 @@ const drawBadgedIcon = async (url: string) => {
   return canvas.toDataURL("image/png");
 };
 
+const TITLE_MARK = "● ";
+
 const store = createStore<{ returnedAt: number | null }>({ returnedAt: null });
 
 export const backgroundAlert = {
@@ -47,6 +49,8 @@ export const backgroundAlert = {
       if (icon && badged !== "") {
         icon.href = hidden ? badged : original;
       }
+      const title = document.title.replace(TITLE_MARK, "");
+      document.title = hidden ? `${TITLE_MARK}${title}` : title;
       if ("setAppBadge" in navigator) {
         (hidden ? navigator.setAppBadge() : navigator.clearAppBadge()).catch((error: unknown) => {
           console.warn("Failed to update the app badge", error);
@@ -65,6 +69,7 @@ export const backgroundAlert = {
       if (icon) {
         icon.href = original;
       }
+      document.title = document.title.replace(TITLE_MARK, "");
       if ("clearAppBadge" in navigator) {
         navigator.clearAppBadge().catch((error: unknown) => {
           console.warn("Failed to update the app badge", error);
