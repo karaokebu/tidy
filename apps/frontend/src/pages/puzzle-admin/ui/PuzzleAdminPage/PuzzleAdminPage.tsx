@@ -13,6 +13,7 @@ import { Navigate } from "react-router";
 import { PUZZLE_LIMITS } from "websocket-contract";
 
 import { mediaUrl } from "#/entities/puzzle/index.ts";
+import { BackgroundDialog } from "#/pages/puzzle-admin/ui/BackgroundDialog/index.ts";
 import { DevicePanel } from "#/pages/puzzle-admin/ui/DevicePanel/index.ts";
 import { KindChoices } from "#/pages/puzzle-admin/ui/KindChoices/index.ts";
 import { LayoutPreview } from "#/pages/puzzle-admin/ui/LayoutPreview/index.ts";
@@ -486,6 +487,7 @@ export const PuzzleAdminPage = ({
           uploadAction={uploadAction}
         />
       )}
+      <BackgroundDialog />
     </>
   );
 };

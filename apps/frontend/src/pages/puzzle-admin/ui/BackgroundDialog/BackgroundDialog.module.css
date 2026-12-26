@@ -1,0 +1,8 @@
+.badge {
+  display: grid;
+  order: -1;
+}
+
+.message {
+  margin: 0;
+}
