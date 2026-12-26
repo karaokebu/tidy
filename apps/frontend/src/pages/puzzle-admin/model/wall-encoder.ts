@@ -13,8 +13,9 @@ import {
 } from "#/pages/puzzle-admin/model/video-encoder.ts";
 
 import type { QueuedFrame } from "#/pages/puzzle-admin/model/encoded-queue.ts";
+import type { MediaClock } from "#/pages/puzzle-admin/model/media-clock.ts";
+import type { MediaRecording } from "#/pages/puzzle-admin/model/media-recording.ts";
 import type { SourceSize } from "#/pages/puzzle-admin/model/video-capture.ts";
-import type { VideoRecording } from "#/pages/puzzle-admin/model/video-recording.ts";
 import type { StreamFrame } from "#/shared/lib/moq/index.ts";
 
 type EncodeRequest = {
@@ -42,7 +43,8 @@ type Layout = {
 type WallEncoderOptions = {
   frameRate: number;
   bitsPerPixel: number;
-  recording: VideoRecording | null;
+  recording: MediaRecording["video"] | null;
+  clock: MediaClock;
   onFrame: (frame: StreamFrame) => void;
   onSwitch: (tiles: readonly TileCrop[]) => void;
   onError: (error: unknown) => void;
@@ -94,6 +96,7 @@ export const createWallEncoder = ({
   frameRate,
   bitsPerPixel,
   recording,
+  clock,
   onFrame,
   onSwitch,
   onError,
@@ -101,7 +104,6 @@ export const createWallEncoder = ({
   let active: Layout | null = null;
   let pending: Layout | null = null;
   let lastAt = 0;
-  let mediaBase: number | null = null;
   let replayedAt = -Infinity;
 
   const send = ({ capturedAt, data, setup }: EncodedFrame, { layoutVersion }: Layout) => {
@@ -139,15 +141,13 @@ export const createWallEncoder = ({
       }
       if (recording && playback) {
         const { mediaAt, paused } = playback;
-        sendRecorded(recording.read(mediaAt), active, (frame) => {
-          if (
-            frame.key &&
-            (mediaBase === null || Math.abs(capturedAt - mediaAt - mediaBase) > RESYNC_MS)
-          ) {
-            mediaBase = capturedAt - mediaAt;
-          }
-          return (mediaBase ?? capturedAt - mediaAt) + frame.mediaAt;
-        });
+        sendRecorded(recording.read(mediaAt), active, (frame) =>
+          clock.capturedAt(
+            { capturedAt, mediaAt },
+            frame.mediaAt,
+            frame.key ? RESYNC_MS : Infinity,
+          ),
+        );
         if (paused && (switching || capturedAt - replayedAt >= STREAM_TIMING.groupMs)) {
           replayedAt = capturedAt;
           sendRecorded(recording.replay(), active, () => 0);
