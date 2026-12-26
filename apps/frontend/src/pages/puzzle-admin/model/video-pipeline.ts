@@ -89,7 +89,29 @@ export const runVideoPipeline = (post: (response: PipelineResponse) => void) => 
     state.queue = queue;
     state.delivered = false;
     const outcome: { error: unknown; slow: boolean } = { error: null, slow: false };
-    const startedAt = performance.now();
+    const pace: { from: { at: number; mediaAt: number } | null; checked: boolean } = {
+      checked: hold || !canDrop,
+      from: null,
+    };
+    const checkPace = (mediaAt: number) => {
+      if (pace.checked || mediaAt >= headEndMs) {
+        return;
+      }
+      const now = performance.now();
+      pace.from ??= { at: now, mediaAt };
+      const span = mediaAt - pace.from.mediaAt;
+      if (span < Math.min(STREAM_TIMING.groupMs, durationMs / 2)) {
+        return;
+      }
+      pace.checked = true;
+      if (now - pace.from.at <= span) {
+        return;
+      }
+      outcome.slow = !state.delivered;
+      if (state.delivered) {
+        post({ type: "slow" });
+      }
+    };
     await fillQueue<HTMLCanvasElement | OffscreenCanvas>({
       durationMs,
       fromMs: hold ? startAtMs : headEndMs,
@@ -104,13 +126,6 @@ export const runVideoPipeline = (post: (response: PipelineResponse) => void) => 
           }
         : null,
       leadInMs: 0,
-      onHeadDone: () => {
-        const slow = !hold && canDrop && performance.now() - startedAt > headEndMs;
-        outcome.slow = slow && !state.delivered;
-        if (slow && state.delivered) {
-          post({ type: "slow" });
-        }
-      },
       openLane: (push) => {
         const encoder = openVideoEncoder(
           {
@@ -123,6 +138,7 @@ export const runVideoPipeline = (post: (response: PipelineResponse) => void) => 
             },
             onFrame: ({ capturedAt, ...frame }) => {
               push({ ...frame, mediaAt: capturedAt });
+              checkPace(capturedAt);
             },
           },
         );

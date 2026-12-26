@@ -177,7 +177,6 @@ export const fillQueue = async <Sample>({
   running,
   read,
   openLane,
-  onHeadDone,
 }: {
   queue: EncodedQueue;
   headEndMs: number;
@@ -188,7 +187,6 @@ export const fillQueue = async <Sample>({
   running: () => boolean;
   read: (fromMs: number, visit: Visit<Sample>) => Promise<void>;
   openLane: (push: (frame: QueuedFrame) => void) => Lane<Sample>;
-  onHeadDone: () => void;
 }) => {
   const released = () => hold === null || hold.released();
   const lookahead = { done: false, held: false };
@@ -267,7 +265,6 @@ export const fillQueue = async <Sample>({
       }));
     if (finished) {
       queue.endHead();
-      onHeadDone();
     }
   };
 
