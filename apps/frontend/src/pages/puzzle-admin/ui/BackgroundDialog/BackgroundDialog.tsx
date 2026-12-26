@@ -20,11 +20,9 @@ export const BackgroundDialog = () => {
         describedBy={messageId}
         title="Keep this tab in front"
       >
-        <span className={styles.badge}>
-          <ClayBadge tone="info" icon="info" />
-        </span>
+        <ClayBadge tone="info" icon="info" />
         <p id={messageId} className={styles.message}>
-          The phones may freeze while it&apos;s hidden
+          The phones may freeze while it&apos;s hidden.
         </p>
       </GlassDialog>
     )
