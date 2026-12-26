@@ -9,7 +9,8 @@ import { z } from "zod";
 
 import { openPuzzleSocket } from "#/entities/puzzle/index.ts";
 import { readHostSecret } from "#/pages/puzzle-admin/model/admin-client.ts";
-import { openAudioCapture } from "#/pages/puzzle-admin/model/audio-capture.ts";
+import { createMediaClock } from "#/pages/puzzle-admin/model/media-clock.ts";
+import { recordMedia } from "#/pages/puzzle-admin/model/media-recording.ts";
 import { openStreamPublisher } from "#/pages/puzzle-admin/model/stream-publisher.ts";
 import {
   loadSampleVideo,
@@ -19,14 +20,11 @@ import {
   type SourceSize,
   type VideoCapture,
 } from "#/pages/puzzle-admin/model/video-capture.ts";
-import { recordVideo } from "#/pages/puzzle-admin/model/video-recording.ts";
 import { createWallEncoder, type WallEncoder } from "#/pages/puzzle-admin/model/wall-encoder.ts";
 import { createCleanup } from "#/shared/lib/cleanup.ts";
 import { reportError } from "#/shared/lib/monitoring.ts";
 import { createServerClock, type ConnectionStatus } from "#/shared/lib/realtime.ts";
 import { createStore } from "#/shared/lib/store.ts";
-
-import type { RecordingPlayer } from "#/pages/puzzle-admin/model/recording-player.ts";
 
 import type { PuzzleServerMessage } from "websocket-contract";
 
@@ -183,8 +181,34 @@ export const createPublishController = (roomId: string) => {
         clearInterval(reconnecting);
       });
 
+      const recording =
+        source.kind === "file" && capture.audible
+          ? recordMedia({
+              ...timing,
+              durationMs: capture.audible.duration * 1000,
+              file: source.file,
+              onError: (error) => {
+                reportError("Could not encode the video ahead of time", error);
+                if (isCurrent()) {
+                  fail(still, "The video stopped");
+                }
+              },
+              onSoundless: () => {
+                if (isCurrent()) {
+                  update({ sound: null });
+                }
+              },
+              size: capture.size(),
+            })
+          : null;
+      if (recording) {
+        cleanup.add(recording.close);
+      }
+      const mediaClock = createMediaClock();
+
       const encoder = createWallEncoder({
         bitsPerPixel: timing.bitsPerPixel,
+        clock: mediaClock,
         frameRate: timing.frameRate,
         onError: (error) => {
           reportError("Publishing the video failed", error);
@@ -200,6 +224,7 @@ export const createPublishController = (roomId: string) => {
             update({ crops });
           }
         },
+        recording: recording?.video ?? null,
       });
       cleanup.add(encoder.close);
 
@@ -207,7 +232,7 @@ export const createPublishController = (roomId: string) => {
       let lastGroup = -1;
       let lastCapturedAt = 0;
       let heldFor = 0;
-      let player: RecordingPlayer | null = null;
+      let lastSoundAt = 0;
       const ticker = setInterval(() => {
         const waiting = source.kind === "file" && clock.now() < startAt;
         const holding = waiting && heldFor !== startAt && !capture.playback.paused();
@@ -231,45 +256,32 @@ export const createPublishController = (roomId: string) => {
         const group = Math.floor(capturedAt / STREAM_TIMING.groupMs);
         const keyFrame = group !== lastGroup;
         lastGroup = group;
+        const mediaAt = capture.audible ? capture.audible.currentTime * 1000 : null;
         encoder.encode({
           capturedAt,
           image: capture.image,
           keyFrame,
-          recorded:
-            player && capture.audible && !capture.playback.paused()
-              ? { mediaAt: capture.audible.currentTime * 1000, player }
-              : null,
+          playback: mediaAt === null ? null : { mediaAt, paused: capture.playback.paused() },
           source: size,
         });
+        if (recording && mediaAt !== null) {
+          for (const packet of recording.audio.read(mediaAt)) {
+            lastSoundAt = Math.max(
+              mediaClock.capturedAt({ capturedAt, mediaAt }, packet.mediaAt, 500),
+              lastSoundAt + 1,
+            );
+            if (store.getSnapshot().sound && isCurrent()) {
+              relay.publisher?.publishAudio(WALL_TRACK, {
+                capturedAt: lastSoundAt,
+                data: packet.data,
+              });
+            }
+          }
+        }
       }, 1000 / timing.frameRate);
       cleanup.add(() => {
         clearInterval(ticker);
       });
-
-      const audible =
-        source.kind === "file" && capture.audible
-          ? await openAudioCapture(
-              {
-                file: source.file,
-                media: capture.audible,
-                onProgress: (progress) => {
-                  update({ progress });
-                },
-              },
-              clock.now,
-              (block) => {
-                if (store.getSnapshot().sound && isCurrent()) {
-                  relay.publisher?.publishAudio(WALL_TRACK, block);
-                }
-              },
-            ).catch((error: unknown) => {
-              reportError("Could not capture the sound of the video", error);
-              return null;
-            })
-          : null;
-      if (audible) {
-        cleanup.add(audible.close);
-      }
 
       session = {
         capture,
@@ -293,23 +305,10 @@ export const createPublishController = (roomId: string) => {
           crops: [],
           kind: source.kind,
           paused: false,
-          sound: audible ? false : null,
+          sound: recording ? false : null,
           source: size,
           status: "live",
         });
-      }
-      if (source.kind === "file" && capture.audible) {
-        const recording = recordVideo(
-          {
-            ...timing,
-            durationMs: capture.audible.duration * 1000,
-            file: source.file,
-            size,
-          },
-          encoder.busy,
-        );
-        cleanup.add(recording.close);
-        ({ player } = recording);
       }
       follow(session, store.getSnapshot().plan ?? EMPTY_STREAM_PLAN);
       announce?.(true);
@@ -351,7 +350,7 @@ export const createPublishController = (roomId: string) => {
       return;
     }
     const { type: _type, relayCat, relayUrl, startAt: roundStartAt, ...plan } = message;
-    if (roundStartAt !== startAt && clock.now() < roundStartAt) {
+    if (roundStartAt !== startAt && clock.now() < roundStartAt + 1000) {
       session?.capture.playback.rewind();
     }
     startAt = roundStartAt;
