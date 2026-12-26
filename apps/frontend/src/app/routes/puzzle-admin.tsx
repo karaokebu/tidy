@@ -34,9 +34,15 @@ export const loader = ({ params, request }: Route.LoaderArgs) => {
 export const clientLoader = async ({ serverLoader }: Route.ClientLoaderArgs) => {
   const loaded = await serverLoader();
   const publisher = createPublishController(loaded.roomId);
+  const screenCapture = "mediaDevices" in navigator && "getDisplayMedia" in navigator.mediaDevices;
   return {
     ...loaded,
     client: createAdminClient(loaded.roomId, publisher),
+    modes: MEDIA_MODES.filter(
+      (mode) =>
+        (mode !== "screen" && mode !== "youtube") ||
+        (screenCapture && (mode === "screen" || "RestrictionTarget" in window)),
+    ),
     publisher,
   };
 };

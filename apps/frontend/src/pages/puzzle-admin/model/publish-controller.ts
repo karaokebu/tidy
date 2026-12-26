@@ -10,10 +10,11 @@ import { z } from "zod";
 import { openPuzzleSocket } from "#/entities/puzzle/index.ts";
 import { readHostSecret } from "#/pages/puzzle-admin/model/admin-client.ts";
 import { openAudioCapture } from "#/pages/puzzle-admin/model/audio-capture.ts";
+import { drawSourcePreview } from "#/pages/puzzle-admin/model/preview.ts";
 import { openStreamPublisher } from "#/pages/puzzle-admin/model/stream-publisher.ts";
 import {
   loadSampleVideo,
-  openCamera,
+  openDevice,
   openFile,
   openStill,
   type SourceSize,
@@ -21,6 +22,7 @@ import {
 } from "#/pages/puzzle-admin/model/video-capture.ts";
 import { recordVideo } from "#/pages/puzzle-admin/model/video-recording.ts";
 import { createWallEncoder, type WallEncoder } from "#/pages/puzzle-admin/model/wall-encoder.ts";
+import { youtubeVideoId } from "#/pages/puzzle-admin/model/youtube.ts";
 import { createCleanup } from "#/shared/lib/cleanup.ts";
 import { reportError } from "#/shared/lib/monitoring.ts";
 import { createServerClock, type ConnectionStatus } from "#/shared/lib/realtime.ts";
@@ -39,7 +41,8 @@ export type PublishSnapshot = {
   relayUrl: string | null;
   relayCat: string | null;
   source: SourceSize | null;
-  kind: "camera" | "file" | null;
+  kind: "camera" | "file" | "screen" | "youtube" | null;
+  youtube: string | null;
   paused: boolean;
   sound: boolean | null;
   crops: readonly TileCrop[];
@@ -50,9 +53,16 @@ const TIMING = {
   video: { bitsPerPixel: 0.045, frameRate: 60 },
 } as const;
 
-type Source = { kind: "camera" } | { kind: "file"; file: File } | { kind: "still"; url: string };
+type Source =
+  | { kind: "camera" | "screen" }
+  | { kind: "youtube"; videoId: string }
+  | { kind: "file"; file: File }
+  | { kind: "still"; url: string };
 
-const startFormSchema = z.object({ source: z.enum(["camera", "file", "sample"]) });
+const startFormSchema = z.object({
+  source: z.enum(["camera", "file", "sample", "screen", "youtube"]),
+  url: z.string().max(200).optional(),
+});
 
 type Session = {
   capture: VideoCapture;
@@ -70,6 +80,7 @@ export const createPublishController = (roomId: string) => {
   let startAt = 0;
   let stillRun: { url: string; result: Promise<string> } | null = null;
   let pendingStill: string | null = null;
+  let youtubePlayer: Element | null = null;
   const store = createStore<PublishSnapshot>({
     crops: [],
     kind: null,
@@ -83,6 +94,7 @@ export const createPublishController = (roomId: string) => {
     sound: null,
     source: null,
     status: "idle",
+    youtube: null,
   });
   const { update } = store;
 
@@ -119,6 +131,7 @@ export const createPublishController = (roomId: string) => {
     const still = source.kind === "still";
     const timing = still ? TIMING.still : TIMING.video;
     stop();
+    update({ youtube: source.kind === "youtube" ? source.videoId : null });
     if (!still) {
       update({ message: "", progress: null, status: "starting" });
     }
@@ -129,7 +142,12 @@ export const createPublishController = (roomId: string) => {
         ? openFile(source.file)
         : source.kind === "still"
           ? openStill(source.url)
-          : openCamera(timing.frameRate));
+          : openDevice(source.kind, { frameRate: timing.frameRate, player: youtubePlayer }, () => {
+              if (isCurrent()) {
+                update({ paused: true });
+                announce?.(false);
+              }
+            }));
       cleanup.add(capture.stop);
 
       const relay: {
@@ -315,14 +333,20 @@ export const createPublishController = (roomId: string) => {
       announce?.(true);
       return "";
     } catch (error) {
-      reportError("Failed to start publishing", error);
       cleanup.run();
+      const reason = error instanceof DOMException ? error.name : "";
+      if (source.kind === "youtube") {
+        update({ youtube: null });
+      }
+      if ((source.kind === "screen" || source.kind === "youtube") && reason === "NotAllowedError") {
+        update({ status: "idle" });
+        return "";
+      }
+      reportError("Failed to start publishing", error);
       if (!still) {
         update({ status: "failed" });
       }
-      return source.kind === "file" &&
-        error instanceof DOMException &&
-        error.name === "NotSupportedError"
+      return source.kind === "file" && reason === "NotSupportedError"
         ? "This device can't play it. Try another one."
         : "Couldn't start the stream";
     }
@@ -409,14 +433,17 @@ export const createPublishController = (roomId: string) => {
       return startSample();
     }
     const file = form.get("file");
+    const videoId = youtubeVideoId(input.data.url ?? "");
     const source =
       input.data.source === "file"
         ? file instanceof File && file.type.startsWith("video/")
           ? { file, kind: "file" as const }
           : null
-        : { kind: input.data.source };
+        : input.data.source === "youtube"
+          ? videoId !== null && { kind: "youtube" as const, videoId }
+          : { kind: input.data.source };
     if (!source) {
-      return "Choose a video file";
+      return input.data.source === "youtube" ? "Paste a YouTube link" : "Choose a video file";
     }
     pendingStill = null;
     const message = await open(source);
@@ -424,26 +451,12 @@ export const createPublishController = (roomId: string) => {
   };
 
   return {
-    attachSourcePreview: (canvas: HTMLCanvasElement) => {
-      const ctx = canvas.getContext("2d");
-      let frame = requestAnimationFrame(function loop() {
-        frame = requestAnimationFrame(loop);
-        if (!ctx || !session) {
-          return;
-        }
-        const { capture } = session;
-        const size = capture.size();
-        const shown = Math.round(canvas.clientWidth * window.devicePixelRatio);
-        const width = shown === 0 ? canvas.width : Math.min(size.width, shown);
-        const height = Math.round((size.height * width) / size.width);
-        if (canvas.width !== width || canvas.height !== height) {
-          canvas.width = width;
-          canvas.height = height;
-        }
-        ctx.drawImage(capture.image, 0, 0, width, height);
-      });
+    attachSourcePreview: (canvas: HTMLCanvasElement) =>
+      drawSourcePreview(canvas, () => session?.capture ?? null),
+    attachYoutubePlayer: (element: HTMLDivElement) => {
+      youtubePlayer = element;
       return () => {
-        cancelAnimationFrame(frame);
+        youtubePlayer = null;
       };
     },
     getSnapshot: store.getSnapshot,
@@ -489,7 +502,7 @@ export const createPublishController = (roomId: string) => {
           }
           const paused = current.capture.playback.paused();
           update({ paused });
-          if (store.getSnapshot().kind === "camera") {
+          if (store.getSnapshot().kind !== "file") {
             announce?.(!paused);
           }
         })

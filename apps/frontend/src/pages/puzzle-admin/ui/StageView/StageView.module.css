@@ -22,7 +22,7 @@
   border-radius: var(--radius-l);
 }
 
-.stage[data-camera-off] .preview {
+.stage[data-source-off] .preview {
   opacity: 0.3;
 }
 

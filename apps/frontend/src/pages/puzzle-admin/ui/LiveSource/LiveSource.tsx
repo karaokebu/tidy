@@ -1,6 +1,6 @@
 import { useActionState, useRef, useState } from "react";
 
-import { ArrowsOutSimpleIcon, CameraIcon } from "@phosphor-icons/react";
+import { ArrowsOutSimpleIcon, CameraIcon, MonitorIcon, PlayIcon } from "@phosphor-icons/react";
 
 import { morphStageDialog } from "#/pages/puzzle-admin/model/stage-dialog.ts";
 import { CropsToggle } from "#/pages/puzzle-admin/ui/CropsToggle/index.ts";
@@ -8,7 +8,7 @@ import styles from "#/pages/puzzle-admin/ui/LiveSource/LiveSource.module.css";
 import { StageDialog } from "#/pages/puzzle-admin/ui/StageDialog/index.ts";
 import { StageView } from "#/pages/puzzle-admin/ui/StageView/index.ts";
 import { VideoChoices } from "#/pages/puzzle-admin/ui/VideoChoices/index.ts";
-import { Ink, LiveStatus, Spinner, VisuallyHidden } from "#/shared/ui/index.ts";
+import { Button, Ink, LiveStatus, Spinner, VisuallyHidden } from "#/shared/ui/index.ts";
 
 import type {
   PublishController,
@@ -18,7 +18,7 @@ import type {
 type LiveSourceProps = {
   publisher: PublishController;
   publishing: PublishSnapshot;
-  source: "camera" | "file";
+  source: "camera" | "file" | "screen" | "youtube";
   crops?: "toggle" | "shown";
 };
 
@@ -37,7 +37,7 @@ export const LiveSource = ({ publisher, publishing, source, crops }: LiveSourceP
   const busy = starting || publishing.status === "starting";
   const live = current && publishing.status === "live";
   const failure =
-    (source === "camera" && startMessage) ||
+    (source !== "file" && startMessage) ||
     (current && publishing.status === "failed" && publishing.message);
   const cropsToggle = crops === "toggle" && (
     <CropsToggle
@@ -50,19 +50,38 @@ export const LiveSource = ({ publisher, publishing, source, crops }: LiveSourceP
 
   return (
     <div className={live ? styles.live : source === "file" ? styles.chooser : styles.root}>
-      {live && (
+      {live && source === "youtube" && crops === undefined && (
+        <div className={styles.playerArea}>
+          <div className={styles.playerSlot} />
+        </div>
+      )}
+      {live && (source !== "youtube" || crops !== undefined) && (
         <>
           <StageView
             publisher={publisher}
             publishing={publishing}
-            label={source === "camera" ? "Camera preview" : "Video preview"}
+            label={
+              {
+                camera: "Camera preview",
+                file: "Video preview",
+                screen: "Screen preview",
+                youtube: "Video preview",
+              }[source]
+            }
             crops={cropsShown}
           >
             {cropsToggle}
             <button
               type="button"
               className={styles.expand}
-              aria-label={source === "camera" ? "Camera settings" : "Video settings"}
+              aria-label={
+                {
+                  camera: "Camera settings",
+                  file: "Video settings",
+                  screen: "Screen settings",
+                  youtube: "Video settings",
+                }[source]
+              }
               aria-haspopup="dialog"
               onClick={() => {
                 morphStageDialog(dialogRef.current, true);
@@ -82,9 +101,33 @@ export const LiveSource = ({ publisher, publishing, source, crops }: LiveSourceP
           </StageDialog>
         </>
       )}
-      {!live && source === "camera" && (
+      {!live && source === "youtube" && (
+        <form action={startAction} className={styles.linkForm}>
+          <input type="hidden" name="source" value="youtube" />
+          <input
+            className={styles.link}
+            type="url"
+            name="url"
+            required
+            maxLength={200}
+            placeholder="https://youtu.be/…"
+            aria-label="YouTube link"
+            autoComplete="off"
+            enterKeyHint="go"
+          />
+          <Button
+            type="submit"
+            variant="primary"
+            pending={starting}
+            icon={<PlayIcon weight="bold" aria-hidden="true" />}
+          >
+            Show this video
+          </Button>
+        </form>
+      )}
+      {!live && (source === "camera" || source === "screen") && (
         <form action={startAction} className={styles.form}>
-          <input type="hidden" name="source" value="camera" />
+          <input type="hidden" name="source" value={source} />
           <button
             type="submit"
             className={styles.tile}
@@ -93,10 +136,14 @@ export const LiveSource = ({ publisher, publishing, source, crops }: LiveSourceP
           >
             {starting ? (
               <Spinner size="large" />
+            ) : source === "screen" ? (
+              <MonitorIcon weight="duotone" aria-hidden="true" />
             ) : (
               <CameraIcon weight="duotone" aria-hidden="true" />
             )}
-            <span className={styles.tileLabel}>Turn on the camera</span>
+            <span className={styles.tileLabel}>
+              {source === "screen" ? "Share your screen" : "Turn on the camera"}
+            </span>
           </button>
         </form>
       )}
@@ -124,7 +171,13 @@ export const LiveSource = ({ publisher, publishing, source, crops }: LiveSourceP
       <LiveStatus className={styles.status}>{failure && <Ink>{failure}</Ink>}</LiveStatus>
       <VisuallyHidden>
         <span role="status">
-          {busy && (source === "camera" ? "Starting the camera…" : "Loading the video…")}
+          {busy &&
+            {
+              camera: "Starting the camera…",
+              file: "Loading the video…",
+              screen: "Starting the screen…",
+              youtube: "Starting the video…",
+            }[source]}
         </span>
       </VisuallyHidden>
     </div>
