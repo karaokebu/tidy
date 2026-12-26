@@ -26,6 +26,7 @@ import { ShuffleDialog } from "#/pages/puzzle-admin/ui/ShuffleDialog/index.ts";
 import { SolvedResult } from "#/pages/puzzle-admin/ui/SolvedResult/index.ts";
 import { UploadErrorDialog } from "#/pages/puzzle-admin/ui/UploadErrorDialog/index.ts";
 import { VideoChoices } from "#/pages/puzzle-admin/ui/VideoChoices/index.ts";
+import { YoutubePlayer } from "#/pages/puzzle-admin/ui/YoutubePlayer/index.ts";
 import {
   BackButton,
   Button,
@@ -48,7 +49,7 @@ type PuzzleAdminPageProps = {
   chosenMode: (typeof MEDIA_MODES)[number] | null;
   gathering: boolean;
   image: string | null;
-  screenCapture: boolean;
+  modes: readonly (typeof MEDIA_MODES)[number][];
 };
 
 export const PuzzleAdminPage = ({
@@ -59,7 +60,7 @@ export const PuzzleAdminPage = ({
   chosenMode,
   gathering,
   image,
-  screenCapture,
+  modes,
 }: PuzzleAdminPageProps) => {
   const admin = useDeferredValue(useSyncExternalStore(client.subscribe, client.getSnapshot));
   const publishing = useSyncExternalStore(publisher.subscribe, publisher.getSnapshot);
@@ -96,7 +97,8 @@ export const PuzzleAdminPage = ({
   );
   const { state } = admin;
   const phase = state?.phase ?? "lobby";
-  const modeSource = mode === "video" ? "file" : mode === "screen" ? "screen" : "camera";
+  const modeSource =
+    mode === "video" ? "file" : mode === "screen" || mode === "youtube" ? mode : "camera";
   const source = phase === "lobby" ? modeSource : (publishing.kind ?? modeSource);
   const live = publishing.status === "live" && publishing.kind === source;
   const connected = state?.tiles.filter((t) => t.connected) ?? [];
@@ -195,12 +197,14 @@ export const PuzzleAdminPage = ({
                     picture: "Choose a picture",
                     screen: "Choose a screen",
                     video: "Choose a video",
+                    youtube: "Paste a YouTube link",
                   }[mode ?? "picture"],
                   playing: sourceLost
                     ? {
                         camera: "Use the camera",
                         file: "Choose a video",
                         screen: "Choose a screen",
+                        youtube: "Paste a YouTube link",
                       }[source]
                     : "Line up & connect",
                 }[view]
@@ -220,7 +224,7 @@ export const PuzzleAdminPage = ({
               to={
                 mode === "picture"
                   ? `${adminPath}/picture?${new URLSearchParams({ image: image ?? "" })}`
-                  : mode === "video" || mode === "screen"
+                  : mode === "video" || mode === "screen" || mode === "youtube"
                     ? `${adminPath}/${mode}`
                     : adminPath
               }
@@ -246,7 +250,7 @@ export const PuzzleAdminPage = ({
                 Next
               </Button>
             )}
-            {view === "media" && (mode === "video" || mode === "screen") && live && (
+            {view === "media" && mode !== "picture" && mode !== "camera" && live && (
               <Button
                 to={`${adminPath}/${mode}/gather`}
                 variant="primary"
@@ -342,13 +346,15 @@ export const PuzzleAdminPage = ({
           </>
         )}
 
-        {view === "choose" && <KindChoices adminPath={adminPath} screenCapture={screenCapture} />}
+        {view === "choose" && <KindChoices adminPath={adminPath} modes={modes} />}
 
-        {view === "media" && mode === "video" && (
-          <LiveSource key={mode} publisher={publisher} publishing={publishing} source="file" />
-        )}
-        {view === "media" && mode === "screen" && (
-          <LiveSource key={mode} publisher={publisher} publishing={publishing} source="screen" />
+        {view === "media" && (mode === "video" || mode === "screen" || mode === "youtube") && (
+          <LiveSource
+            key={mode}
+            publisher={publisher}
+            publishing={publishing}
+            source={modeSource}
+          />
         )}
         {view === "media" && mode === "camera" && (
           <>
@@ -470,6 +476,9 @@ export const PuzzleAdminPage = ({
           </>
         )}
       </Screen>
+      {(mode === "youtube" || publishing.youtube !== null) && (
+        <YoutubePlayer publisher={publisher} front={view === "media" && live} />
+      )}
       <LiveStatus className={styles.announcer}>
         <VisuallyHidden>
           {[

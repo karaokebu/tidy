@@ -1,6 +1,6 @@
 import { useActionState, useRef, useState } from "react";
 
-import { ArrowsOutSimpleIcon, CameraIcon, MonitorIcon } from "@phosphor-icons/react";
+import { ArrowsOutSimpleIcon, CameraIcon, MonitorIcon, PlayIcon } from "@phosphor-icons/react";
 
 import { morphStageDialog } from "#/pages/puzzle-admin/model/stage-dialog.ts";
 import { CropsToggle } from "#/pages/puzzle-admin/ui/CropsToggle/index.ts";
@@ -8,7 +8,7 @@ import styles from "#/pages/puzzle-admin/ui/LiveSource/LiveSource.module.css";
 import { StageDialog } from "#/pages/puzzle-admin/ui/StageDialog/index.ts";
 import { StageView } from "#/pages/puzzle-admin/ui/StageView/index.ts";
 import { VideoChoices } from "#/pages/puzzle-admin/ui/VideoChoices/index.ts";
-import { Ink, LiveStatus, Spinner, VisuallyHidden } from "#/shared/ui/index.ts";
+import { Button, Ink, LiveStatus, Spinner, VisuallyHidden } from "#/shared/ui/index.ts";
 
 import type {
   PublishController,
@@ -18,7 +18,7 @@ import type {
 type LiveSourceProps = {
   publisher: PublishController;
   publishing: PublishSnapshot;
-  source: "camera" | "file" | "screen";
+  source: "camera" | "file" | "screen" | "youtube";
   crops?: "toggle" | "shown";
 };
 
@@ -50,13 +50,23 @@ export const LiveSource = ({ publisher, publishing, source, crops }: LiveSourceP
 
   return (
     <div className={live ? styles.live : source === "file" ? styles.chooser : styles.root}>
-      {live && (
+      {live && source === "youtube" && crops === undefined && (
+        <div className={styles.playerArea}>
+          <div className={styles.playerSlot} />
+        </div>
+      )}
+      {live && (source !== "youtube" || crops !== undefined) && (
         <>
           <StageView
             publisher={publisher}
             publishing={publishing}
             label={
-              { camera: "Camera preview", file: "Video preview", screen: "Screen preview" }[source]
+              {
+                camera: "Camera preview",
+                file: "Video preview",
+                screen: "Screen preview",
+                youtube: "Video preview",
+              }[source]
             }
             crops={cropsShown}
           >
@@ -65,9 +75,12 @@ export const LiveSource = ({ publisher, publishing, source, crops }: LiveSourceP
               type="button"
               className={styles.expand}
               aria-label={
-                { camera: "Camera settings", file: "Video settings", screen: "Screen settings" }[
-                  source
-                ]
+                {
+                  camera: "Camera settings",
+                  file: "Video settings",
+                  screen: "Screen settings",
+                  youtube: "Video settings",
+                }[source]
               }
               aria-haspopup="dialog"
               onClick={() => {
@@ -88,7 +101,31 @@ export const LiveSource = ({ publisher, publishing, source, crops }: LiveSourceP
           </StageDialog>
         </>
       )}
-      {!live && source !== "file" && (
+      {!live && source === "youtube" && (
+        <form action={startAction} className={styles.linkForm}>
+          <input type="hidden" name="source" value="youtube" />
+          <input
+            className={styles.link}
+            type="url"
+            name="url"
+            required
+            maxLength={200}
+            placeholder="https://youtu.be/…"
+            aria-label="YouTube link"
+            autoComplete="off"
+            enterKeyHint="go"
+          />
+          <Button
+            type="submit"
+            variant="primary"
+            pending={starting}
+            icon={<PlayIcon weight="bold" aria-hidden="true" />}
+          >
+            Show this video
+          </Button>
+        </form>
+      )}
+      {!live && (source === "camera" || source === "screen") && (
         <form action={startAction} className={styles.form}>
           <input type="hidden" name="source" value={source} />
           <button
@@ -139,6 +176,7 @@ export const LiveSource = ({ publisher, publishing, source, crops }: LiveSourceP
               camera: "Starting the camera…",
               file: "Loading the video…",
               screen: "Starting the screen…",
+              youtube: "Starting the video…",
             }[source]}
         </span>
       </VisuallyHidden>

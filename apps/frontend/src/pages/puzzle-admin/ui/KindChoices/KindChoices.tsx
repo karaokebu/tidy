@@ -1,19 +1,36 @@
-import { CameraIcon, FilmStripIcon, ImageIcon, MonitorIcon } from "@phosphor-icons/react";
+import {
+  CameraIcon,
+  FilmStripIcon,
+  ImageIcon,
+  MonitorIcon,
+  YoutubeLogoIcon,
+} from "@phosphor-icons/react";
 import { Link } from "react-router";
 
 import styles from "#/pages/puzzle-admin/ui/KindChoices/KindChoices.module.css";
 
-type KindChoicesProps = { adminPath: string; screenCapture: boolean };
+import type { MEDIA_MODES } from "#/pages/puzzle-admin/model/admin-client.ts";
 
-export const KindChoices = ({ adminPath, screenCapture }: KindChoicesProps) => (
+type KindChoicesProps = { adminPath: string; modes: readonly (typeof MEDIA_MODES)[number][] };
+
+export const KindChoices = ({ adminPath, modes }: KindChoicesProps) => (
   <nav aria-label="What to show" className={styles.kinds}>
     {[
-      ...(screenCapture
+      ...(modes.includes("screen")
         ? [
             {
               icon: <MonitorIcon weight="duotone" aria-hidden="true" />,
               label: "Screen capture",
               to: "screen",
+            },
+          ]
+        : []),
+      ...(modes.includes("youtube")
+        ? [
+            {
+              icon: <YoutubeLogoIcon weight="duotone" aria-hidden="true" />,
+              label: "YouTube",
+              to: "youtube",
             },
           ]
         : []),

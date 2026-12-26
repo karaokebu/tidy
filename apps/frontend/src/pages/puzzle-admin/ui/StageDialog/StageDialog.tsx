@@ -46,9 +46,12 @@ export const StageDialog = ({
       publishing.source && publishing.source.height > publishing.source.width ? "" : undefined
     }
     aria-label={
-      { camera: "Camera settings", file: "Video settings", screen: "Screen settings" }[
-        publishing.kind ?? "file"
-      ]
+      {
+        camera: "Camera settings",
+        file: "Video settings",
+        screen: "Screen settings",
+        youtube: "Video settings",
+      }[publishing.kind ?? "file"]
     }
     onCancel={(event) => {
       event.preventDefault();
@@ -59,9 +62,12 @@ export const StageDialog = ({
       publisher={publisher}
       publishing={publishing}
       label={
-        { camera: "Camera preview", file: "Video preview", screen: "Screen preview" }[
-          publishing.kind ?? "file"
-        ]
+        {
+          camera: "Camera preview",
+          file: "Video preview",
+          screen: "Screen preview",
+          youtube: "Video preview",
+        }[publishing.kind ?? "file"]
       }
       crops={crops}
       footer={
@@ -80,10 +86,16 @@ export const StageDialog = ({
                 <PauseIcon weight="bold" aria-hidden="true" />
               )}
             </Button>
-          ) : publishing.kind === "screen" ? (
+          ) : publishing.kind === "screen" || publishing.kind === "youtube" ? (
             <Button
               className={styles.control}
-              tooltip={publishing.paused ? "Share your screen" : "Stop sharing"}
+              tooltip={
+                publishing.paused
+                  ? publishing.kind === "youtube"
+                    ? "Show the video"
+                    : "Share your screen"
+                  : "Stop sharing"
+              }
               onClick={() => {
                 publisher.togglePlayback();
               }}

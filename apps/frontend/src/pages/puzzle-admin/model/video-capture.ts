@@ -1,5 +1,19 @@
 import { loadImage } from "#/entities/puzzle/index.ts";
 
+declare global {
+  // oxlint-disable-next-line typescript/consistent-type-definitions -- DOM の型に足すには interface の宣言マージが要る
+  interface MediaStreamTrack {
+    restrictTo?: (target: object | null) => Promise<void>;
+  }
+
+  // oxlint-disable-next-line typescript/consistent-type-definitions -- DOM の型に足すには interface の宣言マージが要る
+  interface DisplayMediaStreamOptions {
+    preferCurrentTab?: boolean;
+  }
+
+  const RestrictionTarget: { fromElement: (element: Element) => Promise<object> };
+}
+
 export type SourceSize = { width: number; height: number };
 
 export type VideoCapture = {
@@ -11,8 +25,8 @@ export type VideoCapture = {
 };
 
 export const openDevice = async (
-  kind: "camera" | "screen",
-  frameRate: number,
+  kind: "camera" | "screen" | "youtube",
+  { frameRate, player }: { frameRate: number; player: Element | null },
   onEnded: () => void,
 ): Promise<VideoCapture> => {
   const video = document.createElement("video");
@@ -27,8 +41,12 @@ export const openDevice = async (
     video.srcObject = null;
   };
   const turnOn = async () => {
-    const stream = await (kind === "screen"
-      ? navigator.mediaDevices.getDisplayMedia({ audio: false, video: { frameRate } })
+    const stream = await (kind === "screen" || kind === "youtube"
+      ? navigator.mediaDevices.getDisplayMedia({
+          audio: false,
+          preferCurrentTab: kind === "youtube",
+          video: { frameRate },
+        })
       : navigator.mediaDevices.getUserMedia({
           audio: false,
           video: {
@@ -38,6 +56,20 @@ export const openDevice = async (
             width: { ideal: 1920 },
           },
         }));
+    if (kind === "youtube") {
+      try {
+        const [track] = stream.getVideoTracks();
+        if (!player || !track.restrictTo) {
+          throw new DOMException("This browser can't show only the player", "NotSupportedError");
+        }
+        await track.restrictTo(await RestrictionTarget.fromElement(player));
+      } catch (error) {
+        for (const track of stream.getTracks()) {
+          track.stop();
+        }
+        throw error;
+      }
+    }
     for (const track of stream.getVideoTracks()) {
       track.addEventListener("ended", () => {
         if (video.srcObject === stream) {
