@@ -5,17 +5,16 @@ import {
   CaretRightIcon,
   EyeIcon,
   EyeSlashIcon,
-  FilmStripIcon,
-  ImageIcon,
   PlayIcon,
   QrCodeIcon,
   ShuffleIcon,
 } from "@phosphor-icons/react";
-import { Link, Navigate } from "react-router";
+import { Navigate } from "react-router";
 import { PUZZLE_LIMITS } from "websocket-contract";
 
 import { mediaUrl } from "#/entities/puzzle/index.ts";
 import { DevicePanel } from "#/pages/puzzle-admin/ui/DevicePanel/index.ts";
+import { KindChoices } from "#/pages/puzzle-admin/ui/KindChoices/index.ts";
 import { LayoutPreview } from "#/pages/puzzle-admin/ui/LayoutPreview/index.ts";
 import { LiveSource } from "#/pages/puzzle-admin/ui/LiveSource/index.ts";
 import { PictureChoices } from "#/pages/puzzle-admin/ui/PictureChoices/index.ts";
@@ -330,40 +329,7 @@ export const PuzzleAdminPage = ({
           </>
         )}
 
-        {view === "choose" && (
-          <nav aria-label="What to show" className={styles.kinds}>
-            {[
-              {
-                icon: <ImageIcon weight="duotone" aria-hidden="true" />,
-                label: "Picture",
-                to: "picture",
-              },
-              {
-                icon: <FilmStripIcon weight="duotone" aria-hidden="true" />,
-                label: "Video",
-                to: "video",
-              },
-              {
-                icon: <CameraIcon weight="duotone" aria-hidden="true" />,
-                label: "Camera",
-                to: "camera/gather",
-              },
-            ].map((kind) => (
-              <Link
-                key={kind.to}
-                to={`${adminPath}/${kind.to}`}
-                prefetch="intent"
-                className={styles.kind}
-                onClick={() => {
-                  document.documentElement.dataset.direction = "forward";
-                }}
-              >
-                <span className={styles.kindIcon}>{kind.icon}</span>
-                {kind.label}
-              </Link>
-            ))}
-          </nav>
-        )}
+        {view === "choose" && <KindChoices adminPath={adminPath} />}
 
         {view === "media" && mode === "video" && (
           <LiveSource
