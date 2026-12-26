@@ -14,8 +14,8 @@ import {
 
 import type { QueuedFrame } from "#/pages/puzzle-admin/model/encoded-queue.ts";
 import type { MediaClock } from "#/pages/puzzle-admin/model/media-clock.ts";
-import type { MediaRecording } from "#/pages/puzzle-admin/model/media-recording.ts";
 import type { SourceSize } from "#/pages/puzzle-admin/model/video-capture.ts";
+import type { VideoCoordinator } from "#/pages/puzzle-admin/model/video-coordinator.ts";
 import type { StreamFrame } from "#/shared/lib/moq/index.ts";
 
 type EncodeRequest = {
@@ -43,7 +43,7 @@ type Layout = {
 type WallEncoderOptions = {
   frameRate: number;
   bitsPerPixel: number;
-  recording: MediaRecording["video"] | null;
+  recording: VideoCoordinator | null;
   clock: MediaClock;
   onFrame: (frame: StreamFrame) => void;
   onSwitch: (tiles: readonly TileCrop[]) => void;
@@ -141,7 +141,7 @@ export const createWallEncoder = ({
       }
       if (recording && playback) {
         const { mediaAt, paused } = playback;
-        sendRecorded(recording.read(mediaAt), active, (frame) =>
+        sendRecorded(recording.read(playback), active, (frame) =>
           clock.capturedAt(
             { capturedAt, mediaAt },
             frame.mediaAt,
