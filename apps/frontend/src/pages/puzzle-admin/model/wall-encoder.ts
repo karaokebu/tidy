@@ -50,7 +50,7 @@ type WallEncoderOptions = {
   onError: (error: unknown) => void;
 };
 
-const RESYNC_MS = 40;
+const RECORDED = { resyncMs: 40, staleMs: 300 } as const;
 
 const openFrameEncoder = async ({
   wall: { source, encodings },
@@ -105,6 +105,8 @@ export const createWallEncoder = ({
   let pending: Layout | null = null;
   let lastAt = 0;
   let replayedAt = -Infinity;
+  let recordedAt = -Infinity;
+  let liveFrom = 0;
 
   const send = ({ capturedAt, data, setup }: EncodedFrame, { layoutVersion }: Layout) => {
     onFrame({ capturedAt, data, setup: setup && { ...setup, layoutVersion } });
@@ -141,26 +143,40 @@ export const createWallEncoder = ({
       }
       if (recording && playback) {
         const { mediaAt, paused } = playback;
-        sendRecorded(recording.read(playback), active, (frame) =>
-          clock.capturedAt(
-            { capturedAt, mediaAt },
-            frame.mediaAt,
-            frame.key ? RESYNC_MS : Infinity,
-          ),
-        );
-        if (paused && (switching || capturedAt - replayedAt >= STREAM_TIMING.groupMs)) {
-          replayedAt = capturedAt;
-          sendRecorded(recording.replay(), active, () => 0);
+        const frames = recording.read(playback);
+        const from = liveFrom === Infinity ? 0 : frames.findIndex((frame) => frame.key);
+        if (from !== -1 && from < frames.length) {
+          liveFrom = Infinity;
+          recordedAt = capturedAt;
+          sendRecorded(frames.slice(from), active, (frame) =>
+            clock.capturedAt(
+              { capturedAt, mediaAt },
+              frame.mediaAt,
+              frame.key ? RECORDED.resyncMs : Infinity,
+            ),
+          );
         }
-        return;
+        if (liveFrom === Infinity) {
+          if (paused && (switching || capturedAt - replayedAt >= STREAM_TIMING.groupMs)) {
+            replayedAt = capturedAt;
+            sendRecorded(recording.replay(), active, () => 0);
+          }
+          if (paused || capturedAt - recordedAt < RECORDED.staleMs) {
+            return;
+          }
+        }
       }
       if (!active.encoder) {
         return;
       }
+      const goingLive = liveFrom === Infinity;
+      if (goingLive) {
+        liveFrom = Math.max(capturedAt, lastAt + 1);
+      }
       active.encoder.encode({
-        capturedAt,
+        capturedAt: Math.max(capturedAt, liveFrom),
         image,
-        keyFrame: keyFrame || switching !== null,
+        keyFrame: keyFrame || switching !== null || goingLive,
       });
     },
     prepare: async ({ layoutVersion, switchAt, tiles }: StreamPlan, source: SourceSize) => {
@@ -175,19 +191,19 @@ export const createWallEncoder = ({
       };
       pending?.encoder?.close();
       pending = layout;
-      const encoder =
-        wall && !recording
-          ? await openFrameEncoder({
-              bitsPerPixel,
-              onError,
-              onFrame: (frame) => {
-                if (active === layout) {
-                  send(frame, layout);
-                }
-              },
-              wall,
-            })
-          : null;
+      const encoder = wall
+        ? await openFrameEncoder({
+            bitsPerPixel,
+            onError,
+            onFrame: (frame) => {
+              if (active === layout && frame.capturedAt >= liveFrom) {
+                lastAt = frame.capturedAt;
+                send(frame, layout);
+              }
+            },
+            wall,
+          })
+        : null;
       if (pending !== layout) {
         encoder?.close();
         return;

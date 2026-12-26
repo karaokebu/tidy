@@ -176,7 +176,6 @@ describe("fillQueue", () => {
       headEndMs: 2000,
       hold: null,
       leadInMs: 0,
-      onHeadDone: () => {},
       queue,
       running: () => !(queue.headDone() && !queue.hasRoom()),
     });
@@ -202,7 +201,6 @@ describe("fillQueue", () => {
         released: () => state.released,
       },
       leadInMs: 0,
-      onHeadDone: () => {},
       queue,
       running: () => !queue.headDone(),
     });

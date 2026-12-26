@@ -169,7 +169,6 @@ export const recordMedia = ({
       headEndMs,
       hold: null,
       leadInMs: RECORDING.audioLeadInMs,
-      onHeadDone: () => {},
       openLane: (push) => {
         const encoder = new AudioEncoder({
           error: (error) => {
