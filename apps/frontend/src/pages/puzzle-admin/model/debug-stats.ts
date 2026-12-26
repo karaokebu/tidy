@@ -35,7 +35,7 @@ export const debugRows = ({ speed, phones, quality }: DebugSample) => {
         down: `${measured} · testing`,
         failed: `failed · ${message}`,
         idle: "not tested",
-        up: "testing ↑…",
+        up: up ? `↑${mbps(up)}Mbps · testing` : "testing ↑…",
       }[step],
     },
     {

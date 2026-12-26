@@ -20,7 +20,8 @@ const upload = async (bytes: number, allowed = true) => {
     },
     ROOM_CONNECT_LIMIT: limiter(true),
     ROOM_CREATE_LIMIT: limiter(true),
-    ROOM_LOOKUP_LIMIT: limiter(allowed),
+    ROOM_LOOKUP_LIMIT: limiter(true),
+    SPEED_TEST_LIMIT: limiter(allowed),
   };
   const res = await app.request(
     "/api/speed-test",
@@ -35,12 +36,12 @@ const upload = async (bytes: number, allowed = true) => {
 };
 
 describe("measuring the upload speed", () => {
-  it("takes up to 1 MB and answers with nothing", async () => {
-    expect(await upload(1_000_000)).toBe(204);
+  it("takes up to 250 KB and answers with nothing", async () => {
+    expect(await upload(250_000)).toBe(204);
   });
 
   it("refuses a larger body", async () => {
-    expect(await upload(1_000_001)).toBe(413);
+    expect(await upload(250_001)).toBe(413);
   });
 
   it("refuses a client that measures too often", async () => {

@@ -20,7 +20,7 @@ export const qualitiesFor = ({ width, height }: SourceSize): readonly VideoQuali
 
 export type LineSpeed = { up: number; down: number };
 
-const MBPS_PER_2K_STREAM = 4.23 * 1.5;
+const MBPS_PER_2K_STREAM = 4.23 * 2;
 
 export const speedFor2K = (phones: number): LineSpeed => ({
   down: MBPS_PER_2K_STREAM * Math.max(phones, PUZZLE_LIMITS.minTiles),

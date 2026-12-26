@@ -7,8 +7,8 @@ import type { AppBindings } from "#/lib/bindings.ts";
 
 export const speedTestRoute = new Hono<{ Bindings: AppBindings }>().post(
   "/",
-  roomAccessLimit("ROOM_LOOKUP_LIMIT"),
-  bodyLimit({ maxSize: 1_000_000 }),
+  roomAccessLimit("SPEED_TEST_LIMIT"),
+  bodyLimit({ maxSize: 250_000 }),
   async (c) => {
     await c.req.arrayBuffer();
     return c.body(null, 204);

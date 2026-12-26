@@ -21,15 +21,16 @@ describe("debugRows", () => {
     const down = { mbps: 21.34, timedOut: false };
     expect(valuesOf({}).speed).toBe("not tested");
     expect(valuesOf({ step: "up" }).speed).toBe("testing ↑…");
+    expect(valuesOf({ step: "up", up }).speed).toBe("↑10.0Mbps · testing");
     expect(valuesOf({ step: "down", up }).speed).toBe("↑10.0 ↓–Mbps · testing");
     expect(valuesOf({ down, step: "down", up }).speed).toBe("↑10.0 ↓21.3Mbps · testing");
     expect(valuesOf({ down, step: "done", up }).speed).toBe("↑10.0 ↓21.3Mbps");
   });
 
   it("judges the result by how many phones have joined", () => {
-    const done = { down: { mbps: 20, timedOut: false }, step: "done", up } as const;
-    expect(valuesOf(done, 3)["2K"]).toBe("ok · needs ↑6.3 ↓19.0");
-    expect(valuesOf(done, 4)["2K"]).toBe("too slow · needs ↑6.3 ↓25.4");
+    const done = { down: { mbps: 26, timedOut: false }, step: "done", up } as const;
+    expect(valuesOf(done, 3)["2K"]).toBe("ok · needs ↑8.5 ↓25.4");
+    expect(valuesOf(done, 4)["2K"]).toBe("too slow · needs ↑8.5 ↓33.8");
   });
 
   it("says when the upload ran out of time and when the test failed", () => {

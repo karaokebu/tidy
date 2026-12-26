@@ -25,13 +25,13 @@ describe("qualitiesFor", () => {
 
 describe("carries2K", () => {
   it("needs one stream up and one stream down for every phone, with room to spare", () => {
-    expect(carries2K({ down: 20, up: 10 }, 3)).toBe(true);
-    expect(carries2K({ down: 20, up: 10 }, 4)).toBe(false);
-    expect(carries2K({ down: 100, up: 5 }, 3)).toBe(false);
+    expect(carries2K({ down: 26, up: 10 }, 3)).toBe(true);
+    expect(carries2K({ down: 26, up: 10 }, 4)).toBe(false);
+    expect(carries2K({ down: 100, up: 7.2 }, 3)).toBe(false);
   });
 
   it("counts two phones even before they have joined", () => {
-    expect(carries2K({ down: 13, up: 10 }, 0)).toBe(true);
-    expect(carries2K({ down: 12, up: 10 }, 0)).toBe(false);
+    expect(carries2K({ down: 17, up: 10 }, 0)).toBe(true);
+    expect(carries2K({ down: 16, up: 10 }, 0)).toBe(false);
   });
 });

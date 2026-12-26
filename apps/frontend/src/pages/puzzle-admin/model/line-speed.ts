@@ -5,7 +5,13 @@ import { createStore } from "#/shared/lib/store.ts";
 
 import type { AppType } from "backend";
 
-const UPLOAD = { bytes: 1_000_000, maxMs: 1500 } as const;
+const UPLOAD = {
+  bytes: 3_000_000,
+  chunkBytes: 250_000,
+  lanes: 2,
+  maxMs: 1500,
+  warmUpBytes: 100_000,
+} as const;
 const DOWNLOAD = { bytes: 20_000_000, maxMs: 2500 } as const;
 
 const PROGRESS_MS = 200;
@@ -25,25 +31,50 @@ export const lineSpeed = createStore(NOT_MEASURED);
 
 const mbps = (bytes: number, ms: number) => (bytes * 8) / 1000 / ms;
 
-const measureUpload = async (): Promise<Measured> => {
-  const startedAt = performance.now();
-  let timedOut = false;
+const upload = async (bytes: number, signal: AbortSignal) => {
   try {
     const response = await fetch(hc<AppType>(window.location.origin).api["speed-test"].$url(), {
-      body: new Uint8Array(UPLOAD.bytes),
+      body: new Uint8Array(bytes),
       method: "POST",
-      signal: AbortSignal.timeout(UPLOAD.maxMs),
+      signal,
     });
     if (!response.ok) {
       throw new Error(`The speed test responded with ${response.status}`);
     }
+    return true;
   } catch (error) {
-    if (!(error instanceof DOMException && error.name === "TimeoutError")) {
-      throw error;
+    if (error instanceof DOMException && error.name === "TimeoutError") {
+      return false;
     }
-    timedOut = true;
+    throw error;
   }
-  return { mbps: mbps(UPLOAD.bytes, performance.now() - startedAt), timedOut };
+};
+
+const measureUpload = async (): Promise<Measured> => {
+  if (!(await upload(UPLOAD.warmUpBytes, AbortSignal.timeout(UPLOAD.maxMs)))) {
+    return { mbps: mbps(UPLOAD.warmUpBytes, UPLOAD.maxMs), timedOut: true };
+  }
+  const signal = AbortSignal.timeout(UPLOAD.maxMs);
+  const startedAt = performance.now();
+  let queued = 0;
+  let sent = 0;
+  let sentMs = 0;
+  const send = async () => {
+    while (queued < UPLOAD.bytes) {
+      queued += UPLOAD.chunkBytes;
+      // oxlint-disable-next-line no-await-in-loop -- 1 つ送り終えてから次を送る
+      if (!(await upload(UPLOAD.chunkBytes, signal))) {
+        return;
+      }
+      sent += UPLOAD.chunkBytes;
+      sentMs = performance.now() - startedAt;
+      lineSpeed.update({ up: { mbps: mbps(sent, sentMs), timedOut: false } });
+    }
+  };
+  await Promise.all(Array.from({ length: UPLOAD.lanes }, send));
+  return sent === 0
+    ? { mbps: mbps(UPLOAD.chunkBytes * UPLOAD.lanes, UPLOAD.maxMs), timedOut: true }
+    : { mbps: mbps(sent, sentMs), timedOut: false };
 };
 
 const measureDownload = async (): Promise<Measured> => {
