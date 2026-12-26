@@ -45,6 +45,7 @@ export type PublishSnapshot = {
   kind: "camera" | "file" | null;
   paused: boolean;
   quality: VideoQuality;
+  qualityFrom: "default" | "speed test" | "host";
   sound: boolean | null;
   crops: readonly TileCrop[];
 };
@@ -75,7 +76,6 @@ export const createPublishController = (roomId: string) => {
   let startAt = 0;
   let stillRun: { url: string; result: Promise<string> } | null = null;
   let pendingStill: string | null = null;
-  let qualityChosen = false;
   const store = createStore<PublishSnapshot>({
     crops: [],
     kind: null,
@@ -84,6 +84,7 @@ export const createPublishController = (roomId: string) => {
     plan: null,
     progress: null,
     quality: VIDEO_QUALITIES[1],
+    qualityFrom: "default",
     relayCat: null,
     relayUrl: null,
     room: "connecting",
@@ -126,8 +127,8 @@ export const createPublishController = (roomId: string) => {
       });
   };
 
-  const setQuality = (quality: VideoQuality) => {
-    update({ quality });
+  const setQuality = (quality: VideoQuality, qualityFrom: "speed test" | "host") => {
+    update({ quality, qualityFrom });
     if (session) {
       follow(session, store.getSnapshot().plan ?? EMPTY_STREAM_PLAN);
     }
@@ -453,14 +454,12 @@ export const createPublishController = (roomId: string) => {
         () => session && { image: session.capture.image, size: session.capture.size() },
       ),
     changeQuality: (quality: VideoQuality) => {
-      qualityChosen = true;
-      setQuality(quality);
+      setQuality(quality, "host");
     },
     getSnapshot: store.getSnapshot,
     lowerQuality: () => {
-      const [lowest] = VIDEO_QUALITIES;
-      if (!qualityChosen && store.getSnapshot().quality !== lowest) {
-        setQuality(lowest);
+      if (store.getSnapshot().qualityFrom === "default") {
+        setQuality(VIDEO_QUALITIES[0], "speed test");
       }
     },
     showStill,

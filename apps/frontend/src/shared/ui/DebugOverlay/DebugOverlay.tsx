@@ -1,11 +1,12 @@
 import { useSyncExternalStore } from "react";
 
-import styles from "#/pages/puzzle-tile/ui/DebugOverlay/DebugOverlay.module.css";
-
-import type { DebugMonitor } from "#/pages/puzzle-tile/model/debug-stats.ts";
+import styles from "#/shared/ui/DebugOverlay/DebugOverlay.module.css";
 
 type DebugOverlayProps = {
-  monitor: DebugMonitor;
+  monitor: {
+    getSnapshot: () => { rows: readonly { label: string; value: string }[] };
+    subscribe: (listener: () => void) => () => void;
+  };
 };
 
 export const DebugOverlay = ({ monitor }: DebugOverlayProps) => {

@@ -22,5 +22,12 @@ export type LineSpeed = { up: number; down: number };
 
 const MBPS_PER_2K_STREAM = 4.23 * 1.5;
 
-export const carries2K = ({ up, down }: LineSpeed, phones: number) =>
-  up >= MBPS_PER_2K_STREAM && down >= MBPS_PER_2K_STREAM * Math.max(phones, PUZZLE_LIMITS.minTiles);
+export const speedFor2K = (phones: number): LineSpeed => ({
+  down: MBPS_PER_2K_STREAM * Math.max(phones, PUZZLE_LIMITS.minTiles),
+  up: MBPS_PER_2K_STREAM,
+});
+
+export const carries2K = ({ up, down }: LineSpeed, phones: number) => {
+  const needed = speedFor2K(phones);
+  return up >= needed.up && down >= needed.down;
+};

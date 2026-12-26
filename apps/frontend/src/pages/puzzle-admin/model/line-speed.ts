@@ -3,17 +3,31 @@ import { hc } from "hono/client";
 import { SAMPLE_VIDEO_URL } from "#/pages/puzzle-admin/model/video-capture.ts";
 import { createStore } from "#/shared/lib/store.ts";
 
-import type { LineSpeed } from "#/pages/puzzle-admin/model/video-quality.ts";
-
 import type { AppType } from "backend";
 
 const UPLOAD = { bytes: 1_000_000, maxMs: 1500 } as const;
 const DOWNLOAD = { bytes: 20_000_000, maxMs: 2500 } as const;
 
+const PROGRESS_MS = 200;
+
+type Measured = { mbps: number; timedOut: boolean };
+
+export type LineSpeedSnapshot = {
+  step: "idle" | "up" | "down" | "done" | "failed";
+  up: Measured | null;
+  down: Measured | null;
+  message: string;
+};
+
+const NOT_MEASURED: LineSpeedSnapshot = { down: null, message: "", step: "idle", up: null };
+
+export const lineSpeed = createStore(NOT_MEASURED);
+
 const mbps = (bytes: number, ms: number) => (bytes * 8) / 1000 / ms;
 
-const measureUpload = async () => {
+const measureUpload = async (): Promise<Measured> => {
   const startedAt = performance.now();
+  let timedOut = false;
   try {
     const response = await fetch(hc<AppType>(window.location.origin).api["speed-test"].$url(), {
       body: new Uint8Array(UPLOAD.bytes),
@@ -27,11 +41,12 @@ const measureUpload = async () => {
     if (!(error instanceof DOMException && error.name === "TimeoutError")) {
       throw error;
     }
+    timedOut = true;
   }
-  return mbps(UPLOAD.bytes, performance.now() - startedAt);
+  return { mbps: mbps(UPLOAD.bytes, performance.now() - startedAt), timedOut };
 };
 
-const measureDownload = async () => {
+const measureDownload = async (): Promise<Measured> => {
   const response = await fetch(SAMPLE_VIDEO_URL, { cache: "no-store" });
   if (!response.ok || !response.body) {
     throw new Error(`The sample video responded with ${response.status}`);
@@ -42,6 +57,11 @@ const measureDownload = async () => {
     reader.cancel().catch(() => {});
   }, DOWNLOAD.maxMs);
   let bytes = 0;
+  let reportedAt = startedAt;
+  const measured = (now: number) => ({
+    mbps: mbps(bytes, now - startedAt),
+    timedOut: false,
+  });
   while (bytes < DOWNLOAD.bytes) {
     // oxlint-disable-next-line no-await-in-loop -- 届いた分を順に数える
     const { done, value } = await reader.read();
@@ -49,21 +69,27 @@ const measureDownload = async () => {
       break;
     }
     bytes += value.byteLength;
+    const now = performance.now();
+    if (now - reportedAt >= PROGRESS_MS) {
+      reportedAt = now;
+      lineSpeed.update({ down: measured(now) });
+    }
   }
   clearTimeout(timeout);
   reader.cancel().catch(() => {});
-  return mbps(bytes, performance.now() - startedAt);
+  return measured(performance.now());
 };
 
-export const lineSpeed = createStore<{ measured: LineSpeed | null }>({ measured: null });
-
 export const measureLineSpeed = async () => {
-  lineSpeed.update({ measured: null });
+  lineSpeed.update({ ...NOT_MEASURED, step: "up" });
   try {
-    const up = await measureUpload();
-    const down = await measureDownload();
-    lineSpeed.update({ measured: { down, up } });
+    lineSpeed.update({ step: "down", up: await measureUpload() });
+    lineSpeed.update({ down: await measureDownload(), step: "done" });
   } catch (error) {
     console.warn("Could not measure the speed of the line", error);
+    lineSpeed.update({
+      message: error instanceof Error ? error.message : String(error),
+      step: "failed",
+    });
   }
 };

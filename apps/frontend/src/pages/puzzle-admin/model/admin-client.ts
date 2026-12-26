@@ -76,12 +76,12 @@ export const createAdminClient = (
 
   const fitQualityToLine = () => {
     const { state } = store.getSnapshot();
-    const { measured } = lineSpeed.getSnapshot();
-    if (state?.phase !== "lobby" || !measured) {
+    const { down, step, up } = lineSpeed.getSnapshot();
+    if (state?.phase !== "lobby" || step !== "done" || !up || !down) {
       return;
     }
     const phones = state.tiles.filter((tile) => tile.connected).length;
-    if (!carries2K(measured, phones)) {
+    if (!carries2K({ down: down.mbps, up: up.mbps }, phones)) {
       lowerQuality();
     }
   };
