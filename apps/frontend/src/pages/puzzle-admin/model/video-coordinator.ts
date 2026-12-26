@@ -6,11 +6,13 @@ import {
   type PipelineRequest,
 } from "#/pages/puzzle-admin/model/video-pipeline.ts";
 import { reportError } from "#/shared/lib/monitoring.ts";
+import { platformOf } from "#/shared/lib/platform.ts";
 
 import type { QueuedFrame } from "#/pages/puzzle-admin/model/encoded-queue.ts";
 
 const COORDINATOR = {
   budgetBytes: 256 * 1024 * 1024,
+  iosBudgetBytes: 64 * 1024 * 1024,
   leadMs: 4000,
   maxLeadMs: 32_000,
 } as const;
@@ -138,11 +140,14 @@ export const openVideoCoordinator = ({
 }) => {
   const tiers = wallEncodings(size, frameRate, false);
   const { groupMs } = STREAM_TIMING;
+  const budgetBytes = ["iPhone", "iPad"].includes(platformOf(navigator))
+    ? COORDINATOR.iosBudgetBytes
+    : COORDINATOR.budgetBytes;
   const start = (candidates: WallEncoding[], startAtMs: number, hold: boolean) =>
     openPipeline(
       {
         bitsPerPixel,
-        budgetBytes: COORDINATOR.budgetBytes,
+        budgetBytes,
         durationMs,
         file,
         hold,
