@@ -3,5 +3,6 @@ export {
   MEDIA_MODES,
   saveHostSecret,
 } from "#/pages/puzzle-admin/model/admin-client.ts";
+export { measureLineSpeed } from "#/pages/puzzle-admin/model/line-speed.ts";
 export { createPublishController } from "#/pages/puzzle-admin/model/publish-controller.ts";
 export { PuzzleAdminPage } from "#/pages/puzzle-admin/ui/PuzzleAdminPage/index.ts";

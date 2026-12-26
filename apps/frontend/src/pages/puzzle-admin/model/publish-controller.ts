@@ -75,6 +75,7 @@ export const createPublishController = (roomId: string) => {
   let startAt = 0;
   let stillRun: { url: string; result: Promise<string> } | null = null;
   let pendingStill: string | null = null;
+  let qualityChosen = false;
   const store = createStore<PublishSnapshot>({
     crops: [],
     kind: null,
@@ -123,6 +124,13 @@ export const createPublishController = (roomId: string) => {
           fail(current.still, "Couldn't switch the layout");
         }
       });
+  };
+
+  const setQuality = (quality: VideoQuality) => {
+    update({ quality });
+    if (session) {
+      follow(session, store.getSnapshot().plan ?? EMPTY_STREAM_PLAN);
+    }
   };
 
   const open = async (source: Source) => {
@@ -445,12 +453,16 @@ export const createPublishController = (roomId: string) => {
         () => session && { image: session.capture.image, size: session.capture.size() },
       ),
     changeQuality: (quality: VideoQuality) => {
-      update({ quality });
-      if (session) {
-        follow(session, store.getSnapshot().plan ?? EMPTY_STREAM_PLAN);
-      }
+      qualityChosen = true;
+      setQuality(quality);
     },
     getSnapshot: store.getSnapshot,
+    lowerQuality: () => {
+      const [lowest] = VIDEO_QUALITIES;
+      if (!qualityChosen && store.getSnapshot().quality !== lowest) {
+        setQuality(lowest);
+      }
+    },
     showStill,
     start,
     subscribe: store.subscribeWith(() => {

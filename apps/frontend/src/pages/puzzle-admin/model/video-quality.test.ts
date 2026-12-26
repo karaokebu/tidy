@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { qualitiesFor } from "#/pages/puzzle-admin/model/video-quality.ts";
+import { carries2K, qualitiesFor } from "#/pages/puzzle-admin/model/video-quality.ts";
 
 const labelsFor = (width: number, height: number) =>
   qualitiesFor({ height, width }).map(({ label }) => label);
@@ -20,5 +20,18 @@ describe("qualitiesFor", () => {
 
   it("counts the pixels of a square video, not only its longer side", () => {
     expect(labelsFor(1920, 1920)).toEqual(["HD", "2K"]);
+  });
+});
+
+describe("carries2K", () => {
+  it("needs one stream up and one stream down for every phone, with room to spare", () => {
+    expect(carries2K({ down: 20, up: 10 }, 3)).toBe(true);
+    expect(carries2K({ down: 20, up: 10 }, 4)).toBe(false);
+    expect(carries2K({ down: 100, up: 5 }, 3)).toBe(false);
+  });
+
+  it("counts two phones even before they have joined", () => {
+    expect(carries2K({ down: 13, up: 10 }, 0)).toBe(true);
+    expect(carries2K({ down: 12, up: 10 }, 0)).toBe(false);
   });
 });

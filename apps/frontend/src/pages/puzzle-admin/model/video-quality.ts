@@ -1,3 +1,5 @@
+import { PUZZLE_LIMITS } from "websocket-contract";
+
 import type { SourceSize } from "#/pages/puzzle-admin/model/video-capture.ts";
 
 export const VIDEO_QUALITIES = [
@@ -15,3 +17,10 @@ export const qualitiesFor = ({ width, height }: SourceSize): readonly VideoQuali
   );
   return useful.length > 1 ? useful : [];
 };
+
+export type LineSpeed = { up: number; down: number };
+
+const MBPS_PER_2K_STREAM = 4.23 * 1.5;
+
+export const carries2K = ({ up, down }: LineSpeed, phones: number) =>
+  up >= MBPS_PER_2K_STREAM && down >= MBPS_PER_2K_STREAM * Math.max(phones, PUZZLE_LIMITS.minTiles);
