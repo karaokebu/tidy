@@ -4,12 +4,10 @@ import {
   ArrowsInSimpleIcon,
   CameraIcon,
   CameraSlashIcon,
-  MagicWandIcon,
   PauseIcon,
   PlayIcon,
   SpeakerHighIcon,
   SpeakerSlashIcon,
-  SwapIcon,
 } from "@phosphor-icons/react";
 
 import { morphStageDialog } from "#/pages/puzzle-admin/model/stage-dialog.ts";
@@ -29,7 +27,6 @@ type StageDialogProps = {
   publishing: PublishSnapshot;
   crops: boolean;
   playing: boolean;
-  changeVideoId?: string;
   children?: ReactNode;
 };
 
@@ -39,7 +36,6 @@ export const StageDialog = ({
   publishing,
   crops,
   playing,
-  changeVideoId,
   children,
 }: StageDialogProps) => {
   const qualities =
@@ -113,29 +109,6 @@ export const StageDialog = ({
                 )}
               </Button>
             )}
-            <Button
-              className={styles.control}
-              tooltip="Change effect"
-              onClick={() => {
-                publisher.rotateEffect();
-              }}
-            >
-              <MagicWandIcon weight="bold" aria-hidden="true" />
-              {publishing.effect !== "none" && <span className={styles.indicator} />}
-            </Button>
-            <VisuallyHidden>
-              <span role="status">
-                {`Effect: ${
-                  {
-                    blur: "Blur",
-                    grayscale: "Black & white",
-                    invert: "Invert",
-                    none: "None",
-                    sepia: "Sepia",
-                  }[publishing.effect]
-                }`}
-              </span>
-            </VisuallyHidden>
             {quality && (
               <>
                 <Button
@@ -153,17 +126,6 @@ export const StageDialog = ({
                   <span role="status">{`Quality: ${quality.label}`}</span>
                 </VisuallyHidden>
               </>
-            )}
-            {changeVideoId !== undefined && (
-              <Button
-                className={styles.control}
-                tooltip="Change video"
-                onClick={() => {
-                  document.querySelector<HTMLElement>(`#${CSS.escape(changeVideoId)}`)?.click();
-                }}
-              >
-                <SwapIcon weight="bold" aria-hidden="true" />
-              </Button>
             )}
           </div>
         }

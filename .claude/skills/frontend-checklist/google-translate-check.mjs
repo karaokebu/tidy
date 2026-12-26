@@ -254,7 +254,10 @@ const main = async () => {
   await sleep(3000);
   await check("solved", admin, p1, p2);
 
-  await tap(admin.page, admin.page.locator('form[class*="restart"] button'));
+  await tap(admin.page, admin.page.locator('button[class*="primary"][aria-haspopup="dialog"]'));
+  await sleep(1500);
+  await check("replay-dialog", admin);
+  await tap(admin.page, admin.page.locator('dialog[open] form[class*="startForm"] button').first());
   await until("replay", () => state?.phase === "playing");
   await sleep(5000);
   await check("replay", admin, p1, p2);

@@ -10,11 +10,6 @@ import { z } from "zod";
 import { openPuzzleSocket } from "#/entities/puzzle/index.ts";
 import { readHostSecret } from "#/pages/puzzle-admin/model/admin-client.ts";
 import { openAudioCapture } from "#/pages/puzzle-admin/model/audio-capture.ts";
-import {
-  createEffectStage,
-  VIDEO_EFFECTS,
-  type VideoEffect,
-} from "#/pages/puzzle-admin/model/effects.ts";
 import { paintPreview } from "#/pages/puzzle-admin/model/preview.ts";
 import { openStreamPublisher } from "#/pages/puzzle-admin/model/stream-publisher.ts";
 import {
@@ -49,7 +44,6 @@ export type PublishSnapshot = {
   source: SourceSize | null;
   kind: "camera" | "file" | null;
   paused: boolean;
-  effect: VideoEffect;
   quality: VideoQuality;
   sound: boolean | null;
   crops: readonly TileCrop[];
@@ -62,12 +56,11 @@ const TIMING = {
 
 type Source = { kind: "camera" } | { kind: "file"; file: File } | { kind: "still"; url: string };
 
-const startFormSchema = z.object({ source: z.enum(["camera", "file"]) });
+const startFormSchema = z.object({ source: z.enum(["camera", "file", "sample"]) });
 
 type Session = {
   capture: VideoCapture;
   encoder: WallEncoder;
-  output: () => CanvasImageSource;
   recorder: VideoRecorder | null;
   still: boolean;
   stop: () => void;
@@ -84,7 +77,6 @@ export const createPublishController = (roomId: string) => {
   let pendingStill: string | null = null;
   const store = createStore<PublishSnapshot>({
     crops: [],
-    effect: "none",
     kind: null,
     message: "",
     paused: false,
@@ -218,8 +210,6 @@ export const createPublishController = (roomId: string) => {
       cleanup.add(encoder.close);
 
       let size = capture.size();
-      let applyEffect = still ? null : createEffectStage(size);
-      let output: CanvasImageSource = capture.image;
       let lastGroup = -1;
       let lastCapturedAt = 0;
       let heldFor = 0;
@@ -239,7 +229,6 @@ export const createPublishController = (roomId: string) => {
         const latestSize = capture.size();
         if (session && isCurrent() && latestSize !== size) {
           size = latestSize;
-          applyEffect = createEffectStage(size);
           update({ crops: [], source: size });
           follow(session, store.getSnapshot().plan ?? EMPTY_STREAM_PLAN);
         }
@@ -248,15 +237,13 @@ export const createPublishController = (roomId: string) => {
         const group = Math.floor(capturedAt / STREAM_TIMING.groupMs);
         const keyFrame = group !== lastGroup;
         lastGroup = group;
-        const { effect } = store.getSnapshot();
         const player = recorder?.player();
-        output = applyEffect ? applyEffect(capture.image, effect) : capture.image;
         encoder.encode({
           capturedAt,
-          image: output,
+          image: capture.image,
           keyFrame,
           recorded:
-            player && capture.audible && effect === "none" && !capture.playback.paused()
+            player && capture.audible && !capture.playback.paused()
               ? { mediaAt: capture.audible.currentTime * 1000, player }
               : null,
           source: size,
@@ -307,7 +294,6 @@ export const createPublishController = (roomId: string) => {
       session = {
         capture,
         encoder,
-        output: () => output,
         recorder,
         still,
         stop: cleanup.run,
@@ -417,15 +403,19 @@ export const createPublishController = (roomId: string) => {
       },
     );
     if (message !== "") {
-      stop("failed", message);
+      stop("failed");
       update({ kind: "file" });
     }
+    return message;
   };
 
   const start = async (form: FormData) => {
     const input = startFormSchema.safeParse(Object.fromEntries(form));
     if (!input.success) {
       return "Choose a source video";
+    }
+    if (input.data.source === "sample") {
+      return startSample();
     }
     const file = form.get("file");
     const source =
@@ -446,7 +436,7 @@ export const createPublishController = (roomId: string) => {
     attachSourcePreview: (canvas: HTMLCanvasElement) =>
       paintPreview(
         canvas,
-        () => session && { image: session.output(), size: session.capture.size() },
+        () => session && { image: session.capture.image, size: session.capture.size() },
       ),
     changeQuality: (quality: VideoQuality) => {
       update({ quality });
@@ -456,13 +446,8 @@ export const createPublishController = (roomId: string) => {
       }
     },
     getSnapshot: store.getSnapshot,
-    rotateEffect: () => {
-      const next = VIDEO_EFFECTS.indexOf(store.getSnapshot().effect) + 1;
-      update({ effect: VIDEO_EFFECTS[next % VIDEO_EFFECTS.length] });
-    },
     showStill,
     start,
-    startSample,
     subscribe: store.subscribeWith(() => {
       const puzzleSocket = openPuzzleSocket(roomId, {
         onMessage: handleMessage,
