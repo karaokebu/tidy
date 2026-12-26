@@ -1,5 +1,6 @@
-import { STREAM_TIMING, wallEncodings, type Size, type WallEncoding } from "tiling-puzzle";
+import { wallEncodings, type Size, type WallEncoding } from "tiling-puzzle";
 
+import { switchPointFor, type Playback } from "#/pages/puzzle-admin/model/switch-point.ts";
 import {
   pipelineResponse,
   type OpenRequest,
@@ -11,11 +12,11 @@ import type { QueuedFrame } from "#/pages/puzzle-admin/model/encoded-queue.ts";
 
 const COORDINATOR = {
   budgetBytes: 256 * 1024 * 1024,
-  leadMs: 4000,
+  leadMs: 2000,
   maxLeadMs: 32_000,
 } as const;
 
-export type Playback = { mediaAt: number; paused: boolean };
+const LAP_BACK_MS = 500;
 
 const openPipeline = (open: Omit<OpenRequest, "type">, onError: (error: unknown) => void) => {
   const worker = new Worker(new URL("video-pipeline.worker.ts", import.meta.url), {
@@ -139,7 +140,6 @@ export const openVideoCoordinator = ({
   onError: (error: unknown) => void;
 }) => {
   const tiersFor = (side: number) => wallEncodings(size, { frameRate, maxSide: side }, false);
-  const { groupMs } = STREAM_TIMING;
   const start = (candidates: WallEncoding[], startAtMs: number, hold: boolean) =>
     openPipeline(
       {
@@ -157,10 +157,11 @@ export const openVideoCoordinator = ({
   let active = start(tiersFor(maxSide), 0, false);
   let activeSide = maxSide;
   let wantedSide = maxSide;
-  let pending: { pipeline: Pipeline; startAtMs: number } | null = null;
+  let pending: { pipeline: Pipeline; startAtMs: number; nextLap: boolean } | null = null;
   let wanted: WallEncoding[] | null = null;
   let retiring: Pipeline[] = [];
   let group: QueuedFrame[] = [];
+  let lastMediaAt = 0;
   let leadMs: number = COORDINATOR.leadMs;
 
   const changeTo = (candidates: WallEncoding[] | null) => {
@@ -178,20 +179,12 @@ export const openVideoCoordinator = ({
     group = [];
   };
 
-  const schedule = ({ mediaAt, paused }: Playback) => {
+  const schedule = (playback: Playback) => {
     if (!wanted || pending) {
       return;
     }
-    const startAtMs = paused
-      ? Math.floor(mediaAt / groupMs) * groupMs
-      : Math.ceil((mediaAt + leadMs) / groupMs) * groupMs;
-    if (startAtMs + groupMs <= durationMs) {
-      pending = { pipeline: start(wanted, startAtMs, true), startAtMs };
-      return;
-    }
-    if (durationMs < COORDINATOR.leadMs + groupMs * 2) {
-      restart(wanted);
-    }
+    const point = switchPointFor(playback, { durationMs, leadMs });
+    pending = { ...point, pipeline: start(wanted, point.startAtMs, true) };
   };
 
   const promote = (next: Pipeline) => {
@@ -206,19 +199,23 @@ export const openVideoCoordinator = ({
   };
 
   const follow = (playback: Playback) => {
+    const lapped = playback.mediaAt + LAP_BACK_MS < lastMediaAt;
+    lastMediaAt = playback.mediaAt;
     if (pending?.pipeline.closed()) {
       pending = null;
       wanted = null;
       wantedSide = activeSide;
     }
-    if (!pending || playback.mediaAt < pending.startAtMs) {
+    if (!pending || playback.mediaAt < pending.startAtMs || (pending.nextLap && !lapped)) {
       return;
     }
     if (pending.pipeline.ready()) {
       promote(pending.pipeline);
       return;
     }
-    if (playback.paused) {
+    const waitsForNextLap =
+      pending.nextLap && switchPointFor(playback, { durationMs, leadMs }).nextLap;
+    if (playback.paused || waitsForNextLap) {
       return;
     }
     pending.pipeline.close();
