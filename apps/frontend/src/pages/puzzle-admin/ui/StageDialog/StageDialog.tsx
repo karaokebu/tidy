@@ -4,7 +4,6 @@ import {
   ArrowsInSimpleIcon,
   CameraIcon,
   CameraSlashIcon,
-  MagicWandIcon,
   PauseIcon,
   PlayIcon,
   SpeakerHighIcon,
@@ -15,7 +14,7 @@ import {
 import { morphStageDialog } from "#/pages/puzzle-admin/model/stage-dialog.ts";
 import styles from "#/pages/puzzle-admin/ui/StageDialog/StageDialog.module.css";
 import { StageView } from "#/pages/puzzle-admin/ui/StageView/index.ts";
-import { Button, VisuallyHidden } from "#/shared/ui/index.ts";
+import { Button } from "#/shared/ui/index.ts";
 
 import type {
   PublishController,
@@ -105,29 +104,6 @@ export const StageDialog = ({
               )}
             </Button>
           )}
-          <Button
-            className={styles.control}
-            tooltip="Change effect"
-            onClick={() => {
-              publisher.rotateEffect();
-            }}
-          >
-            <MagicWandIcon weight="bold" aria-hidden="true" />
-            {publishing.effect !== "none" && <span className={styles.indicator} />}
-          </Button>
-          <VisuallyHidden>
-            <span role="status">
-              {`Effect: ${
-                {
-                  blur: "Blur",
-                  grayscale: "Black & white",
-                  invert: "Invert",
-                  none: "None",
-                  sepia: "Sepia",
-                }[publishing.effect]
-              }`}
-            </span>
-          </VisuallyHidden>
           {changeVideoId !== undefined && (
             <Button
               className={styles.control}
