@@ -4,6 +4,7 @@ import { roomIdSchema } from "websocket-contract";
 import { SAMPLE_IMAGES } from "#/entities/puzzle/index.ts";
 import {
   createAdminClient,
+  createDebugMonitor,
   createPublishController,
   MEDIA_MODES,
   PuzzleAdminPage,
@@ -34,9 +35,11 @@ export const loader = ({ params, request }: Route.LoaderArgs) => {
 export const clientLoader = async ({ serverLoader }: Route.ClientLoaderArgs) => {
   const loaded = await serverLoader();
   const publisher = createPublishController(loaded.roomId);
+  const client = createAdminClient(loaded.roomId, publisher);
   return {
     ...loaded,
-    client: createAdminClient(loaded.roomId, publisher),
+    client,
+    debug: import.meta.env.KARAOKEBU_DEBUG === true ? createDebugMonitor(client, publisher) : null,
     publisher,
   };
 };

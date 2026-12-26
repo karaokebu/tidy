@@ -69,6 +69,8 @@ const openFrameEncoder = async ({
     throw new Error("Could not set up the canvas");
   }
   const encoder = openVideoEncoder(config, { onError, onFrame });
+  encoder.encode(ctx.canvas, 0, true);
+  await encoder.flush();
 
   return {
     close: encoder.close,
@@ -163,8 +165,12 @@ export const createWallEncoder = ({
         keyFrame: keyFrame || switching !== null,
       });
     },
-    prepare: async ({ layoutVersion, switchAt, tiles }: StreamPlan, source: SourceSize) => {
-      const wall = planWall(source, tiles, frameRate);
+    prepare: async (
+      { layoutVersion, switchAt, tiles }: StreamPlan,
+      source: SourceSize,
+      maxSide: number,
+    ) => {
+      const wall = planWall(source, tiles, { frameRate, maxSide });
       const layout: Layout = {
         encoder: null,
         layoutVersion,

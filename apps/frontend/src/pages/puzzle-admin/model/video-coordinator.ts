@@ -127,6 +127,7 @@ export const openVideoCoordinator = ({
   durationMs,
   frameRate,
   bitsPerPixel,
+  maxSide,
   onError,
 }: {
   file: File;
@@ -134,9 +135,10 @@ export const openVideoCoordinator = ({
   durationMs: number;
   frameRate: number;
   bitsPerPixel: number;
+  maxSide: number;
   onError: (error: unknown) => void;
 }) => {
-  const tiers = wallEncodings(size, frameRate, false);
+  const tiersFor = (side: number) => wallEncodings(size, { frameRate, maxSide: side }, false);
   const { groupMs } = STREAM_TIMING;
   const start = (candidates: WallEncoding[], startAtMs: number, hold: boolean) =>
     openPipeline(
@@ -152,18 +154,28 @@ export const openVideoCoordinator = ({
       onError,
     );
 
-  let active = start(tiers, 0, false);
+  let active = start(tiersFor(maxSide), 0, false);
+  let activeSide = maxSide;
+  let wantedSide = maxSide;
   let pending: { pipeline: Pipeline; startAtMs: number } | null = null;
   let wanted: WallEncoding[] | null = null;
   let retiring: Pipeline[] = [];
   let group: QueuedFrame[] = [];
   let leadMs: number = COORDINATOR.leadMs;
 
-  const changeTo = (candidates: WallEncoding[]) => {
+  const changeTo = (candidates: WallEncoding[] | null) => {
     pending?.pipeline.close();
     pending = null;
     wanted = candidates;
     ({ leadMs } = COORDINATOR);
+  };
+
+  const restart = (candidates: WallEncoding[]) => {
+    changeTo(null);
+    active.close();
+    active = start(candidates, 0, false);
+    activeSide = wantedSide;
+    group = [];
   };
 
   const schedule = ({ mediaAt, paused }: Playback) => {
@@ -178,10 +190,7 @@ export const openVideoCoordinator = ({
       return;
     }
     if (durationMs < COORDINATOR.leadMs + groupMs * 2) {
-      active.close();
-      active = start(wanted, 0, false);
-      wanted = null;
-      group = [];
+      restart(wanted);
     }
   };
 
@@ -190,6 +199,7 @@ export const openVideoCoordinator = ({
     retiring.push(active);
     active = next;
     active.release();
+    activeSide = wantedSide;
     pending = null;
     wanted = null;
     ({ leadMs } = COORDINATOR);
@@ -199,6 +209,7 @@ export const openVideoCoordinator = ({
     if (pending?.pipeline.closed()) {
       pending = null;
       wanted = null;
+      wantedSide = activeSide;
     }
     if (!pending || playback.mediaAt < pending.startAtMs) {
       return;
@@ -216,18 +227,26 @@ export const openVideoCoordinator = ({
   };
 
   const dropIfSlow = () => {
+    if (wanted) {
+      return;
+    }
     const current = active.size();
-    const smaller = current ? tiers.filter((tier) => area(tier.size) < area(current)) : [];
+    const smaller = current
+      ? tiersFor(activeSide).filter((tier) => area(tier.size) < area(current))
+      : [];
     if (active.takeSlow() && smaller.length > 0) {
       changeTo(smaller);
     }
   };
 
   return {
-    changeTier: (tier: WallEncoding) => {
-      const candidates = tiers.filter((candidate) => area(candidate.size) <= area(tier.size));
-      if (candidates.length > 0) {
-        changeTo(candidates);
+    changeQuality: (side: number, live: boolean) => {
+      const unchanged = side === wantedSide;
+      wantedSide = side;
+      if (!live && side !== activeSide) {
+        restart(tiersFor(side));
+      } else if (!unchanged) {
+        changeTo(side === activeSide ? null : tiersFor(side));
       }
     },
     close: () => {

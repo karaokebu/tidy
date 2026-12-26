@@ -10,7 +10,8 @@ import { z } from "zod";
 import { openPuzzleSocket } from "#/entities/puzzle/index.ts";
 import { readHostSecret } from "#/pages/puzzle-admin/model/admin-client.ts";
 import { createMediaClock } from "#/pages/puzzle-admin/model/media-clock.ts";
-import { recordMedia } from "#/pages/puzzle-admin/model/media-recording.ts";
+import { recordMedia, type MediaRecording } from "#/pages/puzzle-admin/model/media-recording.ts";
+import { paintPreview } from "#/pages/puzzle-admin/model/preview.ts";
 import { openStreamPublisher } from "#/pages/puzzle-admin/model/stream-publisher.ts";
 import {
   loadSampleVideo,
@@ -20,6 +21,7 @@ import {
   type SourceSize,
   type VideoCapture,
 } from "#/pages/puzzle-admin/model/video-capture.ts";
+import { VIDEO_QUALITIES, type VideoQuality } from "#/pages/puzzle-admin/model/video-quality.ts";
 import { createWallEncoder, type WallEncoder } from "#/pages/puzzle-admin/model/wall-encoder.ts";
 import { createCleanup } from "#/shared/lib/cleanup.ts";
 import { reportError } from "#/shared/lib/monitoring.ts";
@@ -39,6 +41,8 @@ export type PublishSnapshot = {
   source: SourceSize | null;
   kind: "camera" | "file" | null;
   paused: boolean;
+  quality: VideoQuality;
+  qualityFrom: "default" | "speed test" | "host";
   sound: boolean | null;
   crops: readonly TileCrop[];
 };
@@ -55,6 +59,7 @@ const startFormSchema = z.object({ source: z.enum(["camera", "file", "sample"]) 
 type Session = {
   capture: VideoCapture;
   encoder: WallEncoder;
+  recording: MediaRecording | null;
   still: boolean;
   stop: () => void;
 };
@@ -75,6 +80,8 @@ export const createPublishController = (roomId: string) => {
     paused: false,
     plan: null,
     progress: null,
+    quality: VIDEO_QUALITIES[1],
+    qualityFrom: "default",
     relayCat: null,
     relayUrl: null,
     room: "connecting",
@@ -101,12 +108,21 @@ export const createPublishController = (roomId: string) => {
   };
 
   const follow = (current: Session, plan: StreamPlan) => {
-    current.encoder.prepare(plan, current.capture.size()).catch((error: unknown) => {
+    const maxSide = current.still ? 3840 : store.getSnapshot().quality.maxSide;
+    current.recording?.video.changeQuality(maxSide, plan.tiles.length > 0);
+    current.encoder.prepare(plan, current.capture.size(), maxSide).catch((error: unknown) => {
       reportError("Failed to prepare the new crop plan", error);
       if (session === current) {
         fail(current.still, "Couldn't switch the layout");
       }
     });
+  };
+
+  const setQuality = (quality: VideoQuality, qualityFrom: "speed test" | "host") => {
+    update({ quality, qualityFrom });
+    if (session) {
+      follow(session, store.getSnapshot().plan ?? EMPTY_STREAM_PLAN);
+    }
   };
 
   const open = async (source: Source) => {
@@ -187,6 +203,7 @@ export const createPublishController = (roomId: string) => {
               ...timing,
               durationMs: capture.audible.duration * 1000,
               file: source.file,
+              maxSide: store.getSnapshot().quality.maxSide,
               onError: (error) => {
                 reportError("Could not encode the video ahead of time", error);
                 if (isCurrent()) {
@@ -286,6 +303,7 @@ export const createPublishController = (roomId: string) => {
       session = {
         capture,
         encoder,
+        recording,
         still,
         stop: cleanup.run,
       };
@@ -423,29 +441,20 @@ export const createPublishController = (roomId: string) => {
   };
 
   return {
-    attachSourcePreview: (canvas: HTMLCanvasElement) => {
-      const ctx = canvas.getContext("2d");
-      let frame = requestAnimationFrame(function loop() {
-        frame = requestAnimationFrame(loop);
-        if (!ctx || !session) {
-          return;
-        }
-        const { capture } = session;
-        const size = capture.size();
-        const shown = Math.round(canvas.clientWidth * window.devicePixelRatio);
-        const width = shown === 0 ? canvas.width : Math.min(size.width, shown);
-        const height = Math.round((size.height * width) / size.width);
-        if (canvas.width !== width || canvas.height !== height) {
-          canvas.width = width;
-          canvas.height = height;
-        }
-        ctx.drawImage(capture.image, 0, 0, width, height);
-      });
-      return () => {
-        cancelAnimationFrame(frame);
-      };
+    attachSourcePreview: (canvas: HTMLCanvasElement) =>
+      paintPreview(
+        canvas,
+        () => session && { image: session.capture.image, size: session.capture.size() },
+      ),
+    changeQuality: (quality: VideoQuality) => {
+      setQuality(quality, "host");
     },
     getSnapshot: store.getSnapshot,
+    lowerQuality: () => {
+      if (store.getSnapshot().qualityFrom === "default") {
+        setQuality(VIDEO_QUALITIES[0], "speed test");
+      }
+    },
     showStill,
     start,
     subscribe: store.subscribeWith(() => {

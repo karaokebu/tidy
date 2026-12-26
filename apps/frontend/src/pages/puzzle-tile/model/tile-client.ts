@@ -1,4 +1,4 @@
-import { ownPinches, pinchEdge, type Rect, type TimedVec } from "tiling-puzzle";
+import { ownPinches, pinchEdge, type Rect, type TimedVec, viewRect } from "tiling-puzzle";
 import { z } from "zod";
 
 import { createLetterTimer, openPuzzleSocket } from "#/entities/puzzle/index.ts";
@@ -16,6 +16,7 @@ import { openLiveMedia, type PuzzleMedia } from "#/pages/puzzle-tile/model/media
 import {
   cssToPhysicalMm,
   drawScene,
+  videoPxPerMm,
   hiddenTop,
   physicalInsets,
   physicalViewSize,
@@ -74,6 +75,7 @@ export const createTileClient = (roomId: string) => {
   let socket: RealtimeSocket<PuzzleClientMessage> | null = null;
   const clock = createServerClock();
   let media: { key: string; current: PuzzleMedia | null } | null = null;
+  let shownMedia: { width: number; height: number; region: Rect } | null = null;
   let regions: ReadonlyMap<number, Rect | null> = new Map();
   const strokes = new Map<number, { points: TimedVec[]; trailId: number; x: number; y: number }>();
   let trail: { trailId: number; x: number; y: number; at: number }[] = [];
@@ -384,6 +386,10 @@ export const createTileClient = (roomId: string) => {
           mediaFrame?.layoutVersion === null || mediaFrame?.layoutVersion === undefined
             ? null
             : (regions.get(mediaFrame.layoutVersion) ?? null);
+        shownMedia =
+          mediaFrame && region
+            ? { height: mediaFrame.height, region, width: mediaFrame.width }
+            : null;
         const { judgement } = state;
         const now = performance.now();
         trail = trail.filter((point) => now - point.at < TRAIL_LIFE_MS);
@@ -428,7 +434,26 @@ export const createTileClient = (roomId: string) => {
       update({ guided: true });
     },
     getSnapshot: store.getSnapshot,
-    inspect: () => ({ clock: clock.stats(), media: media?.current?.stats() ?? null }),
+    inspect: () => {
+      const { detection, state } = store.getSnapshot();
+      const self = state?.puzzle?.placements.find((p) => p.id === identity.id);
+      const spec = state?.tiles.find((t) => t.id === identity.id)?.spec;
+      const screen = currentScreen(detection);
+      const view = self && spec && viewRect(self, spec);
+      return {
+        clock: clock.stats(),
+        media: media?.current?.stats() ?? null,
+        picture:
+          shownMedia && view
+            ? {
+                frame: { height: shownMedia.height, width: shownMedia.width },
+                screenPxPerMm: screen.dpr / screen.mmPerPx,
+                videoPxPerMm: videoPxPerMm(view, shownMedia.region, shownMedia),
+                view: { height: view.height, width: view.width },
+              }
+            : null,
+      };
+    },
     subscribe,
     trackPointer: (
       phase: "down" | "move" | "up" | "cancel",

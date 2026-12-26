@@ -11,9 +11,10 @@ import {
 } from "@phosphor-icons/react";
 
 import { morphStageDialog } from "#/pages/puzzle-admin/model/stage-dialog.ts";
+import { qualitiesFor } from "#/pages/puzzle-admin/model/video-quality.ts";
 import styles from "#/pages/puzzle-admin/ui/StageDialog/StageDialog.module.css";
 import { StageView } from "#/pages/puzzle-admin/ui/StageView/index.ts";
-import { Button } from "#/shared/ui/index.ts";
+import { Button, VisuallyHidden } from "#/shared/ui/index.ts";
 
 import type {
   PublishController,
@@ -36,85 +37,109 @@ export const StageDialog = ({
   crops,
   playing,
   children,
-}: StageDialogProps) => (
-  <dialog
-    ref={ref}
-    className={styles.dialog}
-    data-portrait-source={
-      publishing.source && publishing.source.height > publishing.source.width ? "" : undefined
-    }
-    aria-label={publishing.kind === "camera" ? "Camera settings" : "Video settings"}
-    onCancel={(event) => {
-      event.preventDefault();
-      morphStageDialog(event.currentTarget, false);
-    }}
-  >
-    <StageView
-      publisher={publisher}
-      publishing={publishing}
-      label={publishing.kind === "camera" ? "Camera preview" : "Video preview"}
-      crops={crops}
-      footer={
-        <div className={styles.controls}>
-          {publishing.kind === "file" ? (
-            <Button
-              className={styles.control}
-              tooltip={publishing.paused ? "Play" : "Pause"}
-              onClick={() => {
-                publisher.togglePlayback();
-              }}
-            >
-              {publishing.paused ? (
-                <PlayIcon weight="bold" aria-hidden="true" />
-              ) : (
-                <PauseIcon weight="bold" aria-hidden="true" />
-              )}
-            </Button>
-          ) : (
-            <Button
-              className={styles.control}
-              tooltip={publishing.paused ? "Turn on the camera" : "Turn off the camera"}
-              onClick={() => {
-                publisher.togglePlayback();
-              }}
-            >
-              {publishing.paused ? (
-                <CameraIcon weight="bold" aria-hidden="true" />
-              ) : (
-                <CameraSlashIcon weight="bold" aria-hidden="true" />
-              )}
-            </Button>
-          )}
-          {playing && publishing.sound !== null && (
-            <Button
-              className={styles.control}
-              tooltip="Play the sound on the phones"
-              aria-pressed={publishing.sound}
-              onClick={() => {
-                publisher.toggleSound();
-              }}
-            >
-              {publishing.sound ? (
-                <SpeakerHighIcon weight="bold" aria-hidden="true" />
-              ) : (
-                <SpeakerSlashIcon weight="bold" aria-hidden="true" />
-              )}
-            </Button>
-          )}
-        </div>
+}: StageDialogProps) => {
+  const qualities =
+    publishing.kind === "file" && publishing.source ? qualitiesFor(publishing.source) : [];
+  const quality = qualities.includes(publishing.quality) ? publishing.quality : qualities.at(-1);
+
+  return (
+    <dialog
+      ref={ref}
+      className={styles.dialog}
+      data-portrait-source={
+        publishing.source && publishing.source.height > publishing.source.width ? "" : undefined
       }
+      aria-label={publishing.kind === "camera" ? "Camera settings" : "Video settings"}
+      onCancel={(event) => {
+        event.preventDefault();
+        morphStageDialog(event.currentTarget, false);
+      }}
     >
-      {children}
-      <button
-        type="button"
-        className={styles.shrink}
-        aria-label="Close"
-        onClick={(event) => {
-          morphStageDialog(event.currentTarget.closest("dialog"), false);
-        }}
+      <StageView
+        publisher={publisher}
+        publishing={publishing}
+        label={publishing.kind === "camera" ? "Camera preview" : "Video preview"}
+        crops={crops}
+        footer={
+          <div className={styles.controls}>
+            {publishing.kind === "file" ? (
+              <Button
+                className={styles.control}
+                tooltip={publishing.paused ? "Play" : "Pause"}
+                onClick={() => {
+                  publisher.togglePlayback();
+                }}
+              >
+                {publishing.paused ? (
+                  <PlayIcon weight="bold" aria-hidden="true" />
+                ) : (
+                  <PauseIcon weight="bold" aria-hidden="true" />
+                )}
+              </Button>
+            ) : (
+              <Button
+                className={styles.control}
+                tooltip={publishing.paused ? "Turn on the camera" : "Turn off the camera"}
+                onClick={() => {
+                  publisher.togglePlayback();
+                }}
+              >
+                {publishing.paused ? (
+                  <CameraIcon weight="bold" aria-hidden="true" />
+                ) : (
+                  <CameraSlashIcon weight="bold" aria-hidden="true" />
+                )}
+              </Button>
+            )}
+            {playing && publishing.sound !== null && (
+              <Button
+                className={styles.control}
+                tooltip="Play the sound on the phones"
+                aria-pressed={publishing.sound}
+                onClick={() => {
+                  publisher.toggleSound();
+                }}
+              >
+                {publishing.sound ? (
+                  <SpeakerHighIcon weight="bold" aria-hidden="true" />
+                ) : (
+                  <SpeakerSlashIcon weight="bold" aria-hidden="true" />
+                )}
+              </Button>
+            )}
+            {quality && (
+              <>
+                <Button
+                  className={styles.control}
+                  tooltip="Change quality"
+                  onClick={() => {
+                    publisher.changeQuality(
+                      qualities[(qualities.indexOf(quality) + 1) % qualities.length],
+                    );
+                  }}
+                >
+                  {quality.label}
+                </Button>
+                <VisuallyHidden>
+                  <span role="status">{`Quality: ${quality.label}`}</span>
+                </VisuallyHidden>
+              </>
+            )}
+          </div>
+        }
       >
-        <ArrowsInSimpleIcon weight="bold" aria-hidden="true" />
-      </button>
-    </StageView>
-  </dialog>
-);
+        {children}
+        <button
+          type="button"
+          className={styles.shrink}
+          aria-label="Close"
+          onClick={(event) => {
+            morphStageDialog(event.currentTarget.closest("dialog"), false);
+          }}
+        >
+          <ArrowsInSimpleIcon weight="bold" aria-hidden="true" />
+        </button>
+      </StageView>
+    </dialog>
+  );
+};

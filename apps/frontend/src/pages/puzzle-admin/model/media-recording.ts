@@ -130,6 +130,7 @@ export const recordMedia = ({
   durationMs,
   frameRate,
   bitsPerPixel,
+  maxSide,
   onError,
   onSoundless,
 }: {
@@ -138,6 +139,7 @@ export const recordMedia = ({
   durationMs: number;
   frameRate: number;
   bitsPerPixel: number;
+  maxSide: number;
   onError: (error: unknown) => void;
   onSoundless: () => void;
 }) => {
@@ -147,7 +149,15 @@ export const recordMedia = ({
   cleanup.add(() => {
     input.dispose();
   });
-  const video = openVideoCoordinator({ bitsPerPixel, durationMs, file, frameRate, onError, size });
+  const video = openVideoCoordinator({
+    bitsPerPixel,
+    durationMs,
+    file,
+    frameRate,
+    maxSide,
+    onError,
+    size,
+  });
   cleanup.add(video.close);
 
   const recordAudio = async () => {
@@ -234,3 +244,5 @@ export const recordMedia = ({
     video,
   };
 };
+
+export type MediaRecording = ReturnType<typeof recordMedia>;

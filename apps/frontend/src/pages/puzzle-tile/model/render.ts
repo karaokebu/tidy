@@ -321,6 +321,9 @@ export const wallRect = (view: Rect, region: Rect): Rect => {
   return { height, width, x: view.x - region.x * width, y: view.y - region.y * height };
 };
 
+export const videoPxPerMm = (view: Rect, region: Rect, frame: { width: number; height: number }) =>
+  frame.width / fitImage(wallRect(view, region), frame, "cover").width;
+
 export const drawScene = (ctx: CanvasRenderingContext2D, screen: Screen, scene: Scene) => {
   const { cssWidth, cssHeight, dpr, angle, mmPerPx } = screen;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);

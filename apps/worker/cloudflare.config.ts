@@ -28,6 +28,10 @@ export default defineConfig(() => ({
         namespace: isProduction ? "1001" : "1002",
         simple: { limit: 120, period: 60 },
       }),
+      SPEED_TEST_LIMIT: bindings.rateLimit({
+        namespace: isProduction ? "1007" : "1008",
+        simple: { limit: 300, period: 60 },
+      }),
     },
     exports: {
       PuzzleRoom: exports.durableObject({ storage: "sqlite" }),

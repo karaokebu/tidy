@@ -11,6 +11,12 @@ export type DebugSample = {
   frames: number;
   clock: { offsetMs: number; rttMs: number | null };
   media: FrameDecoderStats | null;
+  picture: {
+    frame: Size;
+    view: Size;
+    videoPxPerMm: number;
+    screenPxPerMm: number;
+  } | null;
   network: NetworkInfo | null;
   tile: {
     id: string;
@@ -32,7 +38,20 @@ export type DebugSample = {
 
 type Size = { width: number; height: number };
 
+type Picture = NonNullable<DebugSample["picture"]>;
+
 const size = ({ width, height }: Size) => `${Math.round(width)}×${Math.round(height)}`;
+
+const qualityLabel = ({ width, height }: Size) => {
+  const side = Math.max(width, height, Math.sqrt((width * height * 16) / 9));
+  return side <= 1300 ? "HD" : side <= 2600 ? "2K" : "4K";
+};
+
+const pictureValue = ({ frame, view, videoPxPerMm, screenPxPerMm }: Picture) => {
+  const own = { height: view.height * videoPxPerMm, width: view.width * videoPxPerMm };
+  const detail = Math.round((videoPxPerMm / screenPxPerMm) * 100);
+  return `${qualityLabel(frame)} · own part ${size(own)} (${detail}% of screen)`;
+};
 
 export type DebugRow = { label: string; value: string };
 
@@ -80,6 +99,7 @@ export const debugRows = (sample: DebugSample, previous: DebugSample | null): De
       label: "video",
       value: media ? `${media.codec ?? "–"} · ${kbps.toFixed(0)}kbps` : "–",
     },
+    { label: "quality", value: sample.picture ? pictureValue(sample.picture) : "–" },
     {
       label: "ws",
       value: `${tile.status} · rtt ${ms(clock.rttMs)} · offset ${clock.offsetMs >= 0 ? "+" : ""}${ms(clock.offsetMs)}`,
@@ -208,7 +228,7 @@ export const createDebugMonitor = (client: TileClient) => {
         focused = !focused;
         record(focused ? "has focus" : "lost focus");
       }
-      const { clock, media } = client.inspect();
+      const { clock, media, picture } = client.inspect();
       const { status, state, mediaStatus, device, screenAngle } = client.getSnapshot();
       const current: DebugSample = {
         at: performance.now(),
@@ -216,6 +236,7 @@ export const createDebugMonitor = (client: TileClient) => {
         frames,
         media,
         network: (navigator as Navigator & { connection?: NetworkInfo }).connection ?? null,
+        picture,
         serverNow: clock.now,
         tile: {
           angle: screenAngle,
