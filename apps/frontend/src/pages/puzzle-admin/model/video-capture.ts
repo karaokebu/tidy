@@ -10,22 +10,14 @@ export type VideoCapture = {
   playback: { toggle: () => Promise<void>; paused: () => boolean; rewind: () => void };
 };
 
-export const openCamera = async (frameRate: number): Promise<VideoCapture> => {
+export const openDevice = async (
+  kind: "camera" | "screen",
+  frameRate: number,
+  onEnded: () => void,
+): Promise<VideoCapture> => {
   const video = document.createElement("video");
   video.muted = true;
   video.playsInline = true;
-  const turnOn = async () => {
-    video.srcObject = await navigator.mediaDevices.getUserMedia({
-      audio: false,
-      video: {
-        facingMode: "environment",
-        frameRate,
-        height: { ideal: 1080 },
-        width: { ideal: 1920 },
-      },
-    });
-    await video.play();
-  };
   const turnOff = () => {
     if (video.srcObject instanceof MediaStream) {
       for (const track of video.srcObject.getTracks()) {
@@ -33,6 +25,29 @@ export const openCamera = async (frameRate: number): Promise<VideoCapture> => {
       }
     }
     video.srcObject = null;
+  };
+  const turnOn = async () => {
+    const stream = await (kind === "screen"
+      ? navigator.mediaDevices.getDisplayMedia({ audio: false, video: { frameRate } })
+      : navigator.mediaDevices.getUserMedia({
+          audio: false,
+          video: {
+            facingMode: "environment",
+            frameRate,
+            height: { ideal: 1080 },
+            width: { ideal: 1920 },
+          },
+        }));
+    for (const track of stream.getVideoTracks()) {
+      track.addEventListener("ended", () => {
+        if (video.srcObject === stream) {
+          turnOff();
+          onEnded();
+        }
+      });
+    }
+    video.srcObject = stream;
+    await video.play();
   };
   await turnOn();
   let size: SourceSize = { height: video.videoHeight, width: video.videoWidth };

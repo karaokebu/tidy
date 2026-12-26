@@ -13,7 +13,7 @@ import { openAudioCapture } from "#/pages/puzzle-admin/model/audio-capture.ts";
 import { openStreamPublisher } from "#/pages/puzzle-admin/model/stream-publisher.ts";
 import {
   loadSampleVideo,
-  openCamera,
+  openDevice,
   openFile,
   openStill,
   type SourceSize,
@@ -39,7 +39,7 @@ export type PublishSnapshot = {
   relayUrl: string | null;
   relayCat: string | null;
   source: SourceSize | null;
-  kind: "camera" | "file" | null;
+  kind: "camera" | "file" | "screen" | null;
   paused: boolean;
   sound: boolean | null;
   crops: readonly TileCrop[];
@@ -50,9 +50,12 @@ const TIMING = {
   video: { bitsPerPixel: 0.045, frameRate: 60 },
 } as const;
 
-type Source = { kind: "camera" } | { kind: "file"; file: File } | { kind: "still"; url: string };
+type Source =
+  | { kind: "camera" | "screen" }
+  | { kind: "file"; file: File }
+  | { kind: "still"; url: string };
 
-const startFormSchema = z.object({ source: z.enum(["camera", "file", "sample"]) });
+const startFormSchema = z.object({ source: z.enum(["camera", "file", "sample", "screen"]) });
 
 type Session = {
   capture: VideoCapture;
@@ -129,7 +132,12 @@ export const createPublishController = (roomId: string) => {
         ? openFile(source.file)
         : source.kind === "still"
           ? openStill(source.url)
-          : openCamera(timing.frameRate));
+          : openDevice(source.kind, timing.frameRate, () => {
+              if (isCurrent()) {
+                update({ paused: true });
+                announce?.(false);
+              }
+            }));
       cleanup.add(capture.stop);
 
       const relay: {
@@ -315,14 +323,17 @@ export const createPublishController = (roomId: string) => {
       announce?.(true);
       return "";
     } catch (error) {
-      reportError("Failed to start publishing", error);
       cleanup.run();
+      const reason = error instanceof DOMException ? error.name : "";
+      if (source.kind === "screen" && reason === "NotAllowedError") {
+        update({ status: "idle" });
+        return "";
+      }
+      reportError("Failed to start publishing", error);
       if (!still) {
         update({ status: "failed" });
       }
-      return source.kind === "file" &&
-        error instanceof DOMException &&
-        error.name === "NotSupportedError"
+      return source.kind === "file" && reason === "NotSupportedError"
         ? "This device can't play it. Try another one."
         : "Couldn't start the stream";
     }
@@ -489,7 +500,7 @@ export const createPublishController = (roomId: string) => {
           }
           const paused = current.capture.playback.paused();
           update({ paused });
-          if (store.getSnapshot().kind === "camera") {
+          if (store.getSnapshot().kind !== "file") {
             announce?.(!paused);
           }
         })

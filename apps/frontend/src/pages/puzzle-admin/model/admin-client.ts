@@ -17,7 +17,7 @@ import { createStore } from "#/shared/lib/store.ts";
 import type { PublishController } from "#/pages/puzzle-admin/model/publish-controller.ts";
 import type { ConnectionStatus, RealtimeSocket } from "#/shared/lib/realtime.ts";
 
-export const MEDIA_MODES = ["picture", "video", "camera"] as const;
+export const MEDIA_MODES = ["screen", "picture", "video", "camera"] as const;
 
 export type AdminSnapshot = {
   status: ConnectionStatus;

@@ -48,6 +48,7 @@ type PuzzleAdminPageProps = {
   chosenMode: (typeof MEDIA_MODES)[number] | null;
   gathering: boolean;
   image: string | null;
+  screenCapture: boolean;
 };
 
 export const PuzzleAdminPage = ({
@@ -58,6 +59,7 @@ export const PuzzleAdminPage = ({
   chosenMode,
   gathering,
   image,
+  screenCapture,
 }: PuzzleAdminPageProps) => {
   const admin = useDeferredValue(useSyncExternalStore(client.subscribe, client.getSnapshot));
   const publishing = useSyncExternalStore(publisher.subscribe, publisher.getSnapshot);
@@ -94,7 +96,7 @@ export const PuzzleAdminPage = ({
   );
   const { state } = admin;
   const phase = state?.phase ?? "lobby";
-  const modeSource = mode === "video" ? "file" : "camera";
+  const modeSource = mode === "video" ? "file" : mode === "screen" ? "screen" : "camera";
   const source = phase === "lobby" ? modeSource : (publishing.kind ?? modeSource);
   const live = publishing.status === "live" && publishing.kind === source;
   const connected = state?.tiles.filter((t) => t.connected) ?? [];
@@ -191,12 +193,15 @@ export const PuzzleAdminPage = ({
                   media: {
                     camera: "Use the camera",
                     picture: "Choose a picture",
+                    screen: "Choose a screen",
                     video: "Choose a video",
                   }[mode ?? "picture"],
                   playing: sourceLost
-                    ? source === "file"
-                      ? "Choose a video"
-                      : "Use the camera"
+                    ? {
+                        camera: "Use the camera",
+                        file: "Choose a video",
+                        screen: "Choose a screen",
+                      }[source]
                     : "Line up & connect",
                 }[view]
               }
@@ -215,8 +220,8 @@ export const PuzzleAdminPage = ({
               to={
                 mode === "picture"
                   ? `${adminPath}/picture?${new URLSearchParams({ image: image ?? "" })}`
-                  : mode === "video"
-                    ? `${adminPath}/video`
+                  : mode === "video" || mode === "screen"
+                    ? `${adminPath}/${mode}`
                     : adminPath
               }
             />
@@ -241,9 +246,9 @@ export const PuzzleAdminPage = ({
                 Next
               </Button>
             )}
-            {view === "media" && mode === "video" && live && (
+            {view === "media" && (mode === "video" || mode === "screen") && live && (
               <Button
-                to={`${adminPath}/video/gather`}
+                to={`${adminPath}/${mode}/gather`}
                 variant="primary"
                 icon={<CaretRightIcon weight="bold" aria-hidden="true" />}
               >
@@ -337,10 +342,13 @@ export const PuzzleAdminPage = ({
           </>
         )}
 
-        {view === "choose" && <KindChoices adminPath={adminPath} />}
+        {view === "choose" && <KindChoices adminPath={adminPath} screenCapture={screenCapture} />}
 
         {view === "media" && mode === "video" && (
           <LiveSource key={mode} publisher={publisher} publishing={publishing} source="file" />
+        )}
+        {view === "media" && mode === "screen" && (
+          <LiveSource key={mode} publisher={publisher} publishing={publishing} source="screen" />
         )}
         {view === "media" && mode === "camera" && (
           <>
