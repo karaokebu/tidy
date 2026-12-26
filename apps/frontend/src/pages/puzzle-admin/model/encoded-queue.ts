@@ -9,13 +9,14 @@ const READ = { backMs: 500, joinMs: 40, lostMs: 500 } as const;
 type Place = { inHead: boolean; index: number; at: number };
 
 export const createEncodedQueue = ({
-  headEndMs,
+  headEndMs: firstHeadEndMs,
   lookaheadBytes,
 }: {
   headEndMs: number;
   lookaheadBytes: number;
 }) => {
-  const head: QueuedFrame[] = [];
+  let headEndMs = firstHeadEndMs;
+  let head: QueuedFrame[] = [];
   let headDone = false;
   let lookahead: QueuedFrame[] = [];
   let bytes = 0;
@@ -69,6 +70,16 @@ export const createEncodedQueue = ({
   };
 
   return {
+    clear: (nextHeadEndMs: number) => {
+      headEndMs = nextHeadEndMs;
+      head = [];
+      headDone = false;
+      lookahead = [];
+      bytes = 0;
+      generation += 1;
+      place = null;
+      overrun = false;
+    },
     enqueue: (frame: QueuedFrame, from: number) => {
       if (from !== generation) {
         return;
@@ -85,6 +96,7 @@ export const createEncodedQueue = ({
     },
     enqueueable: () => !headDone || bytes < lookaheadBytes,
     generation: () => generation,
+    lapStart: () => (headDone ? headEndMs : 0),
     read: (mediaAt: number): QueuedFrame[] => {
       if (mediaAt + READ.backMs < lastMediaAt) {
         const lap = lookahead.findIndex((frame) => isLapStart(frame));

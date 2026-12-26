@@ -130,4 +130,23 @@ describe("createEncodedQueue", () => {
     queue.read(1950);
     expect(queue.read(2050)).toEqual([]);
   });
+
+  it("clears the head too, and takes frames from the start again under a new head length", () => {
+    const queue = createEncodedQueue({ headEndMs: 2000, lookaheadBytes: 1000 });
+    fill(queue, [0, 4000]);
+    queue.read(0);
+    queue.read(2500);
+    queue.clear(4000);
+    expect(queue.generation()).toBe(1);
+    expect(queue.lapStart()).toBe(0);
+    expect(queue.read(2600)).toEqual([]);
+    fill(queue, [0, 1000], 0);
+    expect(queue.read(0)).toEqual([]);
+    fill(queue, [0, 4200]);
+    expect(queue.enqueueable()).toBe(true);
+    expect(times(queue.read(10))).toEqual([0]);
+    expect(times(queue.read(3950)).at(-1)).toBe(3900);
+    expect(times(queue.read(4100))).toEqual([4000, 4100]);
+    expect(queue.lapStart()).toBe(4000);
+  });
 });

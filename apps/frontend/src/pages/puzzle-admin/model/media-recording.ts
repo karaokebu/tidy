@@ -107,7 +107,7 @@ const fillByLaps = async <Sample>({
     if (ending.reason === "end" && headEndMs >= durationMs) {
       return "done";
     }
-    from = headEndMs;
+    from = queue.lapStart();
   }
   return "stopped";
 };
@@ -258,11 +258,15 @@ export const recordMedia = ({
         return;
       }
       const headEndMs = headEndFor(RECORDING.videoBudgetBytes, config.bitrate ?? 1);
-      const queue = createEncodedQueue({
-        headEndMs,
-        lookaheadBytes: RECORDING.videoBudgetBytes / 2,
-      });
-      queues.video = queue;
+      if (queues.video) {
+        queues.video.clear(headEndMs);
+      } else {
+        queues.video = createEncodedQueue({
+          headEndMs,
+          lookaheadBytes: RECORDING.videoBudgetBytes / 2,
+        });
+      }
+      const queue = queues.video;
       const failure: { error: unknown } = { error: null };
       const smaller = tiers.filter(
         (tier) => tier.size.width * tier.size.height < config.width * config.height,
