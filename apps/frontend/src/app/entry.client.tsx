@@ -19,6 +19,21 @@ if (newRelic.success) {
   });
 }
 
+const STALE_RELOAD_KEY = "stale-chunk-reloaded-at";
+window.addEventListener("vite:preloadError", (event) => {
+  const lastReload = z.coerce
+    .number()
+    .catch(0)
+    .parse(sessionStorage.getItem(STALE_RELOAD_KEY) ?? 0);
+  if (Date.now() - lastReload < 30_000) {
+    return;
+  }
+  event.preventDefault();
+  reportError("Reloading after a newer build replaced this one", event.payload);
+  sessionStorage.setItem(STALE_RELOAD_KEY, String(Date.now()));
+  window.location.reload();
+});
+
 startTransition(() => {
   hydrateRoot(
     document,
