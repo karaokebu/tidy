@@ -14,8 +14,8 @@ import {
 
 import type { QueuedFrame } from "#/pages/puzzle-admin/model/encoded-queue.ts";
 import type { MediaClock } from "#/pages/puzzle-admin/model/media-clock.ts";
-import type { MediaRecording } from "#/pages/puzzle-admin/model/media-recording.ts";
 import type { SourceSize } from "#/pages/puzzle-admin/model/video-capture.ts";
+import type { VideoCoordinator } from "#/pages/puzzle-admin/model/video-coordinator.ts";
 import type { StreamFrame } from "#/shared/lib/moq/index.ts";
 
 type EncodeRequest = {
@@ -43,7 +43,7 @@ type Layout = {
 type WallEncoderOptions = {
   frameRate: number;
   bitsPerPixel: number;
-  recording: MediaRecording["video"] | null;
+  recording: VideoCoordinator | null;
   clock: MediaClock;
   onFrame: (frame: StreamFrame) => void;
   onSwitch: (tiles: readonly TileCrop[]) => void;
@@ -131,18 +131,7 @@ export const createWallEncoder = ({
       pending = null;
     },
     encode: ({ image, source, capturedAt, keyFrame, playback }: EncodeRequest) => {
-      const recorded = recording && playback ? recording.read(playback.mediaAt) : [];
-      const due = pending?.ready && capturedAt >= pending.switchAt ? pending : null;
-      const joinAt = recorded.findLastIndex((frame) => frame.key);
-      const waitsForKey =
-        due?.encoder === null &&
-        due.tiles.length > 0 &&
-        active?.encoder !== null &&
-        active?.source === source &&
-        playback?.paused === false &&
-        joinAt === -1;
-      const switching = waitsForKey ? null : due;
-      const fromLive = switching !== null && (active?.encoder ?? null) !== null;
+      const switching = pending?.ready && capturedAt >= pending.switchAt ? pending : null;
       if (switching) {
         active?.encoder?.close();
         active = switching;
@@ -152,9 +141,9 @@ export const createWallEncoder = ({
       if (!active || active.tiles.length === 0 || active.source !== source) {
         return;
       }
-      if (recording && playback && !active.encoder) {
+      if (recording && playback) {
         const { mediaAt, paused } = playback;
-        sendRecorded(recorded.slice(fromLive ? Math.max(joinAt, 0) : 0), active, (frame) =>
+        sendRecorded(recording.read(playback), active, (frame) =>
           clock.capturedAt(
             { capturedAt, mediaAt },
             frame.mediaAt,
@@ -170,9 +159,8 @@ export const createWallEncoder = ({
       if (!active.encoder) {
         return;
       }
-      lastAt = Math.max(capturedAt, lastAt + 1);
       active.encoder.encode({
-        capturedAt: lastAt,
+        capturedAt,
         image,
         keyFrame: keyFrame || switching !== null,
       });
@@ -194,7 +182,7 @@ export const createWallEncoder = ({
       pending?.encoder?.close();
       pending = layout;
       const encoder =
-        wall && recording?.maxSide() !== maxSide
+        wall && !recording
           ? await openFrameEncoder({
               bitsPerPixel,
               onError,

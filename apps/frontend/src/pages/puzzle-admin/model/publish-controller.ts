@@ -109,9 +109,7 @@ export const createPublishController = (roomId: string) => {
 
   const follow = (current: Session, plan: StreamPlan) => {
     const maxSide = current.still ? 3840 : store.getSnapshot().quality.maxSide;
-    if (plan.tiles.length === 0) {
-      current.recording?.select(maxSide);
-    }
+    current.recording?.video.changeQuality(maxSide, plan.tiles.length > 0);
     current.encoder.prepare(plan, current.capture.size(), maxSide).catch((error: unknown) => {
       reportError("Failed to prepare the new crop plan", error);
       if (session === current) {

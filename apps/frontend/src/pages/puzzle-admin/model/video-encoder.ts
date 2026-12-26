@@ -4,7 +4,7 @@ import type { WallEncoding } from "tiling-puzzle";
 
 export type EncodedFrame = {
   capturedAt: number;
-  data: Uint8Array;
+  data: Uint8Array<ArrayBuffer>;
   key: boolean;
   setup: Omit<DecoderSetup, "layoutVersion"> | null;
 };
