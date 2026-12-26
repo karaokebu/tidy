@@ -1,4 +1,10 @@
-import { planWall, type StreamPlan, type TileCrop, type WallCrop } from "tiling-puzzle";
+import {
+  planWall,
+  STREAM_TIMING,
+  type StreamPlan,
+  type TileCrop,
+  type WallCrop,
+} from "tiling-puzzle";
 
 import {
   openVideoEncoder,
@@ -6,7 +12,9 @@ import {
   type EncodedFrame,
 } from "#/pages/puzzle-admin/model/video-encoder.ts";
 
-import type { RecordingPlayer } from "#/pages/puzzle-admin/model/recording-player.ts";
+import type { QueuedFrame } from "#/pages/puzzle-admin/model/encoded-queue.ts";
+import type { MediaClock } from "#/pages/puzzle-admin/model/media-clock.ts";
+import type { MediaRecording } from "#/pages/puzzle-admin/model/media-recording.ts";
 import type { SourceSize } from "#/pages/puzzle-admin/model/video-capture.ts";
 import type { StreamFrame } from "#/shared/lib/moq/index.ts";
 
@@ -15,7 +23,7 @@ type EncodeRequest = {
   source: SourceSize;
   capturedAt: number;
   keyFrame: boolean;
-  recorded: { player: RecordingPlayer; mediaAt: number } | null;
+  playback: { mediaAt: number; paused: boolean } | null;
 };
 
 type FrameEncoder = {
@@ -35,10 +43,14 @@ type Layout = {
 type WallEncoderOptions = {
   frameRate: number;
   bitsPerPixel: number;
+  recording: MediaRecording["video"] | null;
+  clock: MediaClock;
   onFrame: (frame: StreamFrame) => void;
   onSwitch: (tiles: readonly TileCrop[]) => void;
   onError: (error: unknown) => void;
 };
+
+const RESYNC_MS = 40;
 
 const openFrameEncoder = async ({
   wall: { source, encodings },
@@ -85,61 +97,84 @@ const openFrameEncoder = async ({
 export const createWallEncoder = ({
   frameRate,
   bitsPerPixel,
+  recording,
+  clock,
   onFrame,
   onSwitch,
   onError,
 }: WallEncoderOptions) => {
   let active: Layout | null = null;
   let pending: Layout | null = null;
-  let liveFrom = 0;
   let lastAt = 0;
+  let replayedAt = -Infinity;
 
   const send = ({ capturedAt, data, setup }: EncodedFrame, { layoutVersion }: Layout) => {
     onFrame({ capturedAt, data, setup: setup && { ...setup, layoutVersion } });
   };
 
+  const sendRecorded = (
+    frames: readonly QueuedFrame[],
+    layout: Layout,
+    stamp: (frame: QueuedFrame) => number,
+  ) => {
+    for (const frame of frames) {
+      lastAt = Math.max(stamp(frame), lastAt + 1);
+      send({ ...frame, capturedAt: lastAt }, layout);
+    }
+  };
+
   return {
-    busy: () => Boolean(active?.encoder) && liveFrom !== Infinity,
     close: () => {
       active?.encoder?.close();
       pending?.encoder?.close();
       active = null;
       pending = null;
     },
-    encode: ({ image, source, capturedAt, keyFrame, recorded }: EncodeRequest) => {
-      const switching = pending?.ready && capturedAt >= pending.switchAt ? pending : null;
+    encode: ({ image, source, capturedAt, keyFrame, playback }: EncodeRequest) => {
+      const recorded = recording && playback ? recording.read(playback.mediaAt) : [];
+      const due = pending?.ready && capturedAt >= pending.switchAt ? pending : null;
+      const joinAt = recorded.findLastIndex((frame) => frame.key);
+      const waitsForKey =
+        due?.encoder === null &&
+        due.tiles.length > 0 &&
+        active?.encoder !== null &&
+        active?.source === source &&
+        playback?.paused === false &&
+        joinAt === -1;
+      const switching = waitsForKey ? null : due;
+      const fromLive = switching !== null && (active?.encoder ?? null) !== null;
       if (switching) {
         active?.encoder?.close();
         active = switching;
         pending = null;
         onSwitch(switching.tiles);
       }
-      if (!active?.encoder || active.source !== source) {
+      if (!active || active.tiles.length === 0 || active.source !== source) {
         return;
       }
-      const wasRecorded = liveFrom === Infinity;
-      const frames = recorded?.player.take({
-        after: lastAt,
-        capturedAt,
-        continuing: wasRecorded && !switching,
-        mediaAt: recorded.mediaAt,
-      });
-      if (frames) {
-        liveFrom = Infinity;
-        for (const frame of frames) {
-          lastAt = frame.capturedAt;
-          send(frame, active);
+      if (recording && playback && !active.encoder) {
+        const { mediaAt, paused } = playback;
+        sendRecorded(recorded.slice(fromLive ? Math.max(joinAt, 0) : 0), active, (frame) =>
+          clock.capturedAt(
+            { capturedAt, mediaAt },
+            frame.mediaAt,
+            frame.key ? RESYNC_MS : Infinity,
+          ),
+        );
+        if (paused && (switching || capturedAt - replayedAt >= STREAM_TIMING.groupMs)) {
+          replayedAt = capturedAt;
+          sendRecorded(recording.replay(), active, () => 0);
         }
         return;
       }
-      if (wasRecorded) {
-        liveFrom = capturedAt;
+      if (!active.encoder) {
+        return;
       }
-      lastAt = capturedAt;
+      lastAt = Math.max(capturedAt, lastAt + 1);
       active.encoder.encode({
-        capturedAt,
+        capturedAt: lastAt,
         image,
-        keyFrame: keyFrame || switching !== null || wasRecorded,
+        keyFrame: keyFrame || switching !== null,
       });
     },
     prepare: async (
@@ -158,25 +193,25 @@ export const createWallEncoder = ({
       };
       pending?.encoder?.close();
       pending = layout;
-      const encoder = wall
-        ? await openFrameEncoder({
-            bitsPerPixel,
-            onError,
-            onFrame: (frame) => {
-              if (active === layout && frame.capturedAt > liveFrom - 1) {
-                send(frame, layout);
-              }
-            },
-            wall,
-          })
-        : null;
+      const encoder =
+        wall && recording?.maxSide() !== maxSide
+          ? await openFrameEncoder({
+              bitsPerPixel,
+              onError,
+              onFrame: (frame) => {
+                if (active === layout) {
+                  send(frame, layout);
+                }
+              },
+              wall,
+            })
+          : null;
       if (pending !== layout) {
         encoder?.close();
-        return false;
+        return;
       }
       layout.encoder = encoder;
       layout.ready = true;
-      return true;
     },
   };
 };
