@@ -448,6 +448,10 @@ export const createPublishController = (roomId: string) => {
       setQuality(quality, "host");
     },
     getSnapshot: store.getSnapshot,
+    inspect: () => ({
+      image: session?.capture.image ?? null,
+      recording: session?.recorder?.progress() ?? null,
+    }),
     lowerQuality: () => {
       if (store.getSnapshot().qualityFrom === "default") {
         setQuality(VIDEO_QUALITIES[0], "speed test");
