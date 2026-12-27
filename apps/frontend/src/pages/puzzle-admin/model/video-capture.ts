@@ -120,11 +120,13 @@ export const openStill = async (url: string): Promise<VideoCapture> => {
   };
 };
 
+export const SAMPLE_VIDEO_URL = "https://assets.tidy.stream/big-buck-bunny.mp4";
+
 export const loadSampleVideo = async (
   signal: AbortSignal,
   onProgress: (ratio: number | null) => void,
 ) => {
-  const response = await fetch("https://assets.tidy.stream/big-buck-bunny.mp4", { signal });
+  const response = await fetch(SAMPLE_VIDEO_URL, { signal });
   if (!response.ok || !response.body) {
     throw new Error(`The sample video responded with ${response.status}`);
   }

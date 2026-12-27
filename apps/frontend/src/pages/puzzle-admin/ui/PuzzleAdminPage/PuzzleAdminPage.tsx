@@ -30,6 +30,7 @@ import { VideoChoices } from "#/pages/puzzle-admin/ui/VideoChoices/index.ts";
 import {
   BackButton,
   Button,
+  DebugOverlay,
   GlassDialog,
   Ink,
   VisuallyHidden,
@@ -39,6 +40,7 @@ import {
 import { HelpButton } from "#/widgets/how-to-play/index.ts";
 
 import type { AdminClient, MEDIA_MODES } from "#/pages/puzzle-admin/model/admin-client.ts";
+import type { DebugMonitor } from "#/pages/puzzle-admin/model/debug-stats.ts";
 import type { PublishController } from "#/pages/puzzle-admin/model/publish-controller.ts";
 
 type PuzzleAdminPageProps = {
@@ -46,6 +48,7 @@ type PuzzleAdminPageProps = {
   joinUrl: string;
   client: AdminClient;
   publisher: PublishController;
+  debug: DebugMonitor | null;
   chosenMode: (typeof MEDIA_MODES)[number] | null;
   gathering: boolean;
   image: string | null;
@@ -56,6 +59,7 @@ export const PuzzleAdminPage = ({
   joinUrl,
   client,
   publisher,
+  debug,
   chosenMode,
   gathering,
   image,
@@ -476,6 +480,7 @@ export const PuzzleAdminPage = ({
             .join(" ")}
         </VisuallyHidden>
       </LiveStatus>
+      {debug && <DebugOverlay monitor={debug} />}
       {upload.message !== "" && (
         <UploadErrorDialog
           key={upload.at}

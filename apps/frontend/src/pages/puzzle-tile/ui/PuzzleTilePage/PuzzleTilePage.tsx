@@ -8,13 +8,13 @@ import { CARD_SHORT_SIDE_MM } from "#/pages/puzzle-tile/model/device-catalog.ts"
 import { setupStepOf } from "#/pages/puzzle-tile/model/setup-step.ts";
 import { AddToHomeScreen } from "#/pages/puzzle-tile/ui/AddToHomeScreen/index.ts";
 import { CardCalibration } from "#/pages/puzzle-tile/ui/CardCalibration/index.ts";
-import { DebugOverlay } from "#/pages/puzzle-tile/ui/DebugOverlay/index.ts";
 import styles from "#/pages/puzzle-tile/ui/PuzzleTilePage/PuzzleTilePage.module.css";
 import { APP_NAME } from "#/shared/config/index.ts";
 import {
   BackButton,
   Button,
   ClayBadge,
+  DebugOverlay,
   DrawnArrow,
   HomeButton,
   Ink,

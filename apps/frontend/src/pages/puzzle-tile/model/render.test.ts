@@ -75,7 +75,7 @@ describe("wallRect", () => {
 
   it("lines a full video frame up with the part the host cuts for each device", () => {
     const source = { height: 1080, width: 1920 };
-    const crops = planWall(source, tiles, 60)?.tiles ?? [];
+    const crops = planWall(source, tiles, { frameRate: 60, maxSide: 3840 })?.tiles ?? [];
     expect(crops).toHaveLength(3);
     for (const [index, { placement }] of tiles.entries()) {
       const region = wallRegion(tiles, placement.id);

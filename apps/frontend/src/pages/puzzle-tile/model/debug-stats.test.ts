@@ -22,6 +22,7 @@ const sample = (overrides: Partial<DebugSample>): DebugSample => ({
   frames: 0,
   media: null,
   network: null,
+  picture: null,
   serverNow: Date.UTC(2026, 0, 1, 12, 34, 56, 789),
   tile: {
     angle: 90,
@@ -82,6 +83,32 @@ describe("debugRows", () => {
     const { view } = sample({});
     const unsupported = debugRows(sample({ view: { ...view, visual: null } }), null);
     expect(valueOf(unsupported, "view")).toBe("layout 1180×682 · visual –");
+  });
+});
+
+const qualityOf = (width: number, height: number) => {
+  const picture = {
+    frame: { height, width },
+    screenPxPerMm: 18,
+    videoPxPerMm: 9,
+    view: { height: 140, width: 65 },
+  };
+  const rows = debugRows(sample({ picture }), null);
+  return valueOf(rows, "quality");
+};
+
+describe("the quality row", () => {
+  it("names the quality that arrived and how much of the screen it fills", () => {
+    expect(qualityOf(2560, 1440)).toBe("2K · own part 585×1260 (50% of screen)");
+    const waiting = debugRows(sample({}), null);
+    expect(valueOf(waiting, "quality")).toBe("–");
+  });
+
+  it("names a cropped wall by its area", () => {
+    expect(qualityOf(962, 956)).toMatch(/^HD/);
+    expect(qualityOf(1802, 1792)).toMatch(/^2K/);
+    expect(qualityOf(1280, 720)).toMatch(/^HD/);
+    expect(qualityOf(3840, 2160)).toMatch(/^4K/);
   });
 });
 

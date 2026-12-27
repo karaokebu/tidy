@@ -42,6 +42,8 @@ PuzzleRoom DO: 切り出し計画 (publisher へ) と、壁の中の自分の範
 | 絵                 | [ADR 0004](./0004-still-image-over-moq.md) と同じ経路 (5 fps、1 秒ごとにキーフレーム) を、同じく 1 本で通す                                                                                                                                                     |
 | 管理画面           | 変えない。切り出し枠の表示は、これまでと同じ計算 (各端末が元の映像のどこに当たるか) から出す                                                                                                                                                                    |
 
+動画とカメラの解像度の上限は、[ADR 0006](./0006-encode-video-files-ahead.md) で長辺 2560px に下げた。
+
 タイルは layout が変わっても同じ `wall` track を見続けるので、subscribe をやり直さない。
 
 ## 検討した案
