@@ -1,7 +1,12 @@
-import { ownPinches, pinchEdge, type Rect, type TimedVec } from "tiling-puzzle";
+import { ownPinches, pinchEdge, type Rect, type TimedVec, viewRect } from "tiling-puzzle";
 import { z } from "zod";
 
-import { createLetterTimer, openPuzzleSocket } from "#/entities/puzzle/index.ts";
+import {
+  createLetterTimer,
+  createJoinReporter,
+  openPuzzleSocket,
+  reportSetupStep,
+} from "#/entities/puzzle/index.ts";
 import { createCountdown } from "#/pages/puzzle-tile/model/countdown.ts";
 import {
   CARD_SHORT_SIDE_MM,
@@ -16,11 +21,13 @@ import { openLiveMedia, type PuzzleMedia } from "#/pages/puzzle-tile/model/media
 import {
   cssToPhysicalMm,
   drawScene,
+  videoPxPerMm,
   hiddenTop,
   physicalInsets,
   physicalViewSize,
   TRAIL_LIFE_MS,
 } from "#/pages/puzzle-tile/model/render.ts";
+import { setupStepOf } from "#/pages/puzzle-tile/model/setup-step.ts";
 import {
   currentScreen,
   deviceFor,
@@ -74,10 +81,18 @@ export const createTileClient = (roomId: string) => {
   let socket: RealtimeSocket<PuzzleClientMessage> | null = null;
   const clock = createServerClock();
   let media: { key: string; current: PuzzleMedia | null } | null = null;
+  let shownMedia: { width: number; height: number; region: Rect } | null = null;
   let regions: ReadonlyMap<number, Rect | null> = new Map();
   const strokes = new Map<number, { points: TimedVec[]; trailId: number; x: number; y: number }>();
   let trail: { trailId: number; x: number; y: number; at: number }[] = [];
   let lastTrailId = 0;
+  const reportJoined = createJoinReporter({
+    deviceId: identity.id,
+    lastSession: readDeviceCookie("joined", z.uuid()),
+    remember: (roomSession) => {
+      writeDeviceCookie("joined", roomSession);
+    },
+  });
   let enterTimer: ReturnType<typeof setTimeout> | null = null;
 
   const resolveDetection = () => {
@@ -159,13 +174,23 @@ export const createTileClient = (roomId: string) => {
     }, 400);
   };
 
+  const reportSetup = () => {
+    const snapshot = store.getSnapshot();
+    const step = setupStepOf(snapshot);
+    if (snapshot.state?.metrics && step !== "connecting") {
+      reportSetupStep(snapshot.state.metrics, step);
+    }
+  };
+
   const update = (patch: Partial<TileSnapshot>) => {
     store.update(patch);
+    reportSetup();
     scheduleEnter();
   };
 
   const refreshDevice = () => {
     sendDevice();
+    reportSetup();
     scheduleEnter();
   };
 
@@ -234,6 +259,7 @@ export const createTileClient = (roomId: string) => {
       const { type: _type, ...state } = message;
       const previous = store.getSnapshot().state;
       update({ state });
+      reportJoined(state);
       letters.sync(state.lettersMs);
       countdown.sync(state.puzzle?.startedAt ?? 0);
       if (previous && state.solvedAt !== null && previous.solvedAt === null) {
@@ -384,6 +410,10 @@ export const createTileClient = (roomId: string) => {
           mediaFrame?.layoutVersion === null || mediaFrame?.layoutVersion === undefined
             ? null
             : (regions.get(mediaFrame.layoutVersion) ?? null);
+        shownMedia =
+          mediaFrame && region
+            ? { height: mediaFrame.height, region, width: mediaFrame.width }
+            : null;
         const { judgement } = state;
         const now = performance.now();
         trail = trail.filter((point) => now - point.at < TRAIL_LIFE_MS);
@@ -428,7 +458,26 @@ export const createTileClient = (roomId: string) => {
       update({ guided: true });
     },
     getSnapshot: store.getSnapshot,
-    inspect: () => ({ clock: clock.stats(), media: media?.current?.stats() ?? null }),
+    inspect: () => {
+      const { detection, state } = store.getSnapshot();
+      const self = state?.puzzle?.placements.find((p) => p.id === identity.id);
+      const spec = state?.tiles.find((t) => t.id === identity.id)?.spec;
+      const screen = currentScreen(detection);
+      const view = self && spec && viewRect(self, spec);
+      return {
+        clock: clock.stats(),
+        media: media?.current?.stats() ?? null,
+        picture:
+          shownMedia && view
+            ? {
+                frame: { height: shownMedia.height, width: shownMedia.width },
+                screenPxPerMm: screen.dpr / screen.mmPerPx,
+                videoPxPerMm: videoPxPerMm(view, shownMedia.region, shownMedia),
+                view: { height: view.height, width: view.width },
+              }
+            : null,
+      };
+    },
     subscribe,
     trackPointer: (
       phase: "down" | "move" | "up" | "cancel",

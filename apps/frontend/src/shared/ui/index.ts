@@ -1,6 +1,7 @@
 export { BackButton } from "#/shared/ui/BackButton/index.ts";
 export { Button } from "#/shared/ui/Button/index.ts";
 export { ClayBadge } from "#/shared/ui/ClayBadge/index.ts";
+export { DebugOverlay } from "#/shared/ui/DebugOverlay/index.ts";
 export { DrawnArrow } from "#/shared/ui/DrawnArrow/index.ts";
 export { GlassDialog } from "#/shared/ui/GlassDialog/index.ts";
 export { HomeButton } from "#/shared/ui/HomeButton/index.ts";

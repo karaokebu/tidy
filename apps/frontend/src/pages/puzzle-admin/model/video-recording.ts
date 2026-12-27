@@ -14,20 +14,17 @@ import type { SourceSize } from "#/pages/puzzle-admin/model/video-capture.ts";
 
 const RECORDING = { encodeQueue: 4, maxBytes: 256 * 1024 * 1024, waitMs: 20 } as const;
 
-export const recordVideo = (
-  {
-    file,
-    size,
-    durationMs,
-    frameRate,
-    bitsPerPixel,
-  }: {
-    file: File;
-    size: SourceSize;
-    durationMs: number;
-    frameRate: number;
-    bitsPerPixel: number;
-  },
+type VideoToRecord = {
+  file: File;
+  size: SourceSize;
+  durationMs: number;
+  frameRate: number;
+  bitsPerPixel: number;
+};
+
+const recordVideo = (
+  { file, size, durationMs, frameRate, bitsPerPixel }: VideoToRecord,
+  maxSide: number,
   busy: () => boolean,
 ) => {
   const cleanup = createCleanup("the video recording");
@@ -49,7 +46,10 @@ export const recordVideo = (
       throw new Error("Cannot read the frames of this video");
     }
     const { averagePacketRate } = await track.computePacketStats(120);
-    const config = await pickEncoderConfig(wallEncodings(size, frameRate, false), bitsPerPixel);
+    const config = await pickEncoderConfig(
+      wallEncodings(size, { frameRate, maxSide }, false),
+      bitsPerPixel,
+    );
     if (!cleanup.isPending()) {
       return;
     }
@@ -117,3 +117,24 @@ export const recordVideo = (
     player: createRecordingPlayer({ complete: () => complete, durationMs, frames: () => frames }),
   };
 };
+
+export const createVideoRecorder = (video: VideoToRecord, busy: () => boolean) => {
+  let recording: { maxSide: number; run: ReturnType<typeof recordVideo> } | null = null;
+  let selected = 0;
+  return {
+    close: () => {
+      recording?.run.close();
+    },
+    player: () => (recording?.maxSide === selected ? recording.run.player : null),
+    select: (maxSide: number, keepRecording: boolean) => {
+      selected = maxSide;
+      if (recording && (keepRecording || recording.maxSide === maxSide)) {
+        return;
+      }
+      recording?.run.close();
+      recording = { maxSide, run: recordVideo(video, maxSide, busy) };
+    },
+  };
+};
+
+export type VideoRecorder = ReturnType<typeof createVideoRecorder>;

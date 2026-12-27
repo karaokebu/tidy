@@ -10,6 +10,7 @@ import {
   withPhase,
   type PuzzleClientMessage,
   type PuzzleState,
+  type RoomMetrics,
   type TileDevice,
 } from "websocket-contract";
 import { z } from "zod";
@@ -84,6 +85,7 @@ export const publicState = ({
   connected,
   adminConnected,
   lettersMs,
+  metrics,
   seats,
 }: {
   game: Game;
@@ -91,11 +93,13 @@ export const publicState = ({
   connected: Set<string>;
   adminConnected: boolean;
   lettersMs: number;
+  metrics: RoomMetrics | null;
   seats: Seats;
 }): PuzzleState => ({
   ...game,
   adminConnected,
   lettersMs,
+  metrics,
   tiles: roster.map(({ device: { label, resolution, sizeSource, spec }, id, ready }) => ({
     connected: connected.has(id),
     id,

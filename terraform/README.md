@@ -68,6 +68,26 @@ terraform output -raw newrelic_browser_config | gh variable set NEW_RELIC_BROWSE
 
 変数が空のビルド (手元、PR プレビュー) ではエージェントは動かない。変数を入れたあとの次のデプロイから届き始める。
 
+遊ばれ方は `PageAction` で送る。送信は `apps/frontend/src/shared/lib/monitoring.ts` の `track()` に、送る条件は `apps/frontend/src/entities/puzzle/model/play-events.ts` にまとめてある。
+
+| `actionName`    | 送る端末       | 送るとき                                                                             |
+| --------------- | -------------- | ------------------------------------------------------------------------------------ |
+| `room_created`  | ホスト         | 部屋を作った                                                                         |
+| `device_joined` | 参加したスマホ | 部屋に入れた (端末ごとに 1 回)                                                       |
+| `setup_step`    | 参加したスマホ | 準備の画面 (`step`) に初めて着いた (タブと部屋ごとに 1 回ずつ)                       |
+| `game_started`  | ホスト         | ロビーか完成の状態から遊び始めた (途中のシャッフルは含めない)                        |
+| `game_finished` | ホスト         | 完成した。`playSec` は画面に出る秒数で、途中のシャッフルや参加があると数え直しになる |
+
+`step` は `fullscreen` / `calibrate` / `guide` / `ready` で、端末に要らない画面は飛ばされる。どこで止まったかは `clientId` ごとの最後の `step` で見る。`daysSinceFirst` は、そのブラウザが最初にイベントを送った日からの日数 (初日は 0)。ブラウザを見分ける ID は送らない。
+
+`source` は流入元 (`invite` / `utm_source` / リファラーのホスト名 / `unknown`)、`deviceCount` はホストの画面も含めた台数。
+
+`roomKey` はサーバーのログの `room` と同じ値。4 桁の部屋番号は使い回されるので、部屋ごとの集計には、開くたびに変わる `roomSession` を使う。部屋番号はエージェントの `obfuscate` で伏せてから送る。
+
+ホストの画面は操作用 (`admin`) と配信用 (`publisher`) の 2 本の WebSocket を張るので、`room_connections` の `sockets` はホストだけで 2 になる。台数は `devices` で見る。ダッシュボードの「部屋」ページの端末の数も `devices` の合計で、ホストの画面を 1 台と数える。
+
+これらのイベントはダッシュボードの「ゲーム」ページにまとめてある (作成から完走までのファネル、流入元、プレイ時間、準備で止まった画面、再訪の割合)。
+
 ## relay のトークン
 
 relay のトークンは Terraform の外で、`scripts/issue-relay-tokens.sh` が Cloudflare API で発行する。値は発行したときのレスポンスにしか出ないので、state には残さず、そのまま Worker の secret に入れる。

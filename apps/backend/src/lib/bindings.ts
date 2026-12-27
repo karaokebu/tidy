@@ -1,6 +1,8 @@
+import type { RoomMetrics } from "websocket-contract";
+
 type PuzzleRoomStub = {
   fetch: (request: Request) => Promise<Response>;
-  open: (secret: string) => Promise<boolean>;
+  open: (secret: string) => Promise<Omit<RoomMetrics, "devices"> | null>;
 };
 
 type RateLimiter = {
@@ -14,4 +16,5 @@ export type AppBindings = {
   ROOM_CONNECT_LIMIT: RateLimiter;
   ROOM_CREATE_LIMIT: RateLimiter;
   ROOM_LOOKUP_LIMIT: RateLimiter;
+  SPEED_TEST_LIMIT: RateLimiter;
 };

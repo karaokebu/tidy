@@ -4,6 +4,8 @@ locals {
   error_logs   = "FROM Log WHERE service.name = '${var.worker_name}' AND severity.text IN ('error', 'ERROR')"
   connections  = "FROM Log WHERE service.name = '${var.worker_name}' AND event = 'room_connections'"
 
+  play_events = "FROM PageAction WHERE appName = '${var.worker_name}'"
+
   browser_page_views = "FROM PageView WHERE appName = '${var.worker_name}'"
   browser_timings    = "FROM PageViewTiming WHERE appName = '${var.worker_name}'"
   browser_errors     = "FROM JavaScriptError WHERE appName = '${var.worker_name}'"
@@ -89,7 +91,7 @@ resource "newrelic_one_dashboard" "this" {
       height = 3
 
       nrql_query {
-        query = "SELECT count(*) AS 'rooms', sum(sockets) AS 'devices' FROM (SELECT latest(sockets) AS sockets ${local.connections} FACET room LIMIT MAX) WHERE sockets > 0 SINCE 1 day ago"
+        query = "SELECT count(*) AS 'rooms', sum(devices) AS 'devices' FROM (SELECT latest(sockets) AS sockets, latest(devices) AS devices ${local.connections} FACET room LIMIT MAX) WHERE sockets > 0 SINCE 1 day ago"
       }
     }
 
@@ -114,6 +116,82 @@ resource "newrelic_one_dashboard" "this" {
 
       nrql_query {
         query = "SELECT max(sockets) ${local.connections} TIMESERIES AUTO"
+      }
+    }
+  }
+
+  page {
+    name = "ゲーム"
+
+    widget_funnel {
+      title  = "部屋の作成から完走まで"
+      row    = 1
+      column = 1
+      width  = 6
+      height = 4
+
+      nrql_query {
+        query = "SELECT funnel(roomSession, WHERE actionName = 'room_created' AS '作成', WHERE actionName = 'device_joined' AS '参加', WHERE actionName = 'game_started' AS '開始', WHERE actionName = 'game_finished' AS '完走') ${local.play_events} SINCE 1 day ago"
+      }
+    }
+
+    widget_bar {
+      title  = "流入元ごとの部屋の作成数"
+      row    = 1
+      column = 7
+      width  = 3
+      height = 4
+
+      nrql_query {
+        query = "SELECT uniqueCount(roomSession) ${local.play_events} AND actionName = 'room_created' FACET source SINCE 1 day ago"
+      }
+    }
+
+    widget_billboard {
+      title  = "完走までの時間の中央値 (秒) と完走数"
+      row    = 1
+      column = 10
+      width  = 3
+      height = 4
+
+      nrql_query {
+        query = "SELECT percentile(playSec, 50) AS '中央値', count(*) AS '完走' ${local.play_events} AND actionName = 'game_finished' SINCE 1 day ago"
+      }
+    }
+
+    widget_table {
+      title  = "最近のイベント"
+      row    = 5
+      column = 1
+      width  = 12
+      height = 5
+
+      nrql_query {
+        query = "SELECT timestamp, actionName, source, deviceCount, step, playSec, daysSinceFirst, roomSession, deviceType ${local.play_events} SINCE 1 day ago LIMIT 100"
+      }
+    }
+
+    widget_bar {
+      title  = "スマホが準備で最後に着いた画面 (ready 以外はそこで止まった台数)"
+      row    = 10
+      column = 1
+      width  = 8
+      height = 4
+
+      nrql_query {
+        query = "SELECT count(*) AS '台数' FROM (SELECT latest(step) AS lastStep ${local.play_events} AND actionName = 'setup_step' FACET roomSession, clientId LIMIT MAX) FACET lastStep SINCE 1 day ago"
+      }
+    }
+
+    widget_billboard {
+      title  = "再訪した人が作った部屋の割合 (%、直近 7 日)"
+      row    = 10
+      column = 9
+      width  = 4
+      height = 4
+
+      nrql_query {
+        query = "SELECT percentage(count(*), WHERE daysSinceFirst > 0) AS '再訪' ${local.play_events} AND actionName = 'room_created' AND daysSinceFirst IS NOT NULL SINCE 1 week ago"
       }
     }
   }

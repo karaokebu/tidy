@@ -11,8 +11,11 @@ import {
   loadImage,
   mediaUrl,
   openPuzzleSocket,
+  reportPlayProgress,
 } from "#/entities/puzzle/index.ts";
 import { CONNECTION_FAILED } from "#/pages/puzzle-admin/model/connection-failure.ts";
+import { lineSpeed } from "#/pages/puzzle-admin/model/line-speed.ts";
+import { carries2K } from "#/pages/puzzle-admin/model/video-quality.ts";
 import { createStore } from "#/shared/lib/store.ts";
 
 import type { PublishController } from "#/pages/puzzle-admin/model/publish-controller.ts";
@@ -60,7 +63,7 @@ export const readHostSecret = (roomId: string) =>
 
 export const createAdminClient = (
   roomId: string,
-  { getSnapshot: getPublishing, showStill, start: startVideo }: PublishController,
+  { getSnapshot: getPublishing, lowerQuality, showStill, start: startVideo }: PublishController,
 ) => {
   const secret = readHostSecret(roomId);
   let socket: RealtimeSocket<PuzzleClientMessage> | null = null;
@@ -72,6 +75,18 @@ export const createAdminClient = (
     uploadVersion: null,
   });
   const letters = createLetterTimer(store.update);
+
+  const fitQualityToLine = () => {
+    const { state } = store.getSnapshot();
+    const { down, step, up } = lineSpeed.getSnapshot();
+    if (state?.phase !== "lobby" || step !== "done" || !up || !down) {
+      return;
+    }
+    const phones = state.tiles.filter((tile) => tile.connected).length;
+    if (!carries2K({ down: down.mbps, up: up.mbps }, phones)) {
+      lowerQuality();
+    }
+  };
 
   return {
     getSnapshot: store.getSnapshot,
@@ -140,6 +155,8 @@ export const createAdminClient = (
           if (message.type === "state") {
             const { type: _type, ...state } = message;
             store.update({ state });
+            fitQualityToLine();
+            reportPlayProgress(state);
             letters.sync(state.lettersMs);
             const url =
               state.phase === "lobby"
@@ -160,7 +177,9 @@ export const createAdminClient = (
         },
       });
       socket = puzzleSocket;
+      const stopFitting = lineSpeed.subscribe(fitQualityToLine);
       return () => {
+        stopFitting();
         socket = null;
         letters.stop();
         puzzleSocket.dispose();

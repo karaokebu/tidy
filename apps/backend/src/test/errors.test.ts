@@ -18,13 +18,14 @@ const bindings = (
       fetch,
       open: async () => {
         await Promise.resolve();
-        return false;
+        return null;
       },
     }),
   },
   ROOM_CONNECT_LIMIT: { limit: allow },
   ROOM_CREATE_LIMIT: { limit: allow },
   ROOM_LOOKUP_LIMIT: { limit: allow },
+  SPEED_TEST_LIMIT: { limit: allow },
   ...limits,
 });
 
