@@ -11,6 +11,7 @@ import {
   loadImage,
   mediaUrl,
   openPuzzleSocket,
+  reportPlayProgress,
 } from "#/entities/puzzle/index.ts";
 import { lineSpeed } from "#/pages/puzzle-admin/model/line-speed.ts";
 import { carries2K } from "#/pages/puzzle-admin/model/video-quality.ts";
@@ -154,6 +155,7 @@ export const createAdminClient = (
             const { type: _type, ...state } = message;
             store.update({ state });
             fitQualityToLine();
+            reportPlayProgress(state);
             letters.sync(state.lettersMs);
             const url =
               state.phase === "lobby"

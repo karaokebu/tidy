@@ -5,6 +5,7 @@ import { ownPinches } from "tiling-puzzle";
 import { PUZZLE_LIMITS } from "websocket-contract";
 
 import { CARD_SHORT_SIDE_MM } from "#/pages/puzzle-tile/model/device-catalog.ts";
+import { setupStepOf } from "#/pages/puzzle-tile/model/setup-step.ts";
 import { AddToHomeScreen } from "#/pages/puzzle-tile/ui/AddToHomeScreen/index.ts";
 import { CardCalibration } from "#/pages/puzzle-tile/ui/CardCalibration/index.ts";
 import styles from "#/pages/puzzle-tile/ui/PuzzleTilePage/PuzzleTilePage.module.css";
@@ -50,16 +51,7 @@ export const PuzzleTilePage = ({ roomId, client, debug }: PuzzleTilePageProps) =
     tile.status === "full" ||
     tile.status === "removed" ||
     tile.status === "closed";
-  const step =
-    tile.status === "open"
-      ? tile.fullscreen === "off"
-        ? "fullscreen"
-        : tile.detection.size.sizeSource === "estimate"
-          ? "calibrate"
-          : tile.guided
-            ? "ready"
-            : "guide"
-      : "connecting";
+  const step = setupStepOf(tile);
 
   return (
     <>

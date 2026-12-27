@@ -1,7 +1,12 @@
 import { ownPinches, pinchEdge, type Rect, type TimedVec, viewRect } from "tiling-puzzle";
 import { z } from "zod";
 
-import { createLetterTimer, openPuzzleSocket } from "#/entities/puzzle/index.ts";
+import {
+  createLetterTimer,
+  createJoinReporter,
+  openPuzzleSocket,
+  reportSetupStep,
+} from "#/entities/puzzle/index.ts";
 import { createCountdown } from "#/pages/puzzle-tile/model/countdown.ts";
 import {
   CARD_SHORT_SIDE_MM,
@@ -22,6 +27,7 @@ import {
   physicalViewSize,
   TRAIL_LIFE_MS,
 } from "#/pages/puzzle-tile/model/render.ts";
+import { setupStepOf } from "#/pages/puzzle-tile/model/setup-step.ts";
 import {
   currentScreen,
   deviceFor,
@@ -80,6 +86,13 @@ export const createTileClient = (roomId: string) => {
   const strokes = new Map<number, { points: TimedVec[]; trailId: number; x: number; y: number }>();
   let trail: { trailId: number; x: number; y: number; at: number }[] = [];
   let lastTrailId = 0;
+  const reportJoined = createJoinReporter({
+    deviceId: identity.id,
+    lastSession: readDeviceCookie("joined", z.uuid()),
+    remember: (roomSession) => {
+      writeDeviceCookie("joined", roomSession);
+    },
+  });
   let enterTimer: ReturnType<typeof setTimeout> | null = null;
 
   const resolveDetection = () => {
@@ -161,13 +174,23 @@ export const createTileClient = (roomId: string) => {
     }, 400);
   };
 
+  const reportSetup = () => {
+    const snapshot = store.getSnapshot();
+    const step = setupStepOf(snapshot);
+    if (snapshot.state?.metrics && step !== "connecting") {
+      reportSetupStep(snapshot.state.metrics, step);
+    }
+  };
+
   const update = (patch: Partial<TileSnapshot>) => {
     store.update(patch);
+    reportSetup();
     scheduleEnter();
   };
 
   const refreshDevice = () => {
     sendDevice();
+    reportSetup();
     scheduleEnter();
   };
 
@@ -236,6 +259,7 @@ export const createTileClient = (roomId: string) => {
       const { type: _type, ...state } = message;
       const previous = store.getSnapshot().state;
       update({ state });
+      reportJoined(state);
       letters.sync(state.lettersMs);
       countdown.sync(state.puzzle?.startedAt ?? 0);
       if (previous && state.solvedAt !== null && previous.solvedAt === null) {

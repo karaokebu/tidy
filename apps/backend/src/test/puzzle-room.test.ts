@@ -364,13 +364,13 @@ describe("PuzzleRoom stream plan", () => {
   it("turns away an admin of a room nobody has created, so a code can't be claimed ahead", () => {
     const room = openRoom({}, { opened: false });
     expect(room.admin().ws.closedWith).toBe("room is not open");
-    expect(room.open("host-secret-0123456789")).toBe(true);
+    expect(room.open("host-secret-0123456789")).not.toBeNull();
     expect(room.admin().ws.closedWith).toBe("wrong host secret");
   });
 
   it("does not open a room that is already open", () => {
     const room = openRoom();
-    expect(room.open("someone-else-0123456789")).toBe(false);
+    expect(room.open("someone-else-0123456789")).toBeNull();
     expect(room.admin().ws.closedWith).toBeNull();
   });
 
@@ -478,7 +478,7 @@ describe("PuzzleRoom connection log", () => {
     room.admin();
     const tile = room.tile(1);
     tile.close();
-    expect(log.mock.calls.map(([line]) => JSON.parse(String(line)) as unknown)).toEqual([
+    expect(log.mock.calls.map(([line]) => JSON.parse(String(line)) as unknown)).toMatchObject([
       { event: "room_connections", room: "room-id", sockets: 1 },
     ]);
   });

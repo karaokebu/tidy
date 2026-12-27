@@ -10,7 +10,7 @@ const allow = async () => {
 };
 
 const bindings = (taken: (roomId: string) => boolean) => {
-  const opened: { roomId: string; secret: string }[] = [];
+  const opened: { roomId: string; roomKey: string; roomSession: string; secret: string }[] = [];
   const env: AppBindings = {
     PUZZLE_ROOM: {
       getByName: (roomId) => ({
@@ -21,10 +21,11 @@ const bindings = (taken: (roomId: string) => boolean) => {
         open: async (secret) => {
           await Promise.resolve();
           if (taken(roomId)) {
-            return false;
+            return null;
           }
-          opened.push({ roomId, secret });
-          return true;
+          const metrics = { roomKey: "room-key", roomSession: crypto.randomUUID() };
+          opened.push({ ...metrics, roomId, secret });
+          return metrics;
         },
       }),
     },

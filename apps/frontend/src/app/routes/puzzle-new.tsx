@@ -1,6 +1,6 @@
 import { data, redirect } from "react-router";
 
-import { createRoom } from "#/entities/puzzle/index.ts";
+import { createRoom, reportRoomCreated } from "#/entities/puzzle/index.ts";
 import { measureLineSpeed, saveHostSecret } from "#/pages/puzzle-admin/index.ts";
 import { LoadingScreen } from "#/shared/ui/index.ts";
 import { outdatedPlatform, UpdateRequired } from "#/widgets/update-required/index.ts";
@@ -20,6 +20,7 @@ export const clientLoader = async () => {
         status === 429 ? "Too many tries. Wait a minute and try again" : "Couldn't create a room",
     });
   }
+  reportRoomCreated(room);
   saveHostSecret(room.roomId, room.secret);
   measureLineSpeed().catch(() => {});
   return redirect(`/puzzles/${room.roomId}/admin`);
