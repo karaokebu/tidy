@@ -5,6 +5,7 @@ import {
   createLetterTimer,
   createJoinReporter,
   openPuzzleSocket,
+  reportSetupStep,
 } from "#/entities/puzzle/index.ts";
 import { createCountdown } from "#/pages/puzzle-tile/model/countdown.ts";
 import {
@@ -25,6 +26,7 @@ import {
   physicalViewSize,
   TRAIL_LIFE_MS,
 } from "#/pages/puzzle-tile/model/render.ts";
+import { setupStepOf } from "#/pages/puzzle-tile/model/setup-step.ts";
 import {
   currentScreen,
   deviceFor,
@@ -170,13 +172,23 @@ export const createTileClient = (roomId: string) => {
     }, 400);
   };
 
+  const reportSetup = () => {
+    const snapshot = store.getSnapshot();
+    const step = setupStepOf(snapshot);
+    if (snapshot.state?.metrics && step !== "connecting") {
+      reportSetupStep(snapshot.state.metrics, step);
+    }
+  };
+
   const update = (patch: Partial<TileSnapshot>) => {
     store.update(patch);
+    reportSetup();
     scheduleEnter();
   };
 
   const refreshDevice = () => {
     sendDevice();
+    reportSetup();
     scheduleEnter();
   };
 
