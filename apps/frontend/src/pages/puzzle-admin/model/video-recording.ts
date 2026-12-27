@@ -31,6 +31,9 @@ const recordVideo = (
   const frames: EncodedFrame[] = [];
   let bytes = 0;
   let complete = false;
+  let recordedMs = 0;
+  let waiting = false;
+  let finished = false;
   const failure: { error: unknown } = { error: null };
 
   const record = async () => {
@@ -74,6 +77,7 @@ const recordVideo = (
     });
     let lastGroup = -1;
     for await (const { canvas, timestamp } of sink.canvases(0, durationMs / 1000)) {
+      waiting = busy();
       while (
         cleanup.isPending() &&
         failure.error === null &&
@@ -93,6 +97,7 @@ const recordVideo = (
         encoder.encode(canvas, capturedAt, group !== lastGroup);
         lastGroup = group;
       }
+      recordedMs = capturedAt;
     }
     if (!cleanup.isPending()) {
       return;
@@ -106,15 +111,23 @@ const recordVideo = (
     input.dispose();
   };
 
-  record().catch((error: unknown) => {
-    if (cleanup.isPending()) {
-      reportError("Could not encode the video ahead of time", error);
-    }
-  });
+  record()
+    .catch((error: unknown) => {
+      if (cleanup.isPending()) {
+        reportError("Could not encode the video ahead of time", error);
+      }
+    })
+    .finally(() => {
+      finished = true;
+    });
 
   return {
     close: cleanup.run,
     player: createRecordingPlayer({ complete: () => complete, durationMs, frames: () => frames }),
+    progress: () => ({
+      ratio: Math.min(1, recordedMs / durationMs),
+      status: complete ? "done" : finished ? "stopped" : waiting ? "waiting" : "recording",
+    }),
   };
 };
 
@@ -126,6 +139,7 @@ export const createVideoRecorder = (video: VideoToRecord, busy: () => boolean) =
       recording?.run.close();
     },
     player: () => (recording?.maxSide === selected ? recording.run.player : null),
+    progress: () => recording?.run.progress() ?? null,
     select: (maxSide: number, keepRecording: boolean) => {
       selected = maxSide;
       if (recording && (keepRecording || recording.maxSide === maxSide)) {

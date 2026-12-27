@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { debugRows } from "#/pages/puzzle-admin/model/debug-stats.ts";
+import { debugRows, playbackRows } from "#/pages/puzzle-admin/model/debug-stats.ts";
 import { VIDEO_QUALITIES } from "#/pages/puzzle-admin/model/video-quality.ts";
 
 type Sample = Parameters<typeof debugRows>[0];
@@ -42,5 +42,38 @@ describe("debugRows", () => {
 
   it("shows the quality and what decided it", () => {
     expect(valuesOf({}).quality).toBe("2K · by default");
+  });
+});
+
+describe("playbackRows", () => {
+  const sample: Parameters<typeof playbackRows>[0] = {
+    at: 0,
+    drawn: 0,
+    recording: { ratio: 0.426, status: "recording" },
+    video: { dropped: 0, frames: 0 },
+  };
+  const rowsOf = (current: typeof sample, previous: typeof sample | null) =>
+    Object.fromEntries(playbackRows(current, previous).map(({ label, value }) => [label, value]));
+
+  it("shows the rates per second since the previous sample", () => {
+    const later = { ...sample, at: 2000, drawn: 120, video: { dropped: 10, frames: 48 } };
+    expect(rowsOf(later, sample)).toEqual({
+      draw: "60fps",
+      record: "42% · recording",
+      video: "24fps · 5 dropped/s",
+    });
+  });
+
+  it("waits for a second sample before showing rates", () => {
+    expect(rowsOf(sample, null)).toEqual({ draw: "–", record: "42% · recording", video: "–" });
+  });
+
+  it("says how far the recording got and what it is doing", () => {
+    const stopped = { ...sample, recording: { ratio: 0.8, status: "stopped" } as const };
+    expect(rowsOf(stopped, null).record).toBe("80% · stopped");
+  });
+
+  it("shows nothing while no video is playing", () => {
+    expect(rowsOf({ ...sample, recording: null, video: null }, null).record).toBe("–");
   });
 });
