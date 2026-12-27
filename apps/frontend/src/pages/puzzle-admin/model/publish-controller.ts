@@ -10,7 +10,7 @@ import { z } from "zod";
 import { openPuzzleSocket } from "#/entities/puzzle/index.ts";
 import { readHostSecret } from "#/pages/puzzle-admin/model/admin-client.ts";
 import { openAudioCapture } from "#/pages/puzzle-admin/model/audio-capture.ts";
-import { startFailure } from "#/pages/puzzle-admin/model/connection-failure.ts";
+import { CONNECTION_FAILED, startFailure } from "#/pages/puzzle-admin/model/connection-failure.ts";
 import { paintPreview } from "#/pages/puzzle-admin/model/preview.ts";
 import { openStreamPublisher } from "#/pages/puzzle-admin/model/stream-publisher.ts";
 import {
@@ -126,12 +126,30 @@ export const createPublishController = (roomId: string) => {
   };
 
   const open = async (source: Source) => {
-    const { relayUrl } = store.getSnapshot();
-    if (!relayUrl) {
-      return "The relay is not set up on this server";
-    }
     stop();
     update({ message: "", progress: null, status: "starting" });
+    const planned =
+      store.getSnapshot().plan !== null ||
+      (await new Promise<boolean>((resolve) => {
+        const unsubscribe = store.subscribe(() => {
+          if (store.getSnapshot().plan !== null) {
+            unsubscribe();
+            resolve(true);
+          }
+        });
+        setTimeout(() => {
+          unsubscribe();
+          resolve(false);
+        }, 10_000);
+      }));
+    if (store.getSnapshot().status !== "starting") {
+      return "";
+    }
+    const { relayUrl } = store.getSnapshot();
+    if (!relayUrl) {
+      update({ status: "failed" });
+      return planned ? "The relay is not set up on this server" : CONNECTION_FAILED;
+    }
     const cleanup = createCleanup("the publisher");
     const isCurrent = () => session?.stop === cleanup.run;
     let connecting = false;
