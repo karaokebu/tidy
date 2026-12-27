@@ -8,24 +8,20 @@ import { Button, GlassDialog } from "#/shared/ui/index.ts";
 type ShuffleDialogProps = {
   ref: Ref<HTMLDialogElement>;
   title: string;
-  image: string;
   startAction: (form: FormData) => void;
   starting: boolean;
   ready: boolean;
   message: string;
-  otherLabel: string;
   children: ReactNode;
 };
 
 export const ShuffleDialog = ({
   ref,
   title,
-  image,
   startAction,
   starting,
   ready,
   message,
-  otherLabel,
   children,
 }: ShuffleDialogProps) => {
   const otherId = useId();
@@ -33,7 +29,6 @@ export const ShuffleDialog = ({
   return (
     <GlassDialog ref={ref} title={title}>
       <form action={startAction} className={styles.same}>
-        <input type="hidden" name="image" value={image} />
         {ready && (
           <Button
             type="submit"
@@ -48,7 +43,7 @@ export const ShuffleDialog = ({
       {message !== "" && <p role="alert">{message}</p>}
       <div role="group" aria-labelledby={otherId} className={styles.other}>
         <p id={otherId} className={styles.otherLabel}>
-          {otherLabel}
+          Or choose another video
         </p>
         {children}
       </div>

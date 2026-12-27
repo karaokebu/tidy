@@ -1,7 +1,6 @@
-import { data, useSearchParams, type ShouldRevalidateFunctionArgs } from "react-router";
+import { data, type ShouldRevalidateFunctionArgs } from "react-router";
 import { roomIdSchema } from "websocket-contract";
 
-import { SAMPLE_IMAGES } from "#/entities/puzzle/index.ts";
 import {
   createAdminClient,
   createDebugMonitor,
@@ -41,6 +40,7 @@ export const clientLoader = async ({ serverLoader }: Route.ClientLoaderArgs) => 
     client,
     debug: import.meta.env.KARAOKEBU_DEBUG === true ? createDebugMonitor(client, publisher) : null,
     publisher,
+    screenCapture: "mediaDevices" in navigator && "getDisplayMedia" in navigator.mediaDevices,
   };
 };
 
@@ -51,19 +51,12 @@ export const shouldRevalidate = ({ currentParams, nextParams }: ShouldRevalidate
 
 export const HydrateFallback = () => <LoadingScreen message="Getting the host screen ready…" />;
 
-const PuzzleAdmin = ({ loaderData, params }: Route.ComponentProps) => {
-  const [search] = useSearchParams();
-  const image = search.get("image");
-  return (
-    <PuzzleAdminPage
-      {...loaderData}
-      chosenMode={MEDIA_MODES.find((mode) => mode === params.mode) ?? null}
-      gathering={params.step === "gather"}
-      image={
-        image === "upload" || SAMPLE_IMAGES.some((sample) => sample.id === image) ? image : null
-      }
-    />
-  );
-};
+const PuzzleAdmin = ({ loaderData, params }: Route.ComponentProps) => (
+  <PuzzleAdminPage
+    {...loaderData}
+    chosenMode={MEDIA_MODES.find((mode) => mode === params.mode) ?? null}
+    gathering={params.step === "gather"}
+  />
+);
 
 export default PuzzleAdmin;

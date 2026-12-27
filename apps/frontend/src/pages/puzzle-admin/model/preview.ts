@@ -1,18 +1,6 @@
-import {
-  bodyRect,
-  type Placement,
-  type Rect,
-  type TileCrop,
-  unionBounds,
-  viewRect,
-  worldEdge,
-} from "tiling-puzzle";
+import { type Rect, type TileCrop, worldEdge } from "tiling-puzzle";
 
 import type { SourceSize } from "#/pages/puzzle-admin/model/video-capture.ts";
-
-import type { RoomTile } from "websocket-contract";
-
-const MARKER_INSET_MM = 4;
 
 const topEdgeLine = (rect: Rect, rotation: number, inset: number) => {
   const left = rect.x + inset;
@@ -33,36 +21,6 @@ export const cropMarks = (video: { width: number }, crops: readonly TileCrop[]) 
     marker: topEdgeLine(source, rotation, video.width * 0.012),
     rect: source,
   }));
-
-export const previewShapes = (placements: readonly Placement[], tiles: readonly RoomTile[]) => {
-  const shapes = placements.flatMap((placement) => {
-    const tile = tiles.find((t) => t.id === placement.id);
-    if (!tile) {
-      return [];
-    }
-    const body = bodyRect(placement, tile.spec);
-    const view = viewRect(placement, tile.spec);
-    const marker = topEdgeLine(body, placement.rotation, MARKER_INSET_MM);
-    return [
-      {
-        body,
-        connected: tile.connected,
-        id: tile.id,
-        marker,
-        rotation: placement.rotation,
-        view,
-      },
-    ];
-  });
-  const bodies = unionBounds(shapes.map((s) => s.body));
-  const margin = 10;
-  return {
-    bodies,
-    shapes,
-    viewBox: `${bodies.x - margin} ${bodies.y - margin} ${bodies.width + margin * 2} ${bodies.height + margin * 2}`,
-    views: unionBounds(shapes.map((s) => s.view)),
-  };
-};
 
 export const paintPreview = (
   canvas: HTMLCanvasElement,

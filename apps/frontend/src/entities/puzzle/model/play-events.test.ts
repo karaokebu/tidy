@@ -26,7 +26,6 @@ const metrics = {
   roomSession: "00000000-0000-4000-8000-000000000001",
 };
 const puzzle: Puzzle = {
-  image: { id: "lake", kind: "sample" },
   mediaAspect: 1,
   placements: [],
   startedAt: 1000,

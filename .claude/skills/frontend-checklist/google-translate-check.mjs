@@ -175,15 +175,14 @@ const main = async () => {
   const code = /\/puzzles\/(\d+)\/admin/.exec(admin.page.url())[1];
   await sleep(3000);
   await check("after-create", admin);
-  const picture = admin.page.locator('a[href$="/admin/picture"]');
-  if (await picture.isVisible().catch(() => false)) {
-    await tap(admin.page, picture);
-    await sleep(2500);
-    await check("picture", admin);
-  }
-  await tap(admin.page, admin.page.locator('label:has(input[name="image"])').nth(1));
-  await sleep(600);
-  await tap(admin.page, admin.page.locator("main button[type=submit][form]"));
+  await tap(admin.page, admin.page.locator('a[href$="/admin/video"]'));
+  await sleep(2500);
+  await check("video-choose", admin);
+  await tap(admin.page, admin.page.locator("main form button[type=submit]"));
+  const next = admin.page.locator('a[href$="/video/gather"]');
+  await next.waitFor({ timeout: 60_000 });
+  await check("video-live", admin);
+  await tap(admin.page, next);
   await admin.page.waitForURL(/gather/, { timeout: 30_000 });
   await check("gather-0", admin);
 
@@ -257,7 +256,7 @@ const main = async () => {
   await tap(admin.page, admin.page.locator('button[class*="primary"][aria-haspopup="dialog"]'));
   await sleep(1500);
   await check("replay-dialog", admin);
-  await tap(admin.page, admin.page.locator('dialog[open] form[class*="startForm"] button').first());
+  await tap(admin.page, admin.page.locator('dialog[open] form[class*="same"] button').first());
   await until("replay", () => state?.phase === "playing");
   await sleep(5000);
   await check("replay", admin, p1, p2);

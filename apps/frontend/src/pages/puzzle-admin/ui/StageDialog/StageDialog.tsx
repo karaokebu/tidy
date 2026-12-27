@@ -8,6 +8,7 @@ import {
   PlayIcon,
   SpeakerHighIcon,
   SpeakerSlashIcon,
+  StopIcon,
 } from "@phosphor-icons/react";
 
 import { morphStageDialog } from "#/pages/puzzle-admin/model/stage-dialog.ts";
@@ -49,7 +50,11 @@ export const StageDialog = ({
       data-portrait-source={
         publishing.source && publishing.source.height > publishing.source.width ? "" : undefined
       }
-      aria-label={publishing.kind === "camera" ? "Camera settings" : "Video settings"}
+      aria-label={
+        { camera: "Camera settings", file: "Video settings", screen: "Screen settings" }[
+          publishing.kind ?? "file"
+        ]
+      }
       onCancel={(event) => {
         event.preventDefault();
         morphStageDialog(event.currentTarget, false);
@@ -58,7 +63,11 @@ export const StageDialog = ({
       <StageView
         publisher={publisher}
         publishing={publishing}
-        label={publishing.kind === "camera" ? "Camera preview" : "Video preview"}
+        label={
+          { camera: "Camera preview", file: "Video preview", screen: "Screen preview" }[
+            publishing.kind ?? "file"
+          ]
+        }
         crops={crops}
         footer={
           <div className={styles.controls}>
@@ -75,6 +84,16 @@ export const StageDialog = ({
                 ) : (
                   <PauseIcon weight="bold" aria-hidden="true" />
                 )}
+              </Button>
+            ) : publishing.kind === "screen" ? (
+              <Button
+                className={styles.control}
+                tooltip="Stop sharing"
+                onClick={() => {
+                  publisher.togglePlayback();
+                }}
+              >
+                <StopIcon weight="bold" aria-hidden="true" />
               </Button>
             ) : (
               <Button

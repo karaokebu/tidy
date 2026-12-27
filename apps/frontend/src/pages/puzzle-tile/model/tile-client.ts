@@ -201,11 +201,10 @@ export const createTileClient = (roomId: string) => {
 
   const syncMedia = () => {
     const { state: roomState, stream } = store.getSnapshot();
-    const choice = roomState?.puzzle?.image ?? null;
     const track = stream?.track?.name ?? null;
     const relayUrl = stream?.relayUrl ?? null;
     const live =
-      choice && track && relayUrl
+      roomState?.puzzle && track && relayUrl
         ? { relayCat: stream?.relayCat ?? null, relayUrl, streamId: roomId, track }
         : null;
     const key = live ? JSON.stringify({ relayUrl, streamId: roomId, track }) : null;
@@ -214,7 +213,7 @@ export const createTileClient = (roomId: string) => {
     }
     media?.current?.dispose();
     media = null;
-    update({ mediaStatus: choice ? "loading" : "none" });
+    update({ mediaStatus: roomState?.puzzle ? "loading" : "none" });
     if (live && key) {
       media = {
         current: openLiveMedia(live, {

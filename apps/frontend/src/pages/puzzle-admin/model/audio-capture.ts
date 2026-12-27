@@ -1,13 +1,91 @@
+/// <reference types="dom-mediacapture-transform" />
+
+import { reportError } from "#/shared/lib/monitoring.ts";
 import { STREAM_AUDIO, type AudioChunk } from "#/shared/lib/moq/index.ts";
 
 const CAPTURE = {
   chunkFrames: (STREAM_AUDIO.sampleRate * STREAM_AUDIO.chunkMs) / 1000,
   encodeQueue: 200,
+  liveResyncMs: 100,
   maxSeconds: 600,
   readBytes: 16 * 1024 * 1024,
   resyncMs: 40,
   tickMs: 10,
 } as const;
+
+const OPUS = {
+  bitrate: STREAM_AUDIO.bitrate,
+  codec: STREAM_AUDIO.codec,
+  numberOfChannels: STREAM_AUDIO.channels,
+  opus: { frameDuration: STREAM_AUDIO.chunkMs * 1000 },
+  sampleRate: STREAM_AUDIO.sampleRate,
+} as const;
+
+export const openLiveAudioCapture = (
+  stream: MediaStream,
+  now: () => number,
+  onBlock: (block: AudioChunk) => void,
+) => {
+  const context = new AudioContext({ sampleRate: STREAM_AUDIO.sampleRate });
+  const resampled = new MediaStreamAudioDestinationNode(context, {
+    channelCount: STREAM_AUDIO.channels,
+    channelCountMode: "explicit",
+  });
+  context.createMediaStreamSource(stream).connect(resampled);
+  const stopping = new AbortController();
+  let offset: number | null = null;
+  const encoder = new AudioEncoder({
+    error: (error) => {
+      reportError("Could not encode the sound of the screen", error);
+      stopping.abort();
+    },
+    output: (chunk) => {
+      const latest = now() - chunk.timestamp / 1000;
+      if (offset === null || Math.abs(latest - offset) > CAPTURE.liveResyncMs) {
+        offset = latest;
+      }
+      const data = new Uint8Array(chunk.byteLength);
+      chunk.copyTo(data);
+      onBlock({ capturedAt: offset + chunk.timestamp / 1000, data });
+    },
+  });
+  encoder.configure(OPUS);
+  const pump = async () => {
+    try {
+      await Promise.all(
+        resampled.stream.getAudioTracks().map(async (track) => {
+          await new MediaStreamTrackProcessor({ track }).readable.pipeTo(
+            new WritableStream({
+              write: (frame) => {
+                encoder.encode(frame);
+                frame.close();
+              },
+            }),
+            { signal: stopping.signal },
+          );
+        }),
+      );
+    } catch (error) {
+      if (!stopping.signal.aborted) {
+        reportError("Could not capture the sound of the screen", error);
+      }
+    } finally {
+      if (encoder.state !== "closed") {
+        encoder.close();
+      }
+      await context.close();
+    }
+  };
+  pump().catch((error: unknown) => {
+    reportError("Could not release the sound of the screen", error);
+  });
+
+  return {
+    close: () => {
+      stopping.abort();
+    },
+  };
+};
 
 export const openAudioCapture = async (
   {
@@ -53,13 +131,7 @@ export const openAudioCapture = async (
       packets.set(Math.round(chunk.timestamp / (STREAM_AUDIO.chunkMs * 1000)), data);
     },
   });
-  encoder.configure({
-    bitrate: STREAM_AUDIO.bitrate,
-    codec: STREAM_AUDIO.codec,
-    numberOfChannels: STREAM_AUDIO.channels,
-    opus: { frameDuration: STREAM_AUDIO.chunkMs * 1000 },
-    sampleRate: STREAM_AUDIO.sampleRate,
-  });
+  encoder.configure(OPUS);
   for (let packet = 0; packet < packetCount && encoding.error === null; packet++) {
     while (encoder.encodeQueueSize > CAPTURE.encodeQueue) {
       // oxlint-disable-next-line no-await-in-loop -- エンコード待ちが溜まりすぎないよう、減るのを待つ
