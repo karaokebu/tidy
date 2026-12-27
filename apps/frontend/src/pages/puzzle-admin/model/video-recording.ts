@@ -125,7 +125,7 @@ const recordVideo = (
     close: cleanup.run,
     player: createRecordingPlayer({ complete: () => complete, durationMs, frames: () => frames }),
     progress: () => ({
-      ratio: Math.min(1, recordedMs / durationMs),
+      ratio: complete ? 1 : Math.min(1, recordedMs / durationMs),
       status: complete ? "done" : finished ? "stopped" : waiting ? "waiting" : "recording",
     }),
   };
