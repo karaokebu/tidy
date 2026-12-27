@@ -74,7 +74,11 @@ export const playbackRows = (current: PlaybackSample, previous: PlaybackSample |
     },
     {
       label: "record",
-      value: recording ? `${Math.floor(recording.ratio * 100)}% · ${recording.status}` : "–",
+      value: recording
+        ? [`${Math.floor(recording.ratio * 100)}%`, recording.status, recording.failure]
+            .filter(Boolean)
+            .join(" · ")
+        : "–",
     },
   ];
 };

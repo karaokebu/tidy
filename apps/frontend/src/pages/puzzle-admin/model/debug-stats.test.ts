@@ -49,7 +49,7 @@ describe("playbackRows", () => {
   const sample: Parameters<typeof playbackRows>[0] = {
     at: 0,
     drawn: 0,
-    recording: { ratio: 0.426, status: "recording" },
+    recording: { failure: null, ratio: 0.426, status: "recording" },
     video: { dropped: 0, frames: 0 },
   };
   const rowsOf = (current: typeof sample, previous: typeof sample | null) =>
@@ -69,8 +69,11 @@ describe("playbackRows", () => {
   });
 
   it("says how far the recording got and what it is doing", () => {
-    const stopped = { ...sample, recording: { ratio: 0.8, status: "stopped" } as const };
-    expect(rowsOf(stopped, null).record).toBe("80% · stopped");
+    const stopped = {
+      ...sample,
+      recording: { failure: "EncodingError: closed", ratio: 0.8, status: "stopped" } as const,
+    };
+    expect(rowsOf(stopped, null).record).toBe("80% · stopped · EncodingError: closed");
   });
 
   it("shows nothing while no video is playing", () => {

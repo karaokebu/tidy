@@ -118,7 +118,11 @@ addEventListener("message", (event: MessageEvent<RecordingCommand>) => {
       send({ complete, error: null, type: "end" });
     },
     (error: unknown) => {
-      send({ complete: false, error: String(error), type: "end" });
+      const cause =
+        error instanceof Error && error.cause instanceof Error
+          ? `: ${error.cause.name}: ${error.cause.message}`
+          : "";
+      send({ complete: false, error: `${String(error)}${cause}`, type: "end" });
     },
   );
 });

@@ -22,6 +22,7 @@ const recordVideo = (video: VideoToRecord, maxSide: number, busy: () => boolean)
   let recordedMs = 0;
   let waiting = false;
   let finished = false;
+  let failure: string | null = null;
   const worker = new Worker(new URL("video-recording.worker.ts", import.meta.url), {
     type: "module",
   });
@@ -49,12 +50,14 @@ const recordVideo = (video: VideoToRecord, maxSide: number, busy: () => boolean)
       ({ complete } = data);
       end();
       if (data.error !== null) {
+        failure = data.error;
         reportError("Could not encode the video ahead of time", new Error(data.error));
       }
     }
   });
   worker.addEventListener("error", (event) => {
     end();
+    failure = event.message || "The recording worker failed";
     reportError("Could not encode the video ahead of time", event.error ?? event.message);
   });
   command({ busy: wasBusy, type: "busy" });
@@ -71,6 +74,7 @@ const recordVideo = (video: VideoToRecord, maxSide: number, busy: () => boolean)
       frames: () => frames,
     }),
     progress: () => ({
+      failure,
       ratio: complete ? 1 : Math.min(1, recordedMs / video.durationMs),
       status: complete ? "done" : finished ? "stopped" : waiting ? "waiting" : "recording",
     }),
