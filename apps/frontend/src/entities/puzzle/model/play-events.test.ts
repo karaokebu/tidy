@@ -4,6 +4,7 @@ import {
   createJoinReporter,
   reportPlayProgress,
   reportRoomCreated,
+  reportSetupStep,
 } from "#/entities/puzzle/model/play-events.ts";
 import { setTracker } from "#/shared/lib/monitoring.ts";
 
@@ -55,6 +56,7 @@ describe("play events", () => {
     }
     expect(names()).toEqual(["game_started", "game_finished"]);
     expect(track.mock.lastCall?.[1]).toEqual({
+      daysSinceFirst: 0,
       deviceCount: 3,
       playSec: 42,
       roomKey: "abc",
@@ -103,6 +105,23 @@ describe("play events", () => {
     report(joined);
     open()(joined);
     expect(names()).toEqual(["device_joined"]);
+  });
+
+  it("reports each setup step once per tab and room, even when the player goes back", () => {
+    const steps = ["fullscreen", "guide", "fullscreen", "guide", "ready", "fullscreen"] as const;
+    for (const step of steps) {
+      reportSetupStep(metrics, step);
+    }
+    const sent = track.mock.calls.map(([, attributes]) => attributes);
+    expect(sent).toMatchObject([{ step: "fullscreen" }, { step: "guide" }, { step: "ready" }]);
+    expect(new Set(sent.map((event) => JSON.stringify(Reflect.get(event, "clientId")))).size).toBe(
+      1,
+    );
+    reportSetupStep(
+      { ...metrics, roomSession: "00000000-0000-4000-8000-000000000002" },
+      "fullscreen",
+    );
+    expect(names()).toHaveLength(4);
   });
 
   it("does not repeat itself when storage is blocked", () => {

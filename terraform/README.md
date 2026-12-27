@@ -74,8 +74,11 @@ terraform output -raw newrelic_browser_config | gh variable set NEW_RELIC_BROWSE
 | --------------- | -------------- | ---------------------------------------------------------------------- |
 | `room_created`  | ホスト         | 部屋を作った                                                           |
 | `device_joined` | 参加したスマホ | 部屋に入れた (端末ごとに 1 回)                                         |
+| `setup_step`    | 参加したスマホ | 準備の画面 (`step`) に初めて着いた (タブと部屋ごとに 1 回ずつ)         |
 | `game_started`  | ホスト         | ロビーか完成の状態から遊び始めた (途中のシャッフルは含めない)          |
 | `game_finished` | ホスト         | 完成した。`playSec` は画面に出る秒数で、途中参加があると数え直しになる |
+
+`step` は `fullscreen` / `calibrate` / `guide` / `ready` で、端末に要らない画面は飛ばされる。どこで止まったかは `clientId` ごとの最後の `step` で見る。`daysSinceFirst` は、そのブラウザが最初にイベントを送った日からの日数 (初日は 0)。ブラウザを見分ける ID は送らない。
 
 `roomKey` はサーバーのログの `room` と同じ値。4 桁の部屋番号は使い回されるので、部屋ごとの集計には、開くたびに変わる `roomSession` を使う。部屋番号はエージェントの `obfuscate` で伏せてから送る。
 

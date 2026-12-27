@@ -1,8 +1,10 @@
 import { z } from "zod";
 
+import { daysSinceFirst } from "#/entities/puzzle/model/first-play.ts";
 import { captureSource } from "#/entities/puzzle/model/source.ts";
 import { track } from "#/shared/lib/monitoring.ts";
 import { createSafeStorage } from "#/shared/lib/safe-storage.ts";
+import { tabId } from "#/shared/lib/tab-id.ts";
 
 import type { PuzzleState, RoomMetrics } from "websocket-contract";
 
@@ -11,15 +13,26 @@ const progressSchema = z.object({
   roomSession: z.uuid(),
 });
 
+const SETUP_STEPS = ["fullscreen", "calibrate", "guide", "ready"] as const;
+
+type SetupStep = (typeof SETUP_STEPS)[number];
+
+const setupSchema = z.object({
+  roomSession: z.uuid(),
+  steps: z.array(z.enum(SETUP_STEPS)).max(SETUP_STEPS.length),
+});
+
 const storage = createSafeStorage("localStorage");
+const tabStorage = createSafeStorage("sessionStorage");
 
 const report = (
-  name: "room_created" | "device_joined" | "game_started" | "game_finished",
+  name: "room_created" | "device_joined" | "setup_step" | "game_started" | "game_finished",
   { devices, roomKey, roomSession }: RoomMetrics,
-  extra: { playSec?: number } = {},
+  extra: { clientId?: string; playSec?: number; step?: SetupStep } = {},
 ) => {
   track(name, {
     ...captureSource(),
+    daysSinceFirst: daysSinceFirst(),
     deviceCount: devices,
     roomKey,
     roomSession,
@@ -73,6 +86,27 @@ export const createJoinReporter = ({
     remember(reported);
     report("device_joined", metrics);
   };
+};
+
+const readSetupSteps = (roomSession: string) => {
+  try {
+    const saved = setupSchema.safeParse(
+      JSON.parse(tabStorage.get("karaokebu:setup") ?? "null"),
+    ).data;
+    return saved?.roomSession === roomSession ? saved.steps : [];
+  } catch {
+    return [];
+  }
+};
+
+export const reportSetupStep = (metrics: RoomMetrics, step: SetupStep) => {
+  const { roomSession } = metrics;
+  const steps = readSetupSteps(roomSession);
+  if (steps.includes(step)) {
+    return;
+  }
+  tabStorage.set("karaokebu:setup", JSON.stringify({ roomSession, steps: [...steps, step] }));
+  report("setup_step", metrics, { clientId: tabId(), step });
 };
 
 export const reportPlayProgress = (
