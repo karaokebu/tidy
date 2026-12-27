@@ -1,7 +1,7 @@
 .sample,
 .uploadForm {
+  width: calc(var(--video-choice-height) * 16 / 10);
   height: var(--video-choice-height);
-  aspect-ratio: 16 / 10;
 }
 
 .input {
