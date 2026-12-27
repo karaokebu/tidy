@@ -15,6 +15,7 @@ export {
   type PuzzleClientMessage,
   type PuzzleServerMessage,
   type PuzzleState,
+  type RoomMetrics,
   type RoomTile,
   type TileDevice,
 } from "#/puzzle.ts";

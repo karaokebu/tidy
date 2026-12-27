@@ -4,6 +4,7 @@ import {
   type PuzzleServerMessage,
   type TileDevice,
 } from "websocket-contract";
+import { z } from "zod";
 
 import { PuzzleRoom } from "#/durable-objects/puzzle-room/puzzle-room.ts";
 import { admitSocket } from "#/durable-objects/puzzle-room/sockets.ts";
@@ -88,19 +89,24 @@ export const openRoom = (env: Record<string, string> = {}, { opened = true } = {
     MOQ_RELAY_SUBSCRIBE_TOKEN: "subscribe-token",
     ...env,
   });
+  const roomSession = () => z.uuid().safeParse(storage.get("roomSession")).data;
   if (opened) {
     room.open(ADMIN_SECRET);
   }
-  const knock = () => {
+  const knock = (clientId?: string) => {
     const ws = new FakeSocket();
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- PuzzleRoom が使う WebSocket のメソッドだけを持つ偽物
     const socket = ws as unknown as WebSocket;
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- テストに要る DurableObjectState の一部だけを渡す
-    admitSocket(ctx as unknown as DurableObjectState, socket, Date.now());
+    admitSocket(ctx as unknown as DurableObjectState, socket, {
+      clientId,
+      connectedAt: Date.now(),
+      roomSession: roomSession(),
+    });
     return { socket, ws };
   };
-  const connect = (hello: object) => {
-    const { socket, ws } = knock();
+  const connect = (hello: object, clientId?: string) => {
+    const { socket, ws } = knock(clientId);
     room.webSocketMessage(socket, JSON.stringify({ ...hello, type: "hello" }));
     return {
       close: () => {
@@ -114,21 +120,27 @@ export const openRoom = (env: Record<string, string> = {}, { opened = true } = {
     };
   };
   return {
-    admin: (secret = ADMIN_SECRET) => connect({ role: "admin", secret }),
+    admin: (secret = ADMIN_SECRET, clientId?: string) =>
+      connect({ role: "admin", secret }, clientId),
     alarm: async () => {
       await room.alarm();
     },
     alarmAt: () => alarmAt,
     knock: () => knock().ws,
     open: (secret: string) => room.open(secret),
-    publisher: (secret = ADMIN_SECRET) => connect({ role: "publisher", secret }),
-    tile: (n: number, ready = true) => {
-      const tile = connect({
-        device: phone,
-        id: tileId(n),
-        role: "tile",
-        secret: `tile-secret-${n}-0123456789`,
-      });
+    publisher: (secret = ADMIN_SECRET, clientId?: string) =>
+      connect({ role: "publisher", secret }, clientId),
+    roomSession,
+    tile: (n: number, ready = true, clientId?: string) => {
+      const tile = connect(
+        {
+          device: phone,
+          id: tileId(n),
+          role: "tile",
+          secret: `tile-secret-${n}-0123456789`,
+        },
+        clientId,
+      );
       if (ready) {
         tile.send({ type: "ready" });
       }

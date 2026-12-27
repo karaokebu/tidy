@@ -6,6 +6,7 @@ const COOKIES = {
   card: { days: 400, name: "karaokebu-puzzle-card" },
   guided: { days: 1, name: "karaokebu-puzzle-guided" },
   identity: { days: 400, name: "karaokebu-puzzle-device" },
+  joined: { days: 1, name: "karaokebu-puzzle-joined" },
 } as const;
 
 export const readDeviceCookie = <T>(key: keyof typeof COOKIES, schema: z.ZodType<T>) => {
