@@ -13,6 +13,7 @@ import {
   openPuzzleSocket,
   reportPlayProgress,
 } from "#/entities/puzzle/index.ts";
+import { CONNECTION_FAILED } from "#/pages/puzzle-admin/model/connection-failure.ts";
 import { lineSpeed } from "#/pages/puzzle-admin/model/line-speed.ts";
 import { carries2K } from "#/pages/puzzle-admin/model/video-quality.ts";
 import { createStore } from "#/shared/lib/store.ts";
@@ -126,7 +127,7 @@ export const createAdminClient = (
         const failure = url === null ? "" : await showStill(url);
         if (failure !== "") {
           console.warn("Failed to publish the puzzle image", failure);
-          return "Couldn't load the picture";
+          return failure === CONNECTION_FAILED ? failure : "Couldn't load the picture";
         }
         socket?.send({ image, mediaAspect: size.width / size.height, type: "start" });
         return "";

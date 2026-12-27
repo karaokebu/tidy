@@ -10,6 +10,7 @@ import { z } from "zod";
 import { openPuzzleSocket } from "#/entities/puzzle/index.ts";
 import { readHostSecret } from "#/pages/puzzle-admin/model/admin-client.ts";
 import { openAudioCapture } from "#/pages/puzzle-admin/model/audio-capture.ts";
+import { startFailure } from "#/pages/puzzle-admin/model/connection-failure.ts";
 import { paintPreview } from "#/pages/puzzle-admin/model/preview.ts";
 import { openStreamPublisher } from "#/pages/puzzle-admin/model/stream-publisher.ts";
 import {
@@ -147,6 +148,7 @@ export const createPublishController = (roomId: string) => {
     }
     const cleanup = createCleanup("the publisher");
     const isCurrent = () => session?.stop === cleanup.run;
+    let connecting = false;
     try {
       const capture = await (source.kind === "file"
         ? openFile(source.file)
@@ -191,7 +193,9 @@ export const createPublishController = (roomId: string) => {
           relay.connecting = false;
         }
       };
+      connecting = true;
       await connectRelay();
+      connecting = false;
       cleanup.add(() => {
         relay.publisher?.close();
       });
@@ -344,11 +348,7 @@ export const createPublishController = (roomId: string) => {
       if (!still) {
         update({ status: "failed" });
       }
-      return source.kind === "file" &&
-        error instanceof DOMException &&
-        error.name === "NotSupportedError"
-        ? "This device can't play it. Try another one."
-        : "Couldn't start the stream";
+      return startFailure(error, { connecting, fromFile: source.kind === "file" });
     }
   };
 
