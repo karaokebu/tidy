@@ -13,11 +13,11 @@ export const openAudioCapture = async (
   {
     file,
     media,
-    onProgress,
+    signal,
   }: {
     file: File;
     media: HTMLMediaElement;
-    onProgress: (ratio: number | null) => void;
+    signal: AbortSignal;
   },
   now: () => number,
   onBlock: (block: AudioChunk) => void,
@@ -30,14 +30,14 @@ export const openAudioCapture = async (
     // oxlint-disable-next-line no-await-in-loop -- 並列に読むと、動画全体がメモリに二重に載る
     const chunk = await file.slice(offset, offset + CAPTURE.readBytes).arrayBuffer();
     bytes.set(new Uint8Array(chunk), offset);
-    const loaded = offset + chunk.byteLength;
-    onProgress(loaded < file.size ? loaded / file.size : null);
+    signal.throwIfAborted();
   }
   const decoded = await new OfflineAudioContext(
     STREAM_AUDIO.channels,
     1,
     STREAM_AUDIO.sampleRate,
   ).decodeAudioData(bytes.buffer);
+  signal.throwIfAborted();
   const left = decoded.getChannelData(0);
   const right = decoded.numberOfChannels > 1 ? decoded.getChannelData(1) : left;
   const packetCount = Math.ceil(decoded.length / CAPTURE.chunkFrames);
@@ -53,6 +53,15 @@ export const openAudioCapture = async (
       packets.set(Math.round(chunk.timestamp / (STREAM_AUDIO.chunkMs * 1000)), data);
     },
   });
+  signal.addEventListener(
+    "abort",
+    () => {
+      if (encoder.state !== "closed") {
+        encoder.close();
+      }
+    },
+    { once: true },
+  );
   encoder.configure({
     bitrate: STREAM_AUDIO.bitrate,
     codec: STREAM_AUDIO.codec,
@@ -66,6 +75,7 @@ export const openAudioCapture = async (
       await new Promise((resolve) => {
         setTimeout(resolve, CAPTURE.tickMs);
       });
+      signal.throwIfAborted();
     }
     const start = packet * CAPTURE.chunkFrames;
     const data = new Float32Array(CAPTURE.chunkFrames * STREAM_AUDIO.channels);
@@ -89,6 +99,7 @@ export const openAudioCapture = async (
   if (encoding.error !== null) {
     throw new Error("Could not encode the sound as Opus", { cause: encoding.error });
   }
+  signal.throwIfAborted();
 
   let next: { capturedAt: number; packet: number } | null = null;
   const timer = setInterval(() => {

@@ -273,31 +273,7 @@ export const createPublishController = (roomId: string) => {
         clearInterval(ticker);
       });
 
-      const audible =
-        source.kind === "file" && capture.audible
-          ? await openAudioCapture(
-              {
-                file: source.file,
-                media: capture.audible,
-                onProgress: (progress) => {
-                  update({ progress });
-                },
-              },
-              clock.now,
-              (block) => {
-                if (store.getSnapshot().sound && isCurrent()) {
-                  relay.publisher?.publishAudio(WALL_TRACK, block);
-                }
-              },
-            ).catch((error: unknown) => {
-              reportError("Could not capture the sound of the video", error);
-              return null;
-            })
-          : null;
-      if (audible) {
-        cleanup.add(audible.close);
-      }
-
+      let soundPending = source.kind === "file";
       if (source.kind === "file" && capture.audible) {
         recorder = createVideoRecorder(
           {
@@ -306,7 +282,7 @@ export const createPublishController = (roomId: string) => {
             file: source.file,
             size,
           },
-          encoder.busy,
+          () => soundPending || encoder.busy(),
         );
         cleanup.add(recorder.close);
       }
@@ -318,29 +294,52 @@ export const createPublishController = (roomId: string) => {
         still,
         stop: cleanup.run,
       };
+      const running = new AbortController();
+      cleanup.add(() => {
+        running.abort();
+      });
       if (source.kind !== "still") {
-        const leaving = new AbortController();
         window.addEventListener(
           "beforeunload",
           (event) => {
             event.preventDefault();
           },
-          { signal: leaving.signal },
+          { signal: running.signal },
         );
-        cleanup.add(() => {
-          leaving.abort();
-        });
         update({
           crops: [],
           kind: source.kind,
           paused: false,
-          sound: audible ? false : null,
+          sound: null,
           source: size,
           status: "live",
         });
       }
       follow(session, store.getSnapshot().plan ?? EMPTY_STREAM_PLAN);
       announce?.(true);
+      if (source.kind === "file" && capture.audible) {
+        openAudioCapture(
+          { file: source.file, media: capture.audible, signal: running.signal },
+          clock.now,
+          (block) => {
+            if (store.getSnapshot().sound && isCurrent()) {
+              relay.publisher?.publishAudio(WALL_TRACK, block);
+            }
+          },
+        )
+          .then((audio) => {
+            cleanup.add(audio.close);
+            update({ sound: false });
+          })
+          .catch((error: unknown) => {
+            if (!running.signal.aborted) {
+              reportError("Could not capture the sound of the video", error);
+            }
+          })
+          .finally(() => {
+            soundPending = false;
+          });
+      }
       return "";
     } catch (error) {
       reportError("Failed to start publishing", error);
