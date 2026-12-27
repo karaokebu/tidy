@@ -326,11 +326,7 @@ export const PuzzleTilePage = ({ roomId, client, debug }: PuzzleTilePageProps) =
                 <span className={styles.bufferingBadge}>
                   <Spinner size="large" />
                 </span>
-                <LiveStatus className={styles.bufferingText}>
-                  {tile.state?.puzzle?.image.kind === "live"
-                    ? "Starting the video…"
-                    : "Loading the picture…"}
-                </LiveStatus>
+                <LiveStatus className={styles.bufferingText}>Starting the video…</LiveStatus>
               </div>
             )}
 
@@ -361,9 +357,7 @@ export const PuzzleTilePage = ({ roomId, client, debug }: PuzzleTilePageProps) =
 
           <div
             className={styles.stoppedDialog}
-            data-open={
-              tile.state?.puzzle?.image.kind === "live" && tile.state.streamStopped ? "" : undefined
-            }
+            data-open={tile.state?.puzzle && tile.state.streamStopped ? "" : undefined}
           >
             <h2 className={styles.dialogTitle}>
               The host stopped
@@ -400,10 +394,7 @@ export const PuzzleTilePage = ({ roomId, client, debug }: PuzzleTilePageProps) =
                 linked: `Connected. ${judgement.remaining} to go`,
                 shifted: "Pinch at the same spot on both phones",
               }[ownResult.outcome],
-            phase !== "lobby" &&
-              tile.state?.puzzle?.image.kind === "live" &&
-              tile.state.streamStopped &&
-              "The host stopped the video",
+            phase !== "lobby" && tile.state?.streamStopped && "The host stopped the video",
             phase === "solved" && "Puzzle solved",
           ]
             .filter(Boolean)

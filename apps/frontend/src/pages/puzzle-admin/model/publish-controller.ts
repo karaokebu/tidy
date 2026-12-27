@@ -10,12 +10,12 @@ import { z } from "zod";
 import { openPuzzleSocket } from "#/entities/puzzle/index.ts";
 import { readHostSecret } from "#/pages/puzzle-admin/model/admin-client.ts";
 import { openAudioCapture } from "#/pages/puzzle-admin/model/audio-capture.ts";
+import { drawSourcePreview } from "#/pages/puzzle-admin/model/preview.ts";
 import { openStreamPublisher } from "#/pages/puzzle-admin/model/stream-publisher.ts";
 import {
   loadSampleVideo,
   openDevice,
   openFile,
-  openStill,
   type SourceSize,
   type VideoCapture,
 } from "#/pages/puzzle-admin/model/video-capture.ts";
@@ -27,6 +27,7 @@ import { createServerClock, type ConnectionStatus } from "#/shared/lib/realtime.
 import { createStore } from "#/shared/lib/store.ts";
 
 import type { RecordingPlayer } from "#/pages/puzzle-admin/model/recording-player.ts";
+import type { AudioChunk } from "#/shared/lib/moq/index.ts";
 
 import type { PuzzleServerMessage } from "websocket-contract";
 
@@ -45,22 +46,15 @@ export type PublishSnapshot = {
   crops: readonly TileCrop[];
 };
 
-const TIMING = {
-  still: { bitsPerPixel: 0.15, frameRate: 5 },
-  video: { bitsPerPixel: 0.045, frameRate: 60 },
-} as const;
+const TIMING = { bitsPerPixel: 0.045, frameRate: 60 } as const;
 
-type Source =
-  | { kind: "camera" | "screen" }
-  | { kind: "file"; file: File }
-  | { kind: "still"; url: string };
+type Source = { kind: "camera" | "screen" } | { kind: "file"; file: File };
 
 const startFormSchema = z.object({ source: z.enum(["camera", "file", "sample", "screen"]) });
 
 type Session = {
   capture: VideoCapture;
   encoder: WallEncoder;
-  still: boolean;
   stop: () => void;
 };
 
@@ -71,8 +65,6 @@ export const createPublishController = (roomId: string) => {
   let sampleLoad: AbortController | null = null;
   let announce: ((live: boolean) => void) | null = null;
   let startAt = 0;
-  let stillRun: { url: string; result: Promise<string> } | null = null;
-  let pendingStill: string | null = null;
   const store = createStore<PublishSnapshot>({
     crops: [],
     kind: null,
@@ -97,19 +89,14 @@ export const createPublishController = (roomId: string) => {
     }
     session?.stop();
     session = null;
-    stillRun = null;
     update({ crops: [], message, paused: false, sound: null, status });
-  };
-
-  const fail = (still: boolean, message: string) => {
-    stop(still ? "idle" : "failed", still ? "" : message);
   };
 
   const follow = (current: Session, plan: StreamPlan) => {
     current.encoder.prepare(plan, current.capture.size()).catch((error: unknown) => {
       reportError("Failed to prepare the new crop plan", error);
       if (session === current) {
-        fail(current.still, "Couldn't switch the layout");
+        stop("failed", "Couldn't switch the layout");
       }
     });
   };
@@ -119,32 +106,37 @@ export const createPublishController = (roomId: string) => {
     if (!relayUrl) {
       return "The relay is not set up on this server";
     }
-    const still = source.kind === "still";
-    const timing = still ? TIMING.still : TIMING.video;
     stop();
-    if (!still) {
-      update({ message: "", progress: null, status: "starting" });
-    }
+    update({ message: "", progress: null, status: "starting" });
     const cleanup = createCleanup("the publisher");
     const isCurrent = () => session?.stop === cleanup.run;
+    const relay: {
+      publisher: Awaited<ReturnType<typeof openStreamPublisher>> | null;
+      tracks: readonly string[];
+      connecting: boolean;
+    } = { connecting: false, publisher: null, tracks: [] };
+    const publishSound = (block: AudioChunk) => {
+      if (store.getSnapshot().sound && isCurrent()) {
+        relay.publisher?.publishAudio(WALL_TRACK, block);
+      }
+    };
     try {
       const capture = await (source.kind === "file"
         ? openFile(source.file)
-        : source.kind === "still"
-          ? openStill(source.url)
-          : openDevice(source.kind, timing.frameRate, () => {
-              if (isCurrent()) {
+        : openDevice(source.kind, TIMING.frameRate, {
+            now: clock.now,
+            onEnded: () => {
+              if (isCurrent() && source.kind === "screen") {
+                stop();
+              } else if (isCurrent()) {
                 update({ paused: true });
                 announce?.(false);
               }
-            }));
+            },
+            onSound: publishSound,
+          }));
       cleanup.add(capture.stop);
 
-      const relay: {
-        publisher: Awaited<ReturnType<typeof openStreamPublisher>> | null;
-        tracks: readonly string[];
-        connecting: boolean;
-      } = { connecting: false, publisher: null, tracks: [] };
       const connectRelay = async () => {
         relay.connecting = true;
         try {
@@ -192,11 +184,10 @@ export const createPublishController = (roomId: string) => {
       });
 
       const encoder = createWallEncoder({
-        bitsPerPixel: timing.bitsPerPixel,
-        frameRate: timing.frameRate,
+        ...TIMING,
         onError: (error) => {
           reportError("Publishing the video failed", error);
-          fail(still, "The video stopped");
+          stop("failed", "The video stopped");
         },
         onFrame: (frame) => {
           relay.publisher?.publish(WALL_TRACK, frame);
@@ -204,9 +195,7 @@ export const createPublishController = (roomId: string) => {
         onSwitch: (crops) => {
           relay.tracks = crops.length > 0 ? [WALL_TRACK] : [];
           relay.publisher?.setTracks(relay.tracks);
-          if (!still) {
-            update({ crops });
-          }
+          update({ crops });
         },
       });
       cleanup.add(encoder.close);
@@ -249,7 +238,7 @@ export const createPublishController = (roomId: string) => {
               : null,
           source: size,
         });
-      }, 1000 / timing.frameRate);
+      }, 1000 / TIMING.frameRate);
       cleanup.add(() => {
         clearInterval(ticker);
       });
@@ -265,11 +254,7 @@ export const createPublishController = (roomId: string) => {
                 },
               },
               clock.now,
-              (block) => {
-                if (store.getSnapshot().sound && isCurrent()) {
-                  relay.publisher?.publishAudio(WALL_TRACK, block);
-                }
-              },
+              publishSound,
             ).catch((error: unknown) => {
               reportError("Could not capture the sound of the video", error);
               return null;
@@ -282,34 +267,31 @@ export const createPublishController = (roomId: string) => {
       session = {
         capture,
         encoder,
-        still,
         stop: cleanup.run,
       };
-      if (source.kind !== "still") {
-        const leaving = new AbortController();
-        window.addEventListener(
-          "beforeunload",
-          (event) => {
-            event.preventDefault();
-          },
-          { signal: leaving.signal },
-        );
-        cleanup.add(() => {
-          leaving.abort();
-        });
-        update({
-          crops: [],
-          kind: source.kind,
-          paused: false,
-          sound: audible ? false : null,
-          source: size,
-          status: "live",
-        });
-      }
+      const leaving = new AbortController();
+      window.addEventListener(
+        "beforeunload",
+        (event) => {
+          event.preventDefault();
+        },
+        { signal: leaving.signal },
+      );
+      cleanup.add(() => {
+        leaving.abort();
+      });
+      update({
+        crops: [],
+        kind: source.kind,
+        paused: false,
+        sound: audible || capture.hasLiveSound() ? false : null,
+        source: size,
+        status: "live",
+      });
       if (source.kind === "file" && capture.audible) {
         const recording = recordVideo(
           {
-            ...timing,
+            ...TIMING,
             durationMs: capture.audible.duration * 1000,
             file: source.file,
             size,
@@ -330,27 +312,11 @@ export const createPublishController = (roomId: string) => {
         return "";
       }
       reportError("Failed to start publishing", error);
-      if (!still) {
-        update({ status: "failed" });
-      }
+      update({ status: "failed" });
       return source.kind === "file" && reason === "NotSupportedError"
         ? "This device can't play it. Try another one."
         : "Couldn't start the stream";
     }
-  };
-
-  const showStill = async (url: string) => {
-    if (stillRun?.url !== url) {
-      pendingStill = store.getSnapshot().relayUrl === null ? url : null;
-      const run = { result: open({ kind: "still", url }), url };
-      stillRun = run;
-      const failed = (await run.result) !== "";
-      if (failed && stillRun === run) {
-        stillRun = null;
-      }
-      return run.result;
-    }
-    return stillRun.result;
   };
 
   const handleMessage = (message: PuzzleServerMessage) => {
@@ -368,11 +334,6 @@ export const createPublishController = (roomId: string) => {
     startAt = roundStartAt;
     if (relayUrl !== store.getSnapshot().relayUrl || relayCat !== store.getSnapshot().relayCat) {
       update({ relayCat, relayUrl });
-      if (relayUrl && pendingStill !== null && !session) {
-        showStill(pendingStill).catch((error: unknown) => {
-          reportError("Failed to show the picture", error);
-        });
-      }
     }
     if (plan.layoutVersion === store.getSnapshot().plan?.layoutVersion) {
       return;
@@ -384,7 +345,6 @@ export const createPublishController = (roomId: string) => {
   };
 
   const startSample = async () => {
-    pendingStill = null;
     stop();
     const load = new AbortController();
     sampleLoad = load;
@@ -429,36 +389,14 @@ export const createPublishController = (roomId: string) => {
     if (!source) {
       return "Choose a video file";
     }
-    pendingStill = null;
     const message = await open(source);
     return message;
   };
 
   return {
-    attachSourcePreview: (canvas: HTMLCanvasElement) => {
-      const ctx = canvas.getContext("2d");
-      let frame = requestAnimationFrame(function loop() {
-        frame = requestAnimationFrame(loop);
-        if (!ctx || !session) {
-          return;
-        }
-        const { capture } = session;
-        const size = capture.size();
-        const shown = Math.round(canvas.clientWidth * window.devicePixelRatio);
-        const width = shown === 0 ? canvas.width : Math.min(size.width, shown);
-        const height = Math.round((size.height * width) / size.width);
-        if (canvas.width !== width || canvas.height !== height) {
-          canvas.width = width;
-          canvas.height = height;
-        }
-        ctx.drawImage(capture.image, 0, 0, width, height);
-      });
-      return () => {
-        cancelAnimationFrame(frame);
-      };
-    },
+    attachSourcePreview: (canvas: HTMLCanvasElement) =>
+      drawSourcePreview(canvas, () => session?.capture ?? null),
     getSnapshot: store.getSnapshot,
-    showStill,
     start,
     subscribe: store.subscribeWith(() => {
       const puzzleSocket = openPuzzleSocket(roomId, {
@@ -485,6 +423,10 @@ export const createPublishController = (roomId: string) => {
     }),
     togglePlayback: () => {
       if (store.getSnapshot().kind === "file" && clock.now() < startAt) {
+        return;
+      }
+      if (store.getSnapshot().kind === "screen") {
+        stop();
         return;
       }
       const current = session;

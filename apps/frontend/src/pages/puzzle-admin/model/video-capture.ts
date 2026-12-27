@@ -1,4 +1,6 @@
-import { loadImage } from "#/entities/puzzle/index.ts";
+import { openLiveAudioCapture } from "#/pages/puzzle-admin/model/audio-capture.ts";
+
+import type { AudioChunk } from "#/shared/lib/moq/index.ts";
 
 export type SourceSize = { width: number; height: number };
 
@@ -6,6 +8,7 @@ export type VideoCapture = {
   size: () => SourceSize;
   image: CanvasImageSource;
   audible: HTMLMediaElement | null;
+  hasLiveSound: () => boolean;
   stop: () => void;
   playback: { toggle: () => Promise<void>; paused: () => boolean; rewind: () => void };
 };
@@ -13,12 +16,19 @@ export type VideoCapture = {
 export const openDevice = async (
   kind: "camera" | "screen",
   frameRate: number,
-  onEnded: () => void,
+  {
+    now,
+    onSound,
+    onEnded,
+  }: { now: () => number; onSound: (block: AudioChunk) => void; onEnded: () => void },
 ): Promise<VideoCapture> => {
   const video = document.createElement("video");
   video.muted = true;
   video.playsInline = true;
+  let liveSound: ReturnType<typeof openLiveAudioCapture> | null = null;
   const turnOff = () => {
+    liveSound?.close();
+    liveSound = null;
     if (video.srcObject instanceof MediaStream) {
       for (const track of video.srcObject.getTracks()) {
         track.stop();
@@ -28,7 +38,7 @@ export const openDevice = async (
   };
   const turnOn = async () => {
     const stream = await (kind === "screen"
-      ? navigator.mediaDevices.getDisplayMedia({ audio: false, video: { frameRate } })
+      ? navigator.mediaDevices.getDisplayMedia({ audio: true, video: { frameRate } })
       : navigator.mediaDevices.getUserMedia({
           audio: false,
           video: {
@@ -48,11 +58,15 @@ export const openDevice = async (
     }
     video.srcObject = stream;
     await video.play();
+    if (stream.getAudioTracks().length > 0) {
+      liveSound = openLiveAudioCapture(stream, now, onSound);
+    }
   };
   await turnOn();
   let size: SourceSize = { height: video.videoHeight, width: video.videoWidth };
   return {
     audible: null,
+    hasLiveSound: () => liveSound !== null,
     image: video,
     playback: {
       paused: () => video.srcObject === null,
@@ -95,6 +109,7 @@ export const openFile = async (file: File): Promise<VideoCapture> => {
   const size = { height: video.videoHeight, width: video.videoWidth };
   return {
     audible: video,
+    hasLiveSound: () => false,
     image: video,
     playback: {
       paused: () => video.paused,
@@ -114,24 +129,6 @@ export const openFile = async (file: File): Promise<VideoCapture> => {
       video.pause();
       URL.revokeObjectURL(video.src);
     },
-  };
-};
-
-export const openStill = async (url: string): Promise<VideoCapture> => {
-  const image = await loadImage(url);
-  const size = { height: image.naturalHeight, width: image.naturalWidth };
-  return {
-    audible: null,
-    image,
-    playback: {
-      paused: () => false,
-      rewind: () => {},
-      toggle: async () => {
-        await Promise.resolve();
-      },
-    },
-    size: () => size,
-    stop: () => {},
   };
 };
 

@@ -4,7 +4,6 @@ import {
   ArrowsInSimpleIcon,
   CameraIcon,
   CameraSlashIcon,
-  MonitorArrowUpIcon,
   PauseIcon,
   PlayIcon,
   SpeakerHighIcon,
@@ -83,16 +82,12 @@ export const StageDialog = ({
           ) : publishing.kind === "screen" ? (
             <Button
               className={styles.control}
-              tooltip={publishing.paused ? "Share your screen" : "Stop sharing"}
+              tooltip="Stop sharing"
               onClick={() => {
                 publisher.togglePlayback();
               }}
             >
-              {publishing.paused ? (
-                <MonitorArrowUpIcon weight="bold" aria-hidden="true" />
-              ) : (
-                <StopIcon weight="bold" aria-hidden="true" />
-              )}
+              <StopIcon weight="bold" aria-hidden="true" />
             </Button>
           ) : (
             <Button

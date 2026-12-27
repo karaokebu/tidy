@@ -64,12 +64,7 @@ export const VideoChoices = ({ publishing, start }: VideoChoicesProps) => {
         </button>
       </form>
       {started.message !== "" && (
-        <UploadErrorDialog
-          key={started.at}
-          kind="video"
-          message={started.message}
-          uploadAction={startAction}
-        />
+        <UploadErrorDialog key={started.at} message={started.message} uploadAction={startAction} />
       )}
     </>
   );

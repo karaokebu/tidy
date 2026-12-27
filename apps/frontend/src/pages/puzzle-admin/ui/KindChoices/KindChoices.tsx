@@ -1,4 +1,4 @@
-import { CameraIcon, FilmStripIcon, ImageIcon, MonitorIcon } from "@phosphor-icons/react";
+import { CameraIcon, FilmStripIcon, MonitorIcon } from "@phosphor-icons/react";
 import { Link } from "react-router";
 
 import styles from "#/pages/puzzle-admin/ui/KindChoices/KindChoices.module.css";
@@ -17,11 +17,6 @@ export const KindChoices = ({ adminPath, screenCapture }: KindChoicesProps) => (
             },
           ]
         : []),
-      {
-        icon: <ImageIcon weight="duotone" aria-hidden="true" />,
-        label: "Picture",
-        to: "picture",
-      },
       {
         icon: <FilmStripIcon weight="duotone" aria-hidden="true" />,
         label: "Video",

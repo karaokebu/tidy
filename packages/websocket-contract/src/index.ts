@@ -1,5 +1,4 @@
 export {
-  imageChoiceSchema,
   LETTERS_SHOWN_MS,
   parsePuzzleClientMessage,
   parsePuzzleServerMessage,
@@ -10,7 +9,6 @@ export {
   streamPlanSchema,
   withPhase,
   tileDeviceSchema,
-  type ImageChoice,
   type Puzzle,
   type PuzzleClientMessage,
   type PuzzleServerMessage,

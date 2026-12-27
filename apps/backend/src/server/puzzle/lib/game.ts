@@ -173,7 +173,7 @@ export const resizePlacedView = (
 export const startGame = ({
   previous,
   tiles,
-  start: { image, mediaAspect },
+  start: { mediaAspect },
   now,
 }: {
   previous: Game;
@@ -196,7 +196,6 @@ export const startGame = ({
     links: [],
     phase: "playing",
     puzzle: {
-      image,
       mediaAspect,
       placements: generateLayout(layoutTiles(tiles), {
         arrangement,
@@ -206,7 +205,7 @@ export const startGame = ({
       startedAt: previous.phase === "lobby" ? now : now + RESTART_COUNTDOWN_MS,
     },
     solvedAt: null,
-    streamStopped: image.kind === "live" && previous.streamStopped,
+    streamStopped: previous.streamStopped,
   };
 };
 
