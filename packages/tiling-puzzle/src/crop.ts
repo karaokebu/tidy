@@ -16,6 +16,8 @@ export type TileCrop = { id: string; rotation: Rotation; source: Rect };
 
 export type WallEncoding = { bitrateScale: number; codec: string; frameRate: number; size: Size };
 
+type WallLimits = { frameRate: number; maxSide: number };
+
 export type WallCrop = { source: Rect; encodings: WallEncoding[]; tiles: TileCrop[] };
 
 const WALL_TIERS = [
@@ -26,7 +28,6 @@ const WALL_TIERS = [
       { bitrateScale: 1, codec: "avc1.42e033" },
     ],
     frameRate: 30,
-    pixels: 3840 * 2160,
     side: 3840,
   },
   {
@@ -36,20 +37,24 @@ const WALL_TIERS = [
       { bitrateScale: 1, codec: "avc1.42e02a" },
     ],
     frameRate: 60,
-    pixels: 1920 * 1080,
     side: 1920,
   },
 ] as const;
 
 const even = (n: number) => Math.max(2, Math.floor(n / 2) * 2);
 
-export const wallEncodings = (size: Size, frameRate: number, hevc: boolean): WallEncoding[] => {
+export const wallEncodings = (
+  size: Size,
+  { frameRate, maxSide }: WallLimits,
+  hevc: boolean,
+): WallEncoding[] => {
   const [large, small] = WALL_TIERS.map((tier) => {
+    const side = Math.min(tier.side, maxSide);
     const scale = Math.min(
       1,
-      tier.side / size.width,
-      tier.side / size.height,
-      Math.sqrt(tier.pixels / (size.width * size.height)),
+      side / size.width,
+      side / size.height,
+      Math.sqrt((side * side * 9) / 16 / (size.width * size.height)),
     );
     return {
       encodings: tier.codecs
@@ -69,7 +74,7 @@ export const wallEncodings = (size: Size, frameRate: number, hevc: boolean): Wal
 export const planWall = (
   source: Size,
   tiles: readonly CropTile[],
-  frameRate: number,
+  limits: WallLimits,
 ): WallCrop | null => {
   if (tiles.length === 0) {
     return null;
@@ -100,7 +105,7 @@ export const planWall = (
   return {
     encodings: wallEncodings(
       { height: wallSource.height * scale, width: wallSource.width * scale },
-      frameRate,
+      limits,
       tiles.every((tile) => tile.hevc === true),
     ),
     source: wallSource,
@@ -112,6 +117,8 @@ export const planWall = (
   };
 };
 
+const share = (part: number, whole: number) => Math.min(Math.max(part / whole, 0), 1);
+
 export const wallRegion = (tiles: readonly CropTile[], id: string): Rect | null => {
   const own = tiles.find((tile) => tile.placement.id === id);
   if (!own) {
@@ -120,9 +127,9 @@ export const wallRegion = (tiles: readonly CropTile[], id: string): Rect | null 
   const wall = unionBounds(tiles.map((tile) => viewRect(tile.placement, tile.spec)));
   const view = viewRect(own.placement, own.spec);
   return {
-    height: view.height / wall.height,
-    width: view.width / wall.width,
-    x: (view.x - wall.x) / wall.width,
-    y: (view.y - wall.y) / wall.height,
+    height: share(view.height, wall.height),
+    width: share(view.width, wall.width),
+    x: share(view.x - wall.x, wall.width),
+    y: share(view.y - wall.y, wall.height),
   };
 };

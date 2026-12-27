@@ -117,3 +117,15 @@ describe("extendLayout and shrinkLayout", () => {
     expect(isConnectedLayout(withoutMiddle, specs)).toBe(false);
   });
 });
+
+describe("generateLayout with the smallest tiles a room accepts", () => {
+  it.each(ARRANGEMENTS)("places two 10 mm tiles as %s", (arrangement) => {
+    const spec = { bodyHeightMm: 10, bodyWidthMm: 10, viewHeightMm: 10, viewWidthMm: 10 };
+    const tiles = tilesFor(2).map(({ id }) => ({ id, spec }));
+    for (let seed = 1; seed <= 20; seed++) {
+      expect(
+        generateLayout(tiles, { arrangement, mediaAspect: 1.6, random: seeded(seed) }),
+      ).toHaveLength(2);
+    }
+  });
+});

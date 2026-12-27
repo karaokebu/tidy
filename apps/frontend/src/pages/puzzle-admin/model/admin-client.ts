@@ -1,6 +1,12 @@
 import { z } from "zod";
 
-import { createLetterTimer, openPuzzleSocket } from "#/entities/puzzle/index.ts";
+import {
+  createLetterTimer,
+  openPuzzleSocket,
+  reportPlayProgress,
+} from "#/entities/puzzle/index.ts";
+import { lineSpeed } from "#/pages/puzzle-admin/model/line-speed.ts";
+import { carries2K } from "#/pages/puzzle-admin/model/video-quality.ts";
 import { createStore } from "#/shared/lib/store.ts";
 
 import type { PublishController } from "#/pages/puzzle-admin/model/publish-controller.ts";
@@ -27,7 +33,7 @@ export const readHostSecret = (roomId: string) =>
 
 export const createAdminClient = (
   roomId: string,
-  { getSnapshot: getPublishing, start: startVideo }: PublishController,
+  { getSnapshot: getPublishing, lowerQuality, start: startVideo }: PublishController,
 ) => {
   const secret = readHostSecret(roomId);
   let socket: RealtimeSocket<PuzzleClientMessage> | null = null;
@@ -44,6 +50,18 @@ export const createAdminClient = (
     }
     socket?.send({ mediaAspect: size.width / size.height, type: "start" });
     return "";
+  };
+
+  const fitQualityToLine = () => {
+    const { state } = store.getSnapshot();
+    const { down, step, up } = lineSpeed.getSnapshot();
+    if (state?.phase !== "lobby" || step !== "done" || !up || !down) {
+      return;
+    }
+    const phones = state.tiles.filter((tile) => tile.connected).length;
+    if (!carries2K({ down: down.mbps, up: up.mbps }, phones)) {
+      lowerQuality();
+    }
   };
 
   return {
@@ -68,6 +86,8 @@ export const createAdminClient = (
           if (message.type === "state") {
             const { type: _type, ...state } = message;
             store.update({ state });
+            fitQualityToLine();
+            reportPlayProgress(state);
             letters.sync(state.lettersMs);
           }
         },
@@ -79,7 +99,9 @@ export const createAdminClient = (
         },
       });
       socket = puzzleSocket;
+      const stopFitting = lineSpeed.subscribe(fitQualityToLine);
       return () => {
+        stopFitting();
         socket = null;
         letters.stop();
         puzzleSocket.dispose();

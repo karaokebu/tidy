@@ -10,6 +10,8 @@ import {
 import { Navigate } from "react-router";
 import { PUZZLE_LIMITS } from "websocket-contract";
 
+import { playSeconds } from "#/entities/puzzle/index.ts";
+import { BackgroundDialog } from "#/pages/puzzle-admin/ui/BackgroundDialog/index.ts";
 import { DevicePanel } from "#/pages/puzzle-admin/ui/DevicePanel/index.ts";
 import { KindChoices } from "#/pages/puzzle-admin/ui/KindChoices/index.ts";
 import { LiveSource } from "#/pages/puzzle-admin/ui/LiveSource/index.ts";
@@ -22,6 +24,7 @@ import { VideoChoices } from "#/pages/puzzle-admin/ui/VideoChoices/index.ts";
 import {
   BackButton,
   Button,
+  DebugOverlay,
   GlassDialog,
   Ink,
   VisuallyHidden,
@@ -31,6 +34,7 @@ import {
 import { HelpButton } from "#/widgets/how-to-play/index.ts";
 
 import type { AdminClient, MEDIA_MODES } from "#/pages/puzzle-admin/model/admin-client.ts";
+import type { DebugMonitor } from "#/pages/puzzle-admin/model/debug-stats.ts";
 import type { PublishController } from "#/pages/puzzle-admin/model/publish-controller.ts";
 
 type PuzzleAdminPageProps = {
@@ -38,6 +42,7 @@ type PuzzleAdminPageProps = {
   joinUrl: string;
   client: AdminClient;
   publisher: PublishController;
+  debug: DebugMonitor | null;
   chosenMode: (typeof MEDIA_MODES)[number] | null;
   gathering: boolean;
   screenCapture: boolean;
@@ -48,6 +53,7 @@ export const PuzzleAdminPage = ({
   joinUrl,
   client,
   publisher,
+  debug,
   chosenMode: mode,
   gathering,
   screenCapture,
@@ -92,10 +98,7 @@ export const PuzzleAdminPage = ({
   const shuffleReady = canStart && live;
   const sourceLost = view === "playing" && !live;
   const placedIds = state?.puzzle?.placements.map((p) => p.id) ?? [];
-  const solvedSeconds =
-    state?.puzzle && state.solvedAt !== null
-      ? Math.max(Math.round((state.solvedAt - state.puzzle.startedAt) / 1000), 0)
-      : null;
+  const solvedSeconds = state && playSeconds(state);
 
   return (
     <>
@@ -359,6 +362,8 @@ export const PuzzleAdminPage = ({
             .join(" ")}
         </VisuallyHidden>
       </LiveStatus>
+      {debug && <DebugOverlay monitor={debug} />}
+      <BackgroundDialog />
     </>
   );
 };

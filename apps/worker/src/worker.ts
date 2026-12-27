@@ -19,6 +19,7 @@ export default {
       ROOM_CONNECT_LIMIT: env.ROOM_CONNECT_LIMIT,
       ROOM_CREATE_LIMIT: env.ROOM_CREATE_LIMIT,
       ROOM_LOOKUP_LIMIT: env.ROOM_LOOKUP_LIMIT,
+      SPEED_TEST_LIMIT: env.SPEED_TEST_LIMIT,
     };
     if (new URL(request.url).pathname.startsWith("/api/")) {
       const res = await api.fetch(request, bindings, ctx);

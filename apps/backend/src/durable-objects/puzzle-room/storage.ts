@@ -76,6 +76,13 @@ export const writeActiveAt = (kv: SyncKvStorage, activeAt: number) => {
   kv.put("activeAt", activeAt);
 };
 
+export const readRoomSession = (kv: SyncKvStorage) =>
+  z.uuid().safeParse(kv.get("roomSession")).data;
+
+export const writeRoomSession = (kv: SyncKvStorage, roomSession: string) => {
+  kv.put("roomSession", roomSession);
+};
+
 export const readAdminSecret = (kv: SyncKvStorage) => kv.get<string>("adminSecret");
 
 export const writeAdminSecret = (kv: SyncKvStorage, secret: string) => {

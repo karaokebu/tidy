@@ -160,10 +160,17 @@ export const withPhase = <Shape extends z.ZodRawShape>(shape: Shape) =>
     z.object({ ...shape, phase: z.literal("solved"), puzzle: puzzleSchema, solvedAt: time }),
   ]);
 
+const roomMetricsSchema = z.object({
+  devices: z.number().int().nonnegative(),
+  roomKey: z.string().min(1).max(64),
+  roomSession: z.uuid(),
+});
+
 const stateFields = {
   ...roundFields,
   adminConnected: z.boolean(),
   lettersMs: z.number().min(0).max(LETTERS_SHOWN_MS).default(0),
+  metrics: roomMetricsSchema.nullable().default(null),
   tiles: z.array(roomTileSchema).max(PUZZLE_LIMITS.sockets),
 };
 
@@ -181,6 +188,7 @@ const serverMessageSchema = z.discriminatedUnion("type", [
 ]);
 
 export type TileDevice = z.infer<typeof tileDeviceSchema>;
+export type RoomMetrics = z.infer<typeof roomMetricsSchema>;
 export type RoomTile = z.infer<typeof roomTileSchema>;
 export type PuzzleState = z.infer<typeof puzzleStateSchema>;
 export type Puzzle = z.infer<typeof puzzleSchema>;

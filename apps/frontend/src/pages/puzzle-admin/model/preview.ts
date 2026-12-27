@@ -1,6 +1,6 @@
 import { type Rect, type TileCrop, worldEdge } from "tiling-puzzle";
 
-import type { VideoCapture } from "#/pages/puzzle-admin/model/video-capture.ts";
+import type { SourceSize } from "#/pages/puzzle-admin/model/video-capture.ts";
 
 const topEdgeLine = (rect: Rect, rotation: number, inset: number) => {
   const left = rect.x + inset;
@@ -22,18 +22,18 @@ export const cropMarks = (video: { width: number }, crops: readonly TileCrop[]) 
     rect: source,
   }));
 
-export const drawSourcePreview = (
+export const paintPreview = (
   canvas: HTMLCanvasElement,
-  current: () => VideoCapture | null,
+  current: () => { image: CanvasImageSource; size: SourceSize } | null,
 ) => {
   const ctx = canvas.getContext("2d");
   let frame = requestAnimationFrame(function loop() {
     frame = requestAnimationFrame(loop);
-    const capture = current();
-    if (!ctx || !capture) {
+    const source = current();
+    if (!ctx || !source) {
       return;
     }
-    const size = capture.size();
+    const { image, size } = source;
     const shown = Math.round(canvas.clientWidth * window.devicePixelRatio);
     const width = shown === 0 ? canvas.width : Math.min(size.width, shown);
     const height = Math.round((size.height * width) / size.width);
@@ -41,7 +41,7 @@ export const drawSourcePreview = (
       canvas.width = width;
       canvas.height = height;
     }
-    ctx.drawImage(capture.image, 0, 0, width, height);
+    ctx.drawImage(image, 0, 0, width, height);
   });
   return () => {
     cancelAnimationFrame(frame);
