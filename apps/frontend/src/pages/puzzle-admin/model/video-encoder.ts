@@ -36,6 +36,15 @@ export const pickEncoderConfig = async (
   return config;
 };
 
+const TIMESTAMP_WRAP_US = 2 ** 32;
+
+export const restoreCapturedAt = (timestampUs: number, latestCapturedAt: number) => {
+  const latestUs = Math.round(latestCapturedAt * 1000);
+  const wrapped = (latestUs - timestampUs) % TIMESTAMP_WRAP_US;
+  const lagUs = wrapped < 0 ? wrapped + TIMESTAMP_WRAP_US : wrapped;
+  return (latestUs - lagUs) / 1000;
+};
+
 export const openVideoEncoder = (
   config: VideoEncoderConfig,
   {
@@ -44,6 +53,7 @@ export const openVideoEncoder = (
   }: { onFrame: (frame: EncodedFrame) => void; onError: (error: unknown) => void },
 ) => {
   let setup: EncodedFrame["setup"] = null;
+  let encodedAt = -Infinity;
   const encoder = new VideoEncoder({
     error: onError,
     output: (chunk, metadata) => {
@@ -58,12 +68,16 @@ export const openVideoEncoder = (
       const data = new Uint8Array(chunk.byteLength);
       chunk.copyTo(data);
       const key = chunk.type === "key";
-      onFrame({ capturedAt: chunk.timestamp / 1000, data, key, setup: key ? setup : null });
+      onFrame({
+        capturedAt: restoreCapturedAt(chunk.timestamp, encodedAt),
+        data,
+        key,
+        setup: key ? setup : null,
+      });
     },
   });
   encoder.configure(config);
   const minIntervalMs = (1000 / (config.framerate ?? 60)) * 0.75;
-  let encodedAt = -Infinity;
 
   return {
     close: () => {
