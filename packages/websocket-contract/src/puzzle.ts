@@ -39,12 +39,6 @@ export const tileDeviceSchema = z.object({
   spec: tileSpecSchema,
 });
 
-export const imageChoiceSchema = z.discriminatedUnion("kind", [
-  z.object({ id: z.string().regex(/^[a-z0-9-]{1,32}$/), kind: z.literal("sample") }),
-  z.object({ kind: z.literal("upload"), version: z.number().int().positive() }),
-  z.object({ kind: z.literal("live") }),
-]);
-
 const mediaAspectSchema = z.number().min(0.1).max(10);
 
 const secretSchema = z.string().min(16).max(128);
@@ -72,7 +66,7 @@ const clientMessageSchema = z.discriminatedUnion("type", [
   helloSchema,
   z.object({ device: tileDeviceSchema, type: z.literal("device") }),
   z.object({ t0: z.number(), type: z.literal("ping") }),
-  z.object({ image: imageChoiceSchema, mediaAspect: mediaAspectSchema, type: z.literal("start") }),
+  z.object({ mediaAspect: mediaAspectSchema, type: z.literal("start") }),
   z.object({ type: z.literal("reset") }),
   z.object({ type: z.literal("enter") }),
   z.object({ type: z.literal("ready") }),
@@ -148,7 +142,6 @@ const judgementSchema = z.object({
 const linkSchema = z.object({ a: z.uuid(), b: z.uuid() });
 
 const puzzleSchema = z.object({
-  image: imageChoiceSchema,
   mediaAspect: mediaAspectSchema.default(16 / 10),
   placements: z.array(placementSchema).max(PUZZLE_LIMITS.maxTiles),
   startedAt: time,
@@ -195,7 +188,6 @@ const serverMessageSchema = z.discriminatedUnion("type", [
 ]);
 
 export type TileDevice = z.infer<typeof tileDeviceSchema>;
-export type ImageChoice = z.infer<typeof imageChoiceSchema>;
 export type RoomMetrics = z.infer<typeof roomMetricsSchema>;
 export type RoomTile = z.infer<typeof roomTileSchema>;
 export type PuzzleState = z.infer<typeof puzzleStateSchema>;

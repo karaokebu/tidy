@@ -66,11 +66,11 @@ description: frontend の画面を実装・変更するときに確認する項�
 画面に出す文言は英語で書く (読み上げ用の文言、`aria-label`、`alt`、`title` も含む)。
 
 - 簡単な単語と短い文にする。原則 1 行に収める (スマホの縦向きで折り返さない)
-- 見出しは「何をする画面か」を動詞から書く (`Choose a picture`、`Invite phones`)。ボタンは押すと起きることを書く (`Join`、`Let's play!`)
+- 見出しは「何をする画面か」を動詞から書く (`Choose a video`、`Invite phones`)。ボタンは押すと起きることを書く (`Join`、`Let's play!`)
 - 専門用語、内部の用語、略語を出さない (relay、publish、tile、WebSocket など)
 - 同じものは同じ単語で呼ぶ。すでにある呼び方に合わせる (参加する端末は `phone`、部屋は `room`、記号は `signs`)
 - 文頭だけ大文字にする。見出しとボタンに句点を付けない。処理中は `…` で終える (`Connecting…`)
-- エラーは起きたことと次にすることを短く書く (`Couldn't load the picture`)。原因の内部情報やコードは出さない
+- エラーは起きたことと次にすることを短く書く (`Couldn't start the stream`)。原因の内部情報やコードは出さない
 - 単数と複数を出し分ける (`1 phone` / `2 phones`)
 - 文言を変えたら、その文言で要素を探しているスクリプト (`flow-video/record.mjs`、`translate-check.mjs`) も直す
 
@@ -97,18 +97,18 @@ BASE_URL=https://<PR のプレビュー> node <リポジトリ>/.claude/skills/f
 | 変数          | 既定値                   | 用途                                                                   |
 | ------------- | ------------------------ | ---------------------------------------------------------------------- |
 | `BASE_URL`    | `http://localhost:5173`  | 調べる先                                                               |
-| `MODE`        | `picture`                | 見せるもの。`picture` / `video` / `camera`                             |
+| `MODE`        | `video`                  | 見せるもの。`video` / `camera`                                         |
 | `TRANSLATE`   | `1`                      | `0` にすると翻訳を模さない。流れそのものが通るかの切り分けに使う       |
 | `CHROME_PATH` | (playwright-core の既定) | 使う Chrome。`~/Library/Caches/ms-playwright/chromium-*/` にあれば指す |
 
 - 最後に `RESULT: no problems` が出れば通過。問題は場面と画面の名前付きで並ぶ。場面ごとのスクリーンショットは `out/` に出る
-- **開始 (`Let's play!`) 以降は、映像の中継先 (MoQ relay) がある環境でしか通らない。** ローカルの dev サーバーには設定がないので、PR のプレビューか dev (`https://dev.tidy.stream`) を `BASE_URL` に指定する。ローカルでは開始の直前までを確かめられる
+- **開始 (`Let's play!`) 以降は、映像の中継先 (MoQ relay) がある環境でしか通らない。** ローカルの dev サーバーには設定がないので、PR のプレビューか dev (`https://dev.tidy.stream`) を `BASE_URL` に指定する。ローカルでは見せるものを選ぶ画面までしか確かめられない
 - sandbox の外で実行する。mise で Node を入れている場合は `mise x node@<版> -- node …` のように版を指定する (`flow-video` スキルの「つまずく点」と同じ)
 - 模しているのは DOM の書き換え方だけで、訳文は `訳:` を前に付けた元の文言。実際の訳文での動きと見た目 (折り返しなど) は、下の「Google 翻訳での検証」で見る
 
 ### Google 翻訳での検証
 
-`google-translate-check.mjs` は、インストール済みの Google Chrome を日本語の設定で起動し、Chrome 自身の自動翻訳 (英語 → 日本語) をかけた状態で同じ流れ (絵のみ) を通す。調べる内容と結果の読み方は上と同じで、加えて翻訳が外れた画面を `NOT TRANSLATED` として出す。
+`google-translate-check.mjs` は、インストール済みの Google Chrome を日本語の設定で起動し、Chrome 自身の自動翻訳 (英語 → 日本語) をかけた状態で同じ流れ (動画のみ) を通す。調べる内容と結果の読み方は上と同じで、加えて翻訳が外れた画面を `NOT TRANSLATED` として出す。
 
 ```sh
 BASE_URL=https://<PR のプレビュー> node <リポジトリ>/.claude/skills/frontend-checklist/google-translate-check.mjs

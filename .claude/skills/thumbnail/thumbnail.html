@@ -141,9 +141,7 @@
       const T = Number(q.get("t") ?? 37);
       const PHOTO_ALIGN = Number(q.get("align") ?? 0.5);
       const PHOTO_Y = Number(q.get("photoy") ?? 0);
-      const PHOTO =
-        q.get("photo") ??
-        `../../../apps/frontend/src/entities/puzzle/assets/${q.get("img") ?? "beach"}.webp`;
+      const PHOTO = q.get("photo") ?? `photos/${q.get("img") ?? "beach"}.webp`;
       const LAYOUTS = {
         stack: {
           k: 3,

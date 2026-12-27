@@ -12,5 +12,9 @@
 }
 
 .input {
-  composes: choiceInput from "#/pages/puzzle-admin/ui/PictureChoices/PictureChoices.module.css";
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }

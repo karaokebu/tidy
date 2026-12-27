@@ -1,8 +1,9 @@
-import { loadImage } from "#/entities/puzzle/index.ts";
 import { createStore } from "#/shared/lib/store.ts";
 
 const drawBadgedIcon = async (url: string) => {
-  const image = await loadImage(url);
+  const image = new Image();
+  image.src = url;
+  await image.decode();
   const size = image.naturalWidth;
   const canvas = document.createElement("canvas");
   canvas.width = size;

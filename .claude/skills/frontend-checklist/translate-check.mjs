@@ -8,7 +8,7 @@ const { neighborsOf, oppositeEdge, worldEdge } = await import(
 );
 
 const BASE_URL = process.env.BASE_URL ?? "http://localhost:5173";
-const MODE = process.env.MODE ?? "picture";
+const MODE = process.env.MODE ?? "video";
 const TRANSLATE = process.env.TRANSLATE !== "0";
 const OUT = join(process.cwd(), process.env.OUT ?? "out");
 const SIZE = { height: 896, width: 414 };
@@ -173,21 +173,7 @@ const main = async () => {
   await sleep(2500);
   await check("after-create", admin);
 
-  if (MODE === "picture") {
-    if (
-      await admin.page
-        .getByRole("link", { name: /Picture/ })
-        .isVisible()
-        .catch(() => false)
-    ) {
-      await tap(admin.page, admin.page.getByRole("link", { name: /Picture/ }));
-      await sleep(1500);
-      await check("picture", admin);
-    }
-    await tap(admin.page, admin.page.locator('label:has(input[name="image"])').nth(1));
-    await sleep(600);
-    await tap(admin.page, admin.page.getByRole("button", { name: /Next/ }));
-  } else if (MODE === "video") {
+  if (MODE === "video") {
     await tap(admin.page, admin.page.getByRole("link", { name: /Video/ }));
     await sleep(1500);
     await check("video-choose", admin);
@@ -288,18 +274,16 @@ const main = async () => {
     await check("playing-signs", admin, p1);
   }
 
-  if (MODE !== "picture") {
-    await tap(admin.page, admin.page.getByRole("button", { name: /settings/ }).first());
+  await tap(admin.page, admin.page.getByRole("button", { name: /settings/ }).first());
+  await sleep(1500);
+  await check("settings", admin);
+  for (const name of [/^(Pause|Turn off the camera)$/, /^(Play|Turn on the camera)$/]) {
+    await tap(admin.page, admin.page.getByRole("button", { name }).first());
     await sleep(1500);
-    await check("settings", admin);
-    for (const name of [/^(Pause|Turn off the camera)$/, /^(Play|Turn on the camera)$/]) {
-      await tap(admin.page, admin.page.getByRole("button", { name }).first());
-      await sleep(1500);
-      await check("settings-changed", admin);
-    }
-    await tap(admin.page, admin.page.getByRole("button", { name: /Close/ }).first());
-    await sleep(1000);
+    await check("settings-changed", admin);
   }
+  await tap(admin.page, admin.page.getByRole("button", { name: /Close/ }).first());
+  await sleep(1000);
 
   const pinch = async ({ page }, edge) => {
     const center = [SIZE.width / 2, SIZE.height / 2];
@@ -359,10 +343,7 @@ const main = async () => {
     if (MODE !== "camera") {
       await sleep(1500);
       await check("replay-dialog", admin);
-      await tap(
-        admin.page,
-        dialog.getByRole("button", { name: MODE === "picture" ? /Aurora/ : /Big Buck Bunny/ }),
-      );
+      await tap(admin.page, dialog.getByRole("button", { name: /Big Buck Bunny/ }));
     }
     await sleep(6000);
     await check("replay", admin, p1, p2);

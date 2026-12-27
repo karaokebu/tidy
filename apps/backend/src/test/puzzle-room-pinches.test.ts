@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { openRoom, settle } from "#/test/open-room.ts";
 
-const start = { image: { id: "aurora", kind: "sample" }, mediaAspect: 1.6, type: "start" };
+const start = { mediaAspect: 1.6, type: "start" };
 const pinch = (startAt: number) => ({
   stroke: { edge: "left", endAt: startAt + 100, offsetMm: 0, startAt },
   type: "pinch",

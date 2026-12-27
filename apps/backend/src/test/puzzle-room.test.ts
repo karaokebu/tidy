@@ -15,7 +15,7 @@ const RELAY = {
 };
 const decoded = (cat: string | null | undefined) =>
   new TextDecoder().decode(Uint8Array.fromBase64(cat ?? "", { alphabet: "base64url" }));
-const start = { image: { id: "aurora", kind: "sample" }, mediaAspect: 1.6, type: "start" };
+const start = { mediaAspect: 1.6, type: "start" };
 
 describe("PuzzleRoom stream plan", () => {
   beforeEach(() => {
@@ -295,17 +295,14 @@ describe("PuzzleRoom stream plan", () => {
     const publisher = room.publisher();
     const tile = room.tile(1);
     room.tile(2);
-    admin.send({ ...start, image: { kind: "live" } });
+    admin.send(start);
     tile.send({ live: false, type: "stream" });
     expect(tile.ws.last("state")?.streamStopped).toBe(false);
     publisher.send({ live: false, type: "stream" });
     expect(tile.ws.last("state")?.streamStopped).toBe(true);
-    admin.send({ ...start, image: { kind: "live" } });
+    admin.send(start);
     expect(tile.ws.last("state")?.streamStopped).toBe(true);
     publisher.send({ live: true, type: "stream" });
-    expect(tile.ws.last("state")?.streamStopped).toBe(false);
-    publisher.send({ live: false, type: "stream" });
-    admin.send(start);
     expect(tile.ws.last("state")?.streamStopped).toBe(false);
   });
 

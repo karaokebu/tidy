@@ -80,12 +80,7 @@ export const VideoChoices = ({ publishing, start }: VideoChoicesProps) => {
         />
       )}
       {started.message !== "" && started.message !== CONNECTION_FAILED && (
-        <UploadErrorDialog
-          key={started.at}
-          kind="video"
-          message={started.message}
-          uploadAction={startAction}
-        />
+        <UploadErrorDialog key={started.at} message={started.message} uploadAction={startAction} />
       )}
     </>
   );
