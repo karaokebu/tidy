@@ -12,7 +12,7 @@ import {
 import { Navigate } from "react-router";
 import { PUZZLE_LIMITS } from "websocket-contract";
 
-import { mediaUrl } from "#/entities/puzzle/index.ts";
+import { mediaUrl, playSeconds } from "#/entities/puzzle/index.ts";
 import { BackgroundDialog } from "#/pages/puzzle-admin/ui/BackgroundDialog/index.ts";
 import { DevicePanel } from "#/pages/puzzle-admin/ui/DevicePanel/index.ts";
 import { KindChoices } from "#/pages/puzzle-admin/ui/KindChoices/index.ts";
@@ -129,10 +129,7 @@ export const PuzzleAdminPage = ({
   const sourceLost = view === "playing" && state?.puzzle?.image.kind === "live" && !live;
   const placedIds = state?.puzzle?.placements.map((p) => p.id) ?? [];
   const previewUrl = state?.puzzle ? mediaUrl(state.puzzle.image, admin.uploadUrl) : null;
-  const solvedSeconds =
-    state?.puzzle && state.solvedAt !== null
-      ? Math.max(Math.round((state.solvedAt - state.puzzle.startedAt) / 1000), 0)
-      : null;
+  const solvedSeconds = state && playSeconds(state);
 
   return (
     <>

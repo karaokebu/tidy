@@ -1,6 +1,8 @@
+import type { RoomMetrics } from "websocket-contract";
+
 type PuzzleRoomStub = {
   fetch: (request: Request) => Promise<Response>;
-  open: (secret: string) => Promise<boolean>;
+  open: (secret: string) => Promise<Omit<RoomMetrics, "devices"> | null>;
 };
 
 type RateLimiter = {

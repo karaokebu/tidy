@@ -11,6 +11,7 @@ import {
   loadImage,
   mediaUrl,
   openPuzzleSocket,
+  reportPlayProgress,
 } from "#/entities/puzzle/index.ts";
 import { createStore } from "#/shared/lib/store.ts";
 
@@ -139,6 +140,7 @@ export const createAdminClient = (
           if (message.type === "state") {
             const { type: _type, ...state } = message;
             store.update({ state });
+            reportPlayProgress(state);
             letters.sync(state.lettersMs);
             const url =
               state.phase === "lobby"

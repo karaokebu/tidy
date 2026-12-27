@@ -20,6 +20,7 @@ import peaks from "#/entities/puzzle/assets/peaks.webp";
 import starsThumb from "#/entities/puzzle/assets/stars-thumb.webp";
 import stars from "#/entities/puzzle/assets/stars.webp";
 import { createRealtimeSocket, type ConnectionStatus } from "#/shared/lib/realtime.ts";
+import { tabId } from "#/shared/lib/tab-id.ts";
 
 import type { AppType } from "backend";
 
@@ -68,6 +69,11 @@ export const openPuzzleSocket = (
     closeCodes: CLOSE_CODE,
     ...options,
     parse: parsePuzzleServerMessage,
-    url: () =>
-      hc<AppType>(window.location.origin).api.puzzles[":roomId"].ws.$url({ param: { roomId } }),
+    url: () => {
+      const url = hc<AppType>(window.location.origin).api.puzzles[":roomId"].ws.$url({
+        param: { roomId },
+      });
+      url.searchParams.set("clientId", tabId());
+      return url;
+    },
   });

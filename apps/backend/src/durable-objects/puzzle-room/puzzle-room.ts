@@ -7,16 +7,18 @@ import {
   type Puzzle,
   type PuzzleClientMessage,
 } from "websocket-contract";
+import { z } from "zod";
 
 import {
   admitSocket,
+  assignRole,
   closeTileSockets,
   connectedTileIds,
+  countDevices,
   openSockets,
   readAttachment,
   send,
   turnAwayIfFull,
-  type Attachment,
 } from "#/durable-objects/puzzle-room/sockets.ts";
 import {
   readActiveAt,
@@ -26,6 +28,7 @@ import {
   readLettersUntil,
   readPinches,
   readPlan,
+  readRoomSession,
   readRoster,
   readSeats,
   writeActiveAt,
@@ -35,6 +38,7 @@ import {
   writeLettersUntil,
   writePinches,
   writePlan,
+  writeRoomSession,
   writeRoster,
   writeSeats,
 } from "#/durable-objects/puzzle-room/storage.ts";
@@ -76,7 +80,8 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
   }));
 
   public override fetch(request: Request): Response {
-    if (!new URL(request.url).pathname.endsWith("/ws")) {
+    const url = new URL(request.url);
+    if (!url.pathname.endsWith("/ws")) {
       return new Response(null, {
         status: readAdminSecret(this.ctx.storage.kv) === undefined ? 404 : 204,
       });
@@ -85,13 +90,22 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
       return new Response("Expected WebSocket upgrade", { status: 426 });
     }
     const { 0: client, 1: server } = new WebSocketPair();
-    admitSocket(this.ctx, server, Date.now());
-    this.logConnections();
+    admitSocket(this.ctx, server, {
+      clientId: z.uuid().safeParse(url.searchParams.get("clientId")).data,
+      connectedAt: Date.now(),
+      roomSession: readRoomSession(this.ctx.storage.kv),
+    });
+    this.logConnections("connect", server);
     return new Response(null, { status: 101, webSocket: client });
   }
 
   public open(secret: string) {
-    return new OpenRoomUsecase(this.room()).execute(secret);
+    if (!new OpenRoomUsecase(this.room()).execute(secret)) {
+      return null;
+    }
+    const roomSession = crypto.randomUUID();
+    writeRoomSession(this.ctx.storage.kv, roomSession);
+    return { roomKey: this.ctx.id.toString(), roomSession };
   }
 
   public override webSocketMessage(ws: WebSocket, raw: string | ArrayBuffer) {
@@ -127,7 +141,7 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
     const hostLeft = now >= (room.closeAt() ?? Infinity);
     if (hostLeft || now >= this.closeDeadline()) {
       for (const ws of openSockets(this.ctx)) {
-        ws.serializeAttachment({ role: "none" } satisfies Attachment);
+        assignRole(ws, { role: "none" });
         ws.close(CLOSE_CODE.closed, hostLeft ? "the host left" : "the room was idle for an hour");
       }
       await this.ctx.storage.deleteAll();
@@ -268,7 +282,7 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
       ws.close(rejected.code, rejected.reason);
       return;
     }
-    ws.serializeAttachment({ role } satisfies Attachment);
+    assignRole(ws, { role });
     if (role === "admin") {
       this.broadcast();
     } else {
@@ -287,7 +301,7 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
       exclude: ws,
       reason: "replaced by a new connection",
     });
-    ws.serializeAttachment({ id: hello.id, role: "tile" } satisfies Attachment);
+    assignRole(ws, { id: hello.id, role: "tile" });
     this.broadcast();
     this.sendPlan(ws);
   }
@@ -305,7 +319,7 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
       new ScheduleCloseUsecase(room).execute();
     }
     this.broadcast(ws);
-    this.logConnections(ws);
+    this.logConnections("disconnect", ws);
   }
 
   private recordActivity() {
@@ -370,10 +384,17 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
       });
   }
 
-  private logConnections(exclude?: WebSocket) {
+  private logConnections(action: "connect" | "disconnect", ws: WebSocket) {
+    const exclude = action === "disconnect" ? ws : undefined;
+    const { link } = readAttachment(ws);
     const entry = {
+      action,
+      clientId: link?.clientId,
+      connectedMs: action === "disconnect" && link ? Date.now() - link.connectedAt : undefined,
+      devices: countDevices(this.ctx, exclude),
       event: "room_connections",
       room: this.ctx.id.toString(),
+      roomSession: link?.roomSession,
       sockets: openSockets(this.ctx, exclude).length,
     };
     // oxlint-disable-next-line no-console -- 接続数の記録は info レベルで出す
@@ -383,11 +404,20 @@ export class PuzzleRoom extends DurableObject<PuzzleRoomEnv> {
   private broadcast(exclude?: WebSocket) {
     const { kv } = this.ctx.storage;
     const sockets = openSockets(this.ctx, exclude);
+    const roomSession = readRoomSession(kv);
     const state = publicState({
       adminConnected: sockets.some((ws) => readAttachment(ws).role === "admin"),
       connected: connectedTileIds(this.ctx, exclude),
       game: readGame(kv),
       lettersMs: Math.max(readLettersUntil(kv) - Date.now(), 0),
+      metrics:
+        roomSession === undefined
+          ? null
+          : {
+              devices: countDevices(this.ctx, exclude),
+              roomKey: this.ctx.id.toString(),
+              roomSession,
+            },
       roster: readRoster(kv),
       seats: readSeats(kv),
     });

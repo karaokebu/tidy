@@ -18,7 +18,7 @@ const bindings = (
       fetch,
       open: async () => {
         await Promise.resolve();
-        return false;
+        return null;
       },
     }),
   },
