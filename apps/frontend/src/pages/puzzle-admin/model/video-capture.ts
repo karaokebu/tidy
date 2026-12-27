@@ -1,4 +1,5 @@
 import { openLiveAudioCapture } from "#/pages/puzzle-admin/model/audio-capture.ts";
+import { tabId } from "#/shared/lib/tab-id.ts";
 
 import type { AudioChunk } from "#/shared/lib/moq/index.ts";
 
@@ -134,27 +135,79 @@ export const openFile = async (file: File): Promise<VideoCapture> => {
 
 export const SAMPLE_VIDEO_URL = "https://assets.tidy.stream/big-buck-bunny.mp4";
 
-export const loadSampleVideo = async (
-  signal: AbortSignal,
-  onProgress: (ratio: number | null) => void,
+type VideoLoading = { signal: AbortSignal; onProgress: (ratio: number | null) => void };
+
+let storeLock: Promise<void> | null = null;
+
+const openVideoStore = async (size: number) => {
+  if (!Number.isFinite(size) || size <= 0) {
+    throw new Error("The size of the video is unknown");
+  }
+  const { quota = 0, usage = 0 } = await navigator.storage.estimate();
+  if (quota - usage < size) {
+    throw new DOMException("Not enough storage for the video", "QuotaExceededError");
+  }
+  const root = await navigator.storage.getDirectory();
+  const videos = await root.getDirectoryHandle("videos", { create: true });
+  const name = tabId();
+  storeLock ??= new Promise<void>((resolve, reject) => {
+    navigator.locks
+      .request(`video-${name}`, async () => {
+        resolve();
+        await new Promise(() => {});
+      })
+      .catch(reject);
+  });
+  await storeLock;
+  const { held = [] } = await navigator.locks.query();
+  for await (const entry of videos.keys()) {
+    if (entry !== name && !held.some((lock) => lock.name === `video-${entry}`)) {
+      await videos.removeEntry(entry).catch(() => {});
+    }
+  }
+  return videos.getFileHandle(name, { create: true });
+};
+
+const storeVideo = async (
+  body: ReadableStream<Uint8Array<ArrayBuffer>>,
+  { name, size, type }: { name: string; size: number; type: string },
+  { signal, onProgress }: VideoLoading,
 ) => {
-  const response = await fetch(SAMPLE_VIDEO_URL, { signal });
+  const handle = await openVideoStore(size);
+  let stored = 0;
+  await body
+    .pipeThrough(
+      new TransformStream<Uint8Array<ArrayBuffer>, Uint8Array<ArrayBuffer>>({
+        transform: (chunk, controller) => {
+          stored += chunk.byteLength;
+          if (!signal.aborted) {
+            onProgress(stored < size ? stored / size : null);
+          }
+          controller.enqueue(chunk);
+        },
+      }),
+    )
+    .pipeTo(await handle.createWritable(), { signal });
+  return new File([await handle.getFile()], name, { type });
+};
+
+export const loadVideo = async (upload: File | null, loading: VideoLoading) => {
+  if (upload) {
+    const stored = await storeVideo(upload.stream(), upload, loading);
+    return stored;
+  }
+  const response = await fetch(SAMPLE_VIDEO_URL, { signal: loading.signal });
   if (!response.ok || !response.body) {
     throw new Error(`The sample video responded with ${response.status}`);
   }
-  const total = Number(response.headers.get("content-length"));
-  let loaded = 0;
-  const counted = response.body.pipeThrough(
-    new TransformStream<Uint8Array<ArrayBuffer>, Uint8Array<ArrayBuffer>>({
-      transform: (chunk, controller) => {
-        loaded += chunk.byteLength;
-        if (!signal.aborted) {
-          onProgress(loaded < total ? loaded / total : null);
-        }
-        controller.enqueue(chunk);
-      },
-    }),
+  const stored = await storeVideo(
+    response.body,
+    {
+      name: "big-buck-bunny.mp4",
+      size: Number(response.headers.get("content-length")),
+      type: "video/mp4",
+    },
+    loading,
   );
-  const blob = await new Response(counted).blob();
-  return new File([blob], "big-buck-bunny.mp4", { type: "video/mp4" });
+  return stored;
 };

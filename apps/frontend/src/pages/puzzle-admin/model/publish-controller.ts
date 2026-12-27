@@ -10,11 +10,11 @@ import { z } from "zod";
 import { openPuzzleSocket } from "#/entities/puzzle/index.ts";
 import { readHostSecret } from "#/pages/puzzle-admin/model/admin-client.ts";
 import { openAudioCapture } from "#/pages/puzzle-admin/model/audio-capture.ts";
-import { startFailure } from "#/pages/puzzle-admin/model/connection-failure.ts";
+import { CONNECTION_FAILED, startFailure } from "#/pages/puzzle-admin/model/connection-failure.ts";
 import { paintPreview } from "#/pages/puzzle-admin/model/preview.ts";
 import { openStreamPublisher } from "#/pages/puzzle-admin/model/stream-publisher.ts";
 import {
-  loadSampleVideo,
+  loadVideo,
   openDevice,
   openFile,
   type SourceSize,
@@ -69,7 +69,7 @@ export const createPublishController = (roomId: string) => {
   const secret = readHostSecret(roomId);
   const clock = createServerClock();
   let session: Session | null = null;
-  let sampleLoad: AbortController | null = null;
+  let fileLoad: AbortController | null = null;
   let announce: ((live: boolean) => void) | null = null;
   let startAt = 0;
   const store = createStore<PublishSnapshot>({
@@ -91,8 +91,8 @@ export const createPublishController = (roomId: string) => {
   const { update } = store;
 
   const stop = (status: PublishSnapshot["status"] = "idle", message = "") => {
-    sampleLoad?.abort();
-    sampleLoad = null;
+    fileLoad?.abort();
+    fileLoad = null;
     if (session) {
       announce?.(false);
     }
@@ -126,12 +126,30 @@ export const createPublishController = (roomId: string) => {
   };
 
   const open = async (source: Source) => {
-    const { relayUrl } = store.getSnapshot();
-    if (!relayUrl) {
-      return "The relay is not set up on this server";
-    }
     stop();
     update({ message: "", progress: null, status: "starting" });
+    const planned =
+      store.getSnapshot().plan !== null ||
+      (await new Promise<boolean>((resolve) => {
+        const unsubscribe = store.subscribe(() => {
+          if (store.getSnapshot().plan !== null) {
+            unsubscribe();
+            resolve(true);
+          }
+        });
+        setTimeout(() => {
+          unsubscribe();
+          resolve(false);
+        }, 10_000);
+      }));
+    if (store.getSnapshot().status !== "starting") {
+      return "";
+    }
+    const { relayUrl } = store.getSnapshot();
+    if (!relayUrl) {
+      update({ status: "failed" });
+      return planned ? "The relay is not set up on this server" : CONNECTION_FAILED;
+    }
     const cleanup = createCleanup("the publisher");
     const isCurrent = () => session?.stop === cleanup.run;
     let connecting = false;
@@ -371,13 +389,16 @@ export const createPublishController = (roomId: string) => {
     }
   };
 
-  const startSample = async () => {
+  const startFile = async (upload: File | null) => {
     stop();
     const load = new AbortController();
-    sampleLoad = load;
+    fileLoad = load;
     update({ progress: null, status: "starting" });
-    const message = await loadSampleVideo(load.signal, (progress) => {
-      update({ progress });
+    const message = await loadVideo(upload, {
+      onProgress: (progress) => {
+        update({ progress });
+      },
+      signal: load.signal,
     }).then(
       async (file) => {
         const failure = load.signal.aborted ? "" : await open({ file, kind: "file" });
@@ -387,8 +408,10 @@ export const createPublishController = (roomId: string) => {
         if (load.signal.aborted) {
           return "";
         }
-        reportError("Failed to load the sample video", error);
-        return "Couldn't load the sample video";
+        reportError("Failed to store the video", error);
+        return error instanceof DOMException && error.name === "QuotaExceededError"
+          ? "There isn't enough free storage for this video"
+          : "Couldn't load the video";
       },
     );
     if (message !== "") {
@@ -400,23 +423,18 @@ export const createPublishController = (roomId: string) => {
 
   const start = async (form: FormData) => {
     const input = startFormSchema.safeParse(Object.fromEntries(form));
+    const file = form.get("file");
     if (!input.success) {
       return "Choose a source video";
     }
-    if (input.data.source === "sample") {
-      return startSample();
+    if (input.data.source === "camera" || input.data.source === "screen") {
+      const message = await open({ kind: input.data.source });
+      return message;
     }
-    const file = form.get("file");
-    const source =
-      input.data.source === "file"
-        ? file instanceof File && file.type.startsWith("video/")
-          ? { file, kind: "file" as const }
-          : null
-        : { kind: input.data.source };
-    if (!source) {
+    if (input.data.source === "file" && !(file instanceof File && file.type.startsWith("video/"))) {
       return "Choose a video file";
     }
-    const message = await open(source);
+    const message = await startFile(file instanceof File ? file : null);
     return message;
   };
 
