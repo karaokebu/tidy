@@ -20,7 +20,14 @@ export const BackgroundDialog = () => {
         openOnMount
         alert
         describedBy={messageId}
-        title={{ en: "Keep this tab in front", ja: "このタブを前面に表示" }[locale]}
+        title={{
+          en: ["Keep this tab in front"],
+          ja: ["このタブを表示したままに", "してください"],
+        }[locale].map((phrase) => (
+          <span key={phrase} className={styles.phrase}>
+            {phrase}
+          </span>
+        ))}
       >
         <ClayBadge tone="info" icon="info" />
         <p id={messageId} className={styles.message}>

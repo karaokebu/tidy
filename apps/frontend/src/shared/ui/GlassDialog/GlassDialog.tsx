@@ -7,7 +7,7 @@ import { Button } from "#/shared/ui/Button/index.ts";
 import styles from "#/shared/ui/GlassDialog/GlassDialog.module.css";
 
 type GlassDialogProps = {
-  title: string;
+  title: ReactNode;
   children?: ReactNode;
   titleClassName?: string;
   titleAction?: ReactNode;
