@@ -2,12 +2,12 @@
 set -euo pipefail
 
 : "${CLOUDFLARE_ACCOUNT_ID:?CLOUDFLARE_ACCOUNT_ID を karaokebu のアカウント ID にしてから実行する}"
-file=${1:?アップロードする big-buck-bunny.mp4 のパスを渡す}
+file=${1:?アップロードする big-buck-bunny-1440p30.mp4 のパスを渡す}
 
 bucket=karaokebu-assets
 zone=tidy.stream
 domain="assets.$zone"
-key=big-buck-bunny.mp4
+key=big-buck-bunny-1440p30.mp4
 root=$(cd "$(dirname "$0")/../.." && pwd)
 file=$(cd "$(dirname "$file")" && pwd)/$(basename "$file")
 cf() { pnpm --dir "$root" --filter worker exec cf "$@"; }
