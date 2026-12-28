@@ -14,6 +14,9 @@ import {
 
 import "#/shared/styles/tokens.css";
 import "#/app/styles/fonts.css";
+import "@fontsource/ibm-plex-sans-jp/400.css";
+import "@fontsource/ibm-plex-sans-jp/700.css";
+
 import "#/app/styles/global.css";
 import appleTouchIconUrl from "#/app/apple-touch-icon.png";
 import faviconUrl from "#/app/favicon.png";
