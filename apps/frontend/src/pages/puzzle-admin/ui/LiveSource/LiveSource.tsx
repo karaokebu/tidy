@@ -75,7 +75,11 @@ export const LiveSource = ({ publisher, publishing, source, crops }: LiveSourceP
               className={styles.expand}
               aria-label={
                 {
-                  en: { camera: "Camera settings", file: "Video settings", screen: "Screen settings" },
+                  en: {
+                    camera: "Camera settings",
+                    file: "Video settings",
+                    screen: "Screen settings",
+                  },
                   ja: { camera: "カメラの設定", file: "動画の設定", screen: "画面の設定" },
                 }[locale][source]
               }

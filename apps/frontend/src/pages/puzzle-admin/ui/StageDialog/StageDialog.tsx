@@ -69,7 +69,11 @@ export const StageDialog = ({
         label={
           {
             en: { camera: "Camera preview", file: "Video preview", screen: "Screen preview" },
-            ja: { camera: "カメラのプレビュー", file: "動画のプレビュー", screen: "画面のプレビュー" },
+            ja: {
+              camera: "カメラのプレビュー",
+              file: "動画のプレビュー",
+              screen: "画面のプレビュー",
+            },
           }[locale][publishing.kind ?? "file"]
         }
         crops={crops}

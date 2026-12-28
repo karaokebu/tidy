@@ -58,9 +58,7 @@ clientLoader.hydrate = true as const;
 export const shouldRevalidate = () => false;
 
 export const HydrateFallback = () => (
-  <LoadingScreen
-    message={{ en: "Getting ready to join…", ja: "参加の準備中…" }[useLocale()]}
-  />
+  <LoadingScreen message={{ en: "Getting ready to join…", ja: "参加の準備中…" }[useLocale()]} />
 );
 
 const PuzzleJoin = ({ actionData, loaderData }: Route.ComponentProps) =>

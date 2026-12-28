@@ -22,7 +22,8 @@ export const meta = ({ matches, params }: Route.MetaArgs) => [
         title: `Room ${params.roomId} | ${APP_NAME}`,
       },
       ja: {
-        description: "リンクを開くとルームに参加できます。端末を並べて、みんなで1つの映像を完成させるパズルです。",
+        description:
+          "リンクを開くとルームに参加できます。端末を並べて、みんなで1つの映像を完成させるパズルです。",
         locale: "ja" as const,
         shareTitle: `${APP_NAME}のルーム${params.roomId}に参加`,
         title: `ルーム${params.roomId} | ${APP_NAME}`,
@@ -71,9 +72,7 @@ export const clientLoader = async ({ serverLoader }: Route.ClientLoaderArgs) => 
 clientLoader.hydrate = true as const;
 
 export const HydrateFallback = () => (
-  <LoadingScreen
-    message={{ en: "Getting ready to join…", ja: "参加の準備中…" }[useLocale()]}
-  />
+  <LoadingScreen message={{ en: "Getting ready to join…", ja: "参加の準備中…" }[useLocale()]} />
 );
 
 const PuzzleTile = ({ loaderData }: Route.ComponentProps) =>

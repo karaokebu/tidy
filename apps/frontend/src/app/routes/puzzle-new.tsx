@@ -17,7 +17,9 @@ export const clientLoader = async () => {
   if (room === null) {
     throw data(null, {
       status,
-      statusText: { en: "Couldn't create a room", ja: "ルームを作成できませんでした" }[documentLocale()],
+      statusText: { en: "Couldn't create a room", ja: "ルームを作成できませんでした" }[
+        documentLocale()
+      ],
     });
   }
   reportRoomCreated(room);

@@ -308,10 +308,7 @@ export const PuzzleAdminPage = ({
                 client={client}
               />
             </div>
-            <GlassDialog
-              ref={addPhoneRef}
-              title={{ en: "Add a phone", ja: "端末を追加" }[locale]}
-            >
+            <GlassDialog ref={addPhoneRef} title={{ en: "Add a phone", ja: "端末を追加" }[locale]}>
               <div className={styles.qr}>
                 <QrCode value={joinUrl} label={qrLabel} />
               </div>
@@ -323,7 +320,9 @@ export const PuzzleAdminPage = ({
                 {
                   en: view === "solved" ? "Shuffle and replay?" : "Shuffle and start over?",
                   ja:
-                    view === "solved" ? "シャッフルしてもう一度遊びますか？" : "シャッフルしてやり直しますか？",
+                    view === "solved"
+                      ? "シャッフルしてもう一度遊びますか？"
+                      : "シャッフルしてやり直しますか？",
                 }[locale]
               }
               startAction={startAction}

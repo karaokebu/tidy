@@ -61,9 +61,7 @@ export const shouldRevalidate = ({ currentParams, nextParams }: ShouldRevalidate
 
 export const HydrateFallback = () => (
   <LoadingScreen
-    message={
-      { en: "Getting the host screen ready…", ja: "ホスト画面を準備中…" }[useLocale()]
-    }
+    message={{ en: "Getting the host screen ready…", ja: "ホスト画面を準備中…" }[useLocale()]}
   />
 );
 

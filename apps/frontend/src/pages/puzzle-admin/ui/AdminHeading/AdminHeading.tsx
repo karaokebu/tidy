@@ -29,9 +29,13 @@ export const AdminHeading = ({ view, mode, lostSource }: AdminHeadingProps) => (
         ja: {
           choose: "配信方法を選択",
           gather: "端末を接続",
-          media: { camera: "カメラを使用", screen: "共有する画面を選択", video: "動画を選択" }[mode],
+          media: { camera: "カメラを使用", screen: "共有する画面を選択", video: "動画を選択" }[
+            mode
+          ],
           playing: lostSource
-            ? { camera: "カメラを使用", file: "動画を選択", screen: "共有する画面を選択" }[lostSource]
+            ? { camera: "カメラを使用", file: "動画を選択", screen: "共有する画面を選択" }[
+                lostSource
+              ]
             : "端末を並べてつなぐ",
         },
       }[useLocale()][view]
