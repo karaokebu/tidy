@@ -39,6 +39,7 @@ export type PublishSnapshot = {
   status: "idle" | "starting" | "live" | "failed";
   message: string;
   progress: number | null;
+  preparedPercent: number | null;
   room: ConnectionStatus;
   plan: StreamPlan | null;
   relayUrl: string | null;
@@ -78,6 +79,7 @@ export const createPublishController = (roomId: string) => {
     message: "",
     paused: false,
     plan: null,
+    preparedPercent: null,
     progress: null,
     quality: VIDEO_QUALITIES[1],
     qualityFrom: "default",
@@ -98,7 +100,7 @@ export const createPublishController = (roomId: string) => {
     }
     session?.stop();
     session = null;
-    update({ crops: [], message, paused: false, sound: null, status });
+    update({ crops: [], message, paused: false, preparedPercent: null, sound: null, status });
   };
 
   const follow = (current: Session, plan: StreamPlan) => {
@@ -300,7 +302,11 @@ export const createPublishController = (roomId: string) => {
             file: source.file,
             size,
           },
-          encoder.busy,
+          (preparedPercent) => {
+            if (isCurrent()) {
+              update({ preparedPercent });
+            }
+          },
         );
         cleanup.add(recorder.close);
       }

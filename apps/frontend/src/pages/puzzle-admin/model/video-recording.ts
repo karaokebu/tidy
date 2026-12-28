@@ -12,7 +12,12 @@ import { reportError } from "#/shared/lib/monitoring.ts";
 
 import type { SourceSize } from "#/pages/puzzle-admin/model/video-capture.ts";
 
-const RECORDING = { encodeQueue: 4, maxBytes: 256 * 1024 * 1024, waitMs: 20 } as const;
+const RECORDING = {
+  doneShownMs: 1400,
+  encodeQueue: 4,
+  maxBytes: 256 * 1024 * 1024,
+  waitMs: 20,
+} as const;
 
 type VideoToRecord = {
   file: File;
@@ -25,13 +30,21 @@ type VideoToRecord = {
 const recordVideo = (
   { file, size, durationMs, frameRate, bitsPerPixel }: VideoToRecord,
   maxSide: number,
-  busy: () => boolean,
+  onProgress: () => void,
 ) => {
   const cleanup = createCleanup("the video recording");
   const frames: EncodedFrame[] = [];
   let bytes = 0;
   let complete = false;
+  let percent: number | null = null;
   const failure: { error: unknown } = { error: null };
+
+  const report = (latest: number | null) => {
+    if (cleanup.isPending() && latest !== percent) {
+      percent = latest;
+      onProgress();
+    }
+  };
 
   const record = async () => {
     if (!Number.isFinite(durationMs) || durationMs <= 0) {
@@ -62,10 +75,12 @@ const recordVideo = (
         onFrame: (frame) => {
           frames.push(frame);
           bytes += frame.data.byteLength;
+          report(Math.min(99, Math.floor((frame.capturedAt / durationMs) * 100)));
         },
       },
     );
     cleanup.add(encoder.close);
+    report(0);
     const sink = new CanvasSink(track, {
       fit: "fill",
       height: config.height,
@@ -77,9 +92,9 @@ const recordVideo = (
       while (
         cleanup.isPending() &&
         failure.error === null &&
-        (busy() || encoder.queued() > RECORDING.encodeQueue)
+        encoder.queued() > RECORDING.encodeQueue
       ) {
-        // oxlint-disable-next-line no-await-in-loop -- 生中継の間や、エンコード待ちが溜まっている間は待つ
+        // oxlint-disable-next-line no-await-in-loop -- エンコード待ちが溜まっている間は待つ
         await new Promise((resolve) => {
           setTimeout(resolve, RECORDING.waitMs);
         });
@@ -104,23 +119,42 @@ const recordVideo = (
     complete = bytes <= RECORDING.maxBytes;
     encoder.close();
     input.dispose();
+    if (complete) {
+      report(100);
+      const hiding = setTimeout(() => {
+        report(null);
+      }, RECORDING.doneShownMs);
+      cleanup.add(() => {
+        clearTimeout(hiding);
+      });
+    } else {
+      report(null);
+    }
   };
 
   record().catch((error: unknown) => {
     if (cleanup.isPending()) {
+      report(null);
       reportError("Could not encode the video ahead of time", error);
     }
   });
 
   return {
     close: cleanup.run,
+    percent: () => percent,
     player: createRecordingPlayer({ complete: () => complete, durationMs, frames: () => frames }),
   };
 };
 
-export const createVideoRecorder = (video: VideoToRecord, busy: () => boolean) => {
+export const createVideoRecorder = (
+  video: VideoToRecord,
+  onProgress: (percent: number | null) => void,
+) => {
   let recording: { maxSide: number; run: ReturnType<typeof recordVideo> } | null = null;
   let selected = 0;
+  const report = () => {
+    onProgress(recording?.maxSide === selected ? recording.run.percent() : null);
+  };
   return {
     close: () => {
       recording?.run.close();
@@ -129,10 +163,12 @@ export const createVideoRecorder = (video: VideoToRecord, busy: () => boolean) =
     select: (maxSide: number, keepRecording: boolean) => {
       selected = maxSide;
       if (recording && (keepRecording || recording.maxSide === maxSide)) {
+        report();
         return;
       }
       recording?.run.close();
-      recording = { maxSide, run: recordVideo(video, maxSide, busy) };
+      recording = { maxSide, run: recordVideo(video, maxSide, report) };
+      report();
     },
   };
 };

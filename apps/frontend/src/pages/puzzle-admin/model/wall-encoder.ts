@@ -99,7 +99,6 @@ export const createWallEncoder = ({
   };
 
   return {
-    busy: () => Boolean(active?.encoder) && liveFrom !== Infinity,
     close: () => {
       active?.encoder?.close();
       pending?.encoder?.close();

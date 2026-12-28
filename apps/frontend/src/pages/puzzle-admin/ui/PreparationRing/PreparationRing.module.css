@@ -1,0 +1,71 @@
+.root {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-ink);
+  background: var(--color-scrim);
+  border-radius: 50%;
+}
+
+.root > * {
+  grid-area: 1 / 1;
+}
+
+.root[data-done] {
+  animation: 0.4s 1s both leave;
+}
+
+.ring {
+  width: 100%;
+  height: 100%;
+  rotate: -90deg;
+}
+
+.track,
+.value {
+  fill: none;
+  stroke: var(--color-glass);
+  stroke-width: 4;
+}
+
+.value {
+  stroke: var(--color-ink);
+  transition: stroke-dasharray 0.3s;
+}
+
+.check {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+@keyframes leave {
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .value {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .root {
+    color: CanvasText;
+    forced-color-adjust: none;
+    background: Canvas;
+  }
+
+  .track {
+    stroke: GrayText;
+  }
+
+  .value {
+    stroke: CanvasText;
+  }
+}
