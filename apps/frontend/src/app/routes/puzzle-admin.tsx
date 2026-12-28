@@ -49,6 +49,7 @@ export const loader = ({ params, request }: Route.LoaderArgs) => {
 export const clientLoader = async ({ params, serverLoader }: Route.ClientLoaderArgs) => {
   const screenCapture =
     platformOf(navigator) === "PC" &&
+    window.matchMedia("(hover: hover) and (pointer: fine)").matches &&
     "mediaDevices" in navigator &&
     "getDisplayMedia" in navigator.mediaDevices;
   if (params.mode === "screen" && !screenCapture) {
