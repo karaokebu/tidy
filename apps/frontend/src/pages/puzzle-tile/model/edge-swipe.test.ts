@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { swipedEdge } from "#/widgets/reload-prompt/model/edge-swipe.ts";
+import { swipedEdge } from "#/pages/puzzle-tile/model/edge-swipe.ts";
 
 const viewport = { height: 800, width: 400 };
 

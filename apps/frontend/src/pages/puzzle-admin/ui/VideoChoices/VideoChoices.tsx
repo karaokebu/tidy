@@ -12,9 +12,9 @@ import { useLocale } from "#/shared/lib/locale.ts";
 
 import type { PublishSnapshot } from "#/pages/puzzle-admin/model/publish-controller.ts";
 
-type Started = { at: number; message: string; form: FormData | null };
+type Started = { at: number; message: string };
 
-const NOT_STARTED: Started = { at: 0, form: null, message: "" };
+const NOT_STARTED: Started = { at: 0, message: "" };
 
 type VideoChoicesProps = {
   publishing: PublishSnapshot;
@@ -27,7 +27,7 @@ export const VideoChoices = ({ publishing, start }: VideoChoicesProps) => {
   const [started, startAction, starting] = useActionState(
     async (_previous: Started, form: FormData): Promise<Started> => {
       setPicked(form.get("source") === "sample" ? "sample" : "file");
-      return { at: Date.now(), form, message: await start(form) };
+      return { at: Date.now(), message: await start(form) };
     },
     NOT_STARTED,
   );
@@ -72,14 +72,7 @@ export const VideoChoices = ({ publishing, start }: VideoChoicesProps) => {
         </button>
       </form>
       {started.message === connectionFailed() && (
-        <ConnectionErrorDialog
-          key={started.at}
-          retryAction={() => {
-            if (started.form) {
-              startAction(started.form);
-            }
-          }}
-        />
+        <ConnectionErrorDialog key={started.at} message={started.message} />
       )}
       {started.message !== "" && started.message !== connectionFailed() && (
         <UploadErrorDialog key={started.at} message={started.message} uploadAction={startAction} />

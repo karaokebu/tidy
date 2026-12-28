@@ -9,6 +9,7 @@ import {
   Scripts,
   ScrollRestoration,
   useLocation,
+  useRevalidator,
   useRouteLoaderData,
 } from "react-router";
 
@@ -21,17 +22,16 @@ import "#/app/styles/global.css";
 import appleTouchIconUrl from "#/app/apple-touch-icon.png";
 import faviconUrl from "#/app/favicon.png";
 import ogImageUrl from "#/app/og-image.png";
-import { ErrorPage } from "#/pages/error/index.ts";
+import { ErrorPage, retryAfter, retryDelayOf } from "#/pages/error/index.ts";
 import { APP_NAME } from "#/shared/config/index.ts";
 import { lightDismiss } from "#/shared/lib/interaction.ts";
 import { localeOfPathname, pathIn, preferredLocaleOf, useLocale } from "#/shared/lib/locale.ts";
-import { FluidBackdrop } from "#/shared/ui/index.ts";
+import { FluidBackdrop, LoadingScreen } from "#/shared/ui/index.ts";
 import {
   inAppBrowserOf,
   lineExternalUrl,
   OpenInBrowserDialog,
 } from "#/widgets/open-in-browser/index.ts";
-import { ReloadPrompt } from "#/widgets/reload-prompt/index.ts";
 
 import type { Route } from "./+types/root";
 
@@ -114,7 +114,6 @@ export const Layout = ({ children }: { children: React.ReactNode }) => {
             url={new URL(`${pathname}${search}`, origin)}
           />
         )}
-        <ReloadPrompt />
         <ScrollRestoration />
         <Scripts />
       </body>
@@ -128,6 +127,23 @@ export default App;
 
 export const ErrorBoundary = ({ error }: Route.ErrorBoundaryProps) => {
   const locale = useLocale();
+  const { key } = useLocation();
+  const revalidator = useRevalidator();
+  const retryMs = retryDelayOf(key, error);
+  if (retryMs !== null) {
+    const message = { en: "Trying again…", ja: "再試行中…" }[locale];
+    return (
+      <>
+        <title>{`${message} | ${APP_NAME}`}</title>
+        <LoadingScreen
+          ref={
+            revalidator.state === "idle" ? retryAfter(retryMs, revalidator.revalidate) : undefined
+          }
+          message={message}
+        />
+      </>
+    );
+  }
   if (isRouteErrorResponse(error)) {
     return (
       <ErrorPage
@@ -137,8 +153,8 @@ export const ErrorBoundary = ({ error }: Route.ErrorBoundaryProps) => {
             ? { en: "Page not found", ja: "ページが見つかりません" }[locale]
             : error.status === 429
               ? {
-                  en: "Too many tries. Wait a minute and try again",
-                  ja: "操作が多すぎます。1分ほど待ってからお試しください",
+                  en: "Too many tries. Try again later",
+                  ja: "操作が多すぎます。時間をおいてお試しください",
                 }[locale]
               : error.statusText
         }
