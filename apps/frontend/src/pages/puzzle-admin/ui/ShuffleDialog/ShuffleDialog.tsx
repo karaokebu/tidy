@@ -26,28 +26,22 @@ export const ShuffleDialog = ({
   children,
 }: ShuffleDialogProps) => {
   const locale = useLocale();
-  const formId = useId();
   const otherId = useId();
 
   return (
-    <GlassDialog
-      ref={ref}
-      title={title}
-      actions={
-        ready && (
+    <GlassDialog ref={ref} title={title}>
+      <form action={startAction} className={styles.same}>
+        {ready && (
           <Button
             type="submit"
-            form={formId}
             variant="primary"
             pending={starting}
             icon={<ShuffleIcon weight="bold" aria-hidden="true" />}
           >
             {{ en: "Shuffle", ja: "シャッフル" }[locale]}
           </Button>
-        )
-      }
-    >
-      <form id={formId} action={startAction} />
+        )}
+      </form>
       {message !== "" && <p role="alert">{message}</p>}
       <div role="group" aria-labelledby={otherId} className={styles.other}>
         <p id={otherId} className={styles.otherLabel}>
