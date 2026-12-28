@@ -1,4 +1,4 @@
-import { data, type ShouldRevalidateFunctionArgs } from "react-router";
+import { data, redirect, type ShouldRevalidateFunctionArgs } from "react-router";
 import { roomIdSchema } from "websocket-contract";
 
 import {
@@ -11,6 +11,7 @@ import {
 import { APP_NAME } from "#/shared/config/index.ts";
 import { localeOfMatches, useLocale } from "#/shared/lib/locale.ts";
 import { NOINDEX, pageMeta } from "#/shared/lib/page-meta.ts";
+import { platformOf } from "#/shared/lib/platform.ts";
 import { LoadingScreen } from "#/shared/ui/index.ts";
 
 import type { Route } from "./+types/puzzle-admin";
@@ -41,7 +42,14 @@ export const loader = ({ params, request }: Route.LoaderArgs) => {
   return { joinUrl: `${new URL(request.url).origin}/puzzles/${roomId.data}`, roomId: roomId.data };
 };
 
-export const clientLoader = async ({ serverLoader }: Route.ClientLoaderArgs) => {
+export const clientLoader = async ({ params, serverLoader }: Route.ClientLoaderArgs) => {
+  const screenCapture =
+    platformOf(navigator) === "PC" &&
+    "mediaDevices" in navigator &&
+    "getDisplayMedia" in navigator.mediaDevices;
+  if (params.mode === "screen" && !screenCapture) {
+    throw redirect(`/puzzles/${params.roomId}/admin`);
+  }
   const loaded = await serverLoader();
   const publisher = createPublishController(loaded.roomId);
   const client = createAdminClient(loaded.roomId, publisher);
@@ -50,7 +58,7 @@ export const clientLoader = async ({ serverLoader }: Route.ClientLoaderArgs) => 
     client,
     debug: import.meta.env.KARAOKEBU_DEBUG === true ? createDebugMonitor(client, publisher) : null,
     publisher,
-    screenCapture: "mediaDevices" in navigator && "getDisplayMedia" in navigator.mediaDevices,
+    screenCapture,
   };
 };
 
