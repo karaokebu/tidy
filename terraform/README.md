@@ -100,6 +100,18 @@ dev では、同じ値を Worker Previews の Base 設定 (これから作られ
 
 `apply` で relay が作られた・作り直されたときは、ワークフローが続けてこのスクリプトを動かす。トークンの期限は 1 年なので、それより前に Actions から Terraform を `issue_relay_tokens` を付けて手動実行し、発行し直す。発行し直すと、同じ Worker 向けに前に発行したトークンは消える。
 
+## フィードバックの Webhook
+
+画面のフィードバックフォームは `/api/feedback` に送られ、Worker が secret `FEEDBACK_DISCORD_WEBHOOK_URL` の Webhook で Discord のチャンネルに投稿する。secret がない Worker は投稿せず、内容をログに出す。
+
+Discord のチャンネルの設定で Webhook を作り、「ウェブフック URL をコピー」を押してから、次を実行する。
+
+```sh
+terraform/scripts/set-feedback-webhook.sh
+```
+
+クリップボードの URL をリポジトリの secret `FEEDBACK_DISCORD_WEBHOOK_URL` に入れ、`.github/workflows/feedback-webhook.yml` を起動する。ワークフローは `scripts/put-feedback-webhook.sh` で、`karaokebu` と `karaokebu-dev`、Worker Previews の Base 設定、動いている Preview に同じ値を入れる。チャンネルを替えるときも同じコマンドを使う。
+
 ## CAT 認可
 
 draft-18 の relay では、relay のトークンに加えて CAT (Common Access Token) でアクセスできる名前空間を絞る。PuzzleRoom が部屋ごとに publish 用 (配信する管理画面) と subscribe 用 (タイル) の 2 つを [moqt-cat](https://github.com/mono0218/moqt-cat-ts) で ES256 で署名して発行し、WebSocket で配る。範囲は `karaokebu/<部屋の番号>` の名前空間で、有効期限は 24 時間 (12 時間ごとに作り直す)。
