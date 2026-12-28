@@ -7,12 +7,7 @@ import { Button, ClayBadge, GlassDialog, VisuallyHidden } from "#/shared/ui/inde
 import { FEEDBACK_MAX_LENGTH, sendFeedback } from "#/widgets/feedback/model/send-feedback.ts";
 import styles from "#/widgets/feedback/ui/FeedbackButton/FeedbackButton.module.css";
 
-type FeedbackButtonProps = {
-  report?: string;
-  className?: string;
-};
-
-export const FeedbackButton = ({ report, className }: FeedbackButtonProps) => {
+export const FeedbackButton = () => {
   const locale = useLocale();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const formId = useId();
@@ -24,12 +19,9 @@ export const FeedbackButton = ({ report, className }: FeedbackButtonProps) => {
   return (
     <>
       <Button
-        className={report === undefined ? styles.open : className}
-        aria-label={
-          report === undefined ? { en: "Send feedback", ja: "フィードバック" }[locale] : undefined
-        }
+        className={styles.open}
+        aria-label={{ en: "Send feedback", ja: "フィードバック" }[locale]}
         aria-haspopup="dialog"
-        icon={report === undefined ? undefined : <BugIcon weight="bold" aria-hidden="true" />}
         onClick={() => {
           if (status !== "sending") {
             setStatus("idle");
@@ -37,11 +29,7 @@ export const FeedbackButton = ({ report, className }: FeedbackButtonProps) => {
           dialogRef.current?.showModal();
         }}
       >
-        {report === undefined ? (
-          <ChatTextIcon weight="bold" aria-hidden="true" />
-        ) : (
-          { en: "Report a problem", ja: "不具合を報告" }[locale]
-        )}
+        <ChatTextIcon weight="bold" aria-hidden="true" />
       </Button>
       <GlassDialog
         ref={dialogRef}
@@ -73,7 +61,7 @@ export const FeedbackButton = ({ report, className }: FeedbackButtonProps) => {
               event.preventDefault();
               const form = event.currentTarget;
               setStatus("sending");
-              sendFeedback(new FormData(form), report ?? "header")
+              sendFeedback(new FormData(form), "header")
                 .then((result) => {
                   if (result === "sent") {
                     form.reset();

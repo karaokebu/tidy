@@ -63,7 +63,7 @@ export const PuzzleTilePage = ({ roomId, client, debug }: PuzzleTilePageProps) =
         <Screen
           step={step}
           back={<BackButton to="/puzzles/join" />}
-          status={<FeedbackButton />}
+          status={!refused && <FeedbackButton />}
           heading={
             <>
               <VisuallyHidden as="h1">
@@ -141,12 +141,9 @@ export const PuzzleTilePage = ({ roomId, client, debug }: PuzzleTilePageProps) =
                 {{ en: "Done", ja: "完了" }[locale]}
               </Button>
             ) : step === "connecting" ? (
-              <>
-                <HomeButton
-                  className={refused || tile.status === "replaced" ? undefined : styles.late}
-                />
-                {tile.status === "rejected" && <FeedbackButton report="phone: couldn't join" />}
-              </>
+              <HomeButton
+                className={refused || tile.status === "replaced" ? undefined : styles.late}
+              />
             ) : (
               step === "guide" && (
                 <>
