@@ -1,43 +1,23 @@
-import { ALL_FORMATS, BlobSource, CanvasSink, Input } from "mediabunny";
-import { STREAM_TIMING, wallEncodings } from "tiling-puzzle";
-
 import { createRecordingPlayer } from "#/pages/puzzle-admin/model/recording-player.ts";
-import {
-  openVideoEncoder,
-  pickEncoderConfig,
-  type EncodedFrame,
-} from "#/pages/puzzle-admin/model/video-encoder.ts";
 import { createCleanup } from "#/shared/lib/cleanup.ts";
 import { reportError } from "#/shared/lib/monitoring.ts";
 
-import type { SourceSize } from "#/pages/puzzle-admin/model/video-capture.ts";
+import type { EncodedFrame } from "#/pages/puzzle-admin/model/video-encoder.ts";
+import type {
+  RecordingEvent,
+  RecordingRequest,
+} from "#/pages/puzzle-admin/model/video-recording.worker.ts";
 
-const RECORDING = {
-  doneShownMs: 1400,
-  encodeQueue: 4,
-  maxBytes: 256 * 1024 * 1024,
-  waitMs: 20,
-} as const;
+const DONE_SHOWN_MS = 1400;
 
-type VideoToRecord = {
-  file: File;
-  size: SourceSize;
-  durationMs: number;
-  frameRate: number;
-  bitsPerPixel: number;
-};
+type VideoToRecord = Omit<RecordingRequest, "maxSide">;
 
-const recordVideo = (
-  { file, size, durationMs, frameRate, bitsPerPixel }: VideoToRecord,
-  maxSide: number,
-  onProgress: () => void,
-) => {
+const recordVideo = (video: VideoToRecord, maxSide: number, onProgress: () => void) => {
+  const { durationMs } = video;
   const cleanup = createCleanup("the video recording");
   const frames: EncodedFrame[] = [];
-  let bytes = 0;
   let complete = false;
   let percent: number | null = null;
-  const failure: { error: unknown } = { error: null };
 
   const report = (latest: number | null) => {
     if (cleanup.isPending() && latest !== percent) {
@@ -46,98 +26,57 @@ const recordVideo = (
     }
   };
 
-  const record = async () => {
-    if (!Number.isFinite(durationMs) || durationMs <= 0) {
-      return;
-    }
-    const input = new Input({ formats: ALL_FORMATS, source: new BlobSource(file) });
-    cleanup.add(() => {
-      input.dispose();
-    });
-    const track = await input.getPrimaryVideoTrack();
-    if (!track || !(await track.canDecode())) {
-      throw new Error("Cannot read the frames of this video");
-    }
-    const { averagePacketRate } = await track.computePacketStats(120);
-    const config = await pickEncoderConfig(
-      wallEncodings(size, { frameRate, maxSide }),
-      bitsPerPixel,
-    );
-    if (!cleanup.isPending()) {
-      return;
-    }
-    const encoder = openVideoEncoder(
-      { ...config, framerate: Math.min(config.framerate ?? frameRate, averagePacketRate) },
-      {
-        onError: (error) => {
-          failure.error = error;
-        },
-        onFrame: (frame) => {
-          frames.push(frame);
-          bytes += frame.data.byteLength;
-          report(Math.min(99, Math.floor((frame.capturedAt / durationMs) * 100)));
-        },
-      },
-    );
-    cleanup.add(encoder.close);
-    report(0);
-    const sink = new CanvasSink(track, {
-      fit: "fill",
-      height: config.height,
-      poolSize: 2,
-      width: config.width,
-    });
-    let lastGroup = -1;
-    for await (const { canvas, timestamp } of sink.canvases(0, durationMs / 1000)) {
-      while (
-        cleanup.isPending() &&
-        failure.error === null &&
-        encoder.queued() > RECORDING.encodeQueue
-      ) {
-        // oxlint-disable-next-line no-await-in-loop -- エンコード待ちが溜まっている間は待つ
-        await new Promise((resolve) => {
-          setTimeout(resolve, RECORDING.waitMs);
-        });
-      }
-      if (!cleanup.isPending() || failure.error !== null || bytes > RECORDING.maxBytes) {
-        break;
-      }
-      const capturedAt = Math.max(0, timestamp * 1000);
-      if (encoder.due(capturedAt)) {
-        const group = Math.floor(capturedAt / STREAM_TIMING.groupMs);
-        encoder.encode(canvas, capturedAt, group !== lastGroup);
-        lastGroup = group;
-      }
-    }
-    if (!cleanup.isPending()) {
-      return;
-    }
-    if (failure.error !== null) {
-      throw new Error("Could not encode the video ahead of time", { cause: failure.error });
-    }
-    await encoder.flush();
-    complete = bytes <= RECORDING.maxBytes;
-    encoder.close();
-    input.dispose();
-    if (complete) {
-      report(100);
-      const hiding = setTimeout(() => {
-        report(null);
-      }, RECORDING.doneShownMs);
-      cleanup.add(() => {
-        clearTimeout(hiding);
-      });
-    } else {
-      report(null);
-    }
-  };
+  const worker = new Worker(new URL("video-recording.worker.ts", import.meta.url), {
+    type: "module",
+  });
+  cleanup.add(() => {
+    worker.terminate();
+  });
 
-  record().catch((error: unknown) => {
+  const fail = (error: unknown) => {
+    worker.terminate();
     if (cleanup.isPending()) {
       report(null);
       reportError("Could not encode the video ahead of time", error);
     }
+  };
+
+  const finish = () => {
+    worker.terminate();
+    if (!complete) {
+      report(null);
+      return;
+    }
+    report(100);
+    const hiding = setTimeout(() => {
+      report(null);
+    }, DONE_SHOWN_MS);
+    cleanup.add(() => {
+      clearTimeout(hiding);
+    });
+  };
+
+  worker.addEventListener("message", ({ data }: MessageEvent<RecordingEvent>) => {
+    if (!cleanup.isPending()) {
+      return;
+    }
+    if (data.type === "started") {
+      report(0);
+    } else if (data.type === "frame") {
+      frames.push(data.frame);
+      report(Math.min(99, Math.floor((data.frame.capturedAt / durationMs) * 100)));
+    } else if (data.error === null) {
+      ({ complete } = data);
+      finish();
+    } else {
+      fail(new Error(data.error));
+    }
   });
+  worker.addEventListener("error", (event) => {
+    fail(event.error ?? new Error(event.message || "The recording worker failed"));
+  });
+  const request: RecordingRequest = { ...video, maxSide };
+  worker.postMessage(request, []);
 
   return {
     close: cleanup.run,
