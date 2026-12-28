@@ -12,7 +12,7 @@ import { readHostSecret } from "#/pages/puzzle-admin/model/admin-client.ts";
 import { openAudioCapture } from "#/pages/puzzle-admin/model/audio-capture.ts";
 import { publishFailure, startFailure } from "#/pages/puzzle-admin/model/connection-failure.ts";
 import { paintPreview } from "#/pages/puzzle-admin/model/preview.ts";
-import { openStreamPublisher } from "#/pages/puzzle-admin/model/stream-publisher.ts";
+import { openSteadyPublisher } from "#/pages/puzzle-admin/model/stream-publisher.ts";
 import {
   loadSampleVideo,
   openDevice,
@@ -137,14 +137,10 @@ export const createPublishController = (roomId: string) => {
     const cleanup = createCleanup("the publisher");
     const isCurrent = () => session?.stop === cleanup.run;
     let connecting = false;
-    const relay: {
-      publisher: Awaited<ReturnType<typeof openStreamPublisher>> | null;
-      tracks: readonly string[];
-      connecting: boolean;
-    } = { connecting: false, publisher: null, tracks: [] };
+    let relay: Awaited<ReturnType<typeof openSteadyPublisher>> | null = null;
     const publishSound = (block: AudioChunk) => {
       if (store.getSnapshot().sound && isCurrent()) {
-        relay.publisher?.publishAudio(WALL_TRACK, block);
+        relay?.publishAudio(WALL_TRACK, block);
       }
     };
     try {
@@ -164,53 +160,14 @@ export const createPublishController = (roomId: string) => {
           }));
       cleanup.add(capture.stop);
 
-      const connectRelay = async () => {
-        relay.connecting = true;
-        try {
-          const latest = store.getSnapshot();
-          const attempt = { lost: false };
-          const opened = await openStreamPublisher({
-            onClosed: (error) => {
-              reportError("Lost the connection to the relay", error);
-              attempt.lost = true;
-              relay.publisher?.close();
-              relay.publisher = null;
-            },
-            relayCat: latest.relayCat,
-            streamId: roomId,
-            url: new URL(latest.relayUrl ?? relayUrl),
-          });
-          if (attempt.lost || !cleanup.isPending()) {
-            opened.close();
-            return;
-          }
-          try {
-            opened.setTracks(relay.tracks);
-          } catch (error) {
-            opened.close();
-            throw error;
-          }
-          relay.publisher = opened;
-        } finally {
-          relay.connecting = false;
-        }
-      };
       connecting = true;
-      await connectRelay();
+      const link = await openSteadyPublisher(roomId, () => {
+        const latest = store.getSnapshot();
+        return { relayCat: latest.relayCat, url: new URL(latest.relayUrl ?? relayUrl) };
+      });
+      relay = link;
       connecting = false;
-      cleanup.add(() => {
-        relay.publisher?.close();
-      });
-      const reconnecting = setInterval(() => {
-        if (relay.publisher === null && !relay.connecting) {
-          connectRelay().catch((error: unknown) => {
-            reportError("Failed to reconnect to the relay", error);
-          });
-        }
-      }, 2000);
-      cleanup.add(() => {
-        clearInterval(reconnecting);
-      });
+      cleanup.add(link.close);
 
       const encoder = createWallEncoder({
         ...TIMING,
@@ -219,11 +176,10 @@ export const createPublishController = (roomId: string) => {
           stop("failed", publishFailure("stopped"));
         },
         onFrame: (frame) => {
-          relay.publisher?.publish(WALL_TRACK, frame);
+          link.publish(WALL_TRACK, frame);
         },
         onSwitch: (crops) => {
-          relay.tracks = crops.length > 0 ? [WALL_TRACK] : [];
-          relay.publisher?.setTracks(relay.tracks);
+          link.setTracks(crops.length > 0 ? [WALL_TRACK] : []);
           update({ crops });
         },
       });

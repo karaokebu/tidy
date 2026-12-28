@@ -1,9 +1,7 @@
 import { documentLocale } from "#/shared/lib/locale.ts";
 
 export const connectionFailed = () =>
-  ({ en: "Couldn't connect. Try again.", ja: "接続できませんでした。もう一度お試しください。" })[
-    documentLocale()
-  ];
+  ({ en: "Couldn't connect", ja: "接続できませんでした" })[documentLocale()];
 
 type StartAttempt = { connecting: boolean; fromFile: boolean };
 
