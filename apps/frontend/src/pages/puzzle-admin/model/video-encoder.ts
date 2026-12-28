@@ -6,7 +6,7 @@ export type EncodedFrame = {
   capturedAt: number;
   data: Uint8Array;
   key: boolean;
-  setup: Omit<DecoderSetup, "layoutVersion"> | null;
+  setup: DecoderSetup | null;
 };
 
 export const pickEncoderConfig = async (

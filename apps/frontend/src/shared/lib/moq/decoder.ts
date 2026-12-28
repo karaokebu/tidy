@@ -28,7 +28,7 @@ export const openFrameDecoder = (now: () => number, onError: (error: unknown) =>
   });
   const playoutTime = () => now() - STREAM_TIMING.playoutDelayMs;
 
-  const submit = ({ capturedAt, data, setup: frameSetup }: StreamFrame) => {
+  const submit = ({ capturedAt, layoutVersion, data, setup: frameSetup }: StreamFrame) => {
     if (
       frameSetup &&
       !(
@@ -46,8 +46,8 @@ export const openFrameDecoder = (now: () => number, onError: (error: unknown) =>
       });
       setup = frameSetup;
     }
-    if (frameSetup && frameSetup.layoutVersion !== layouts.at(-1)?.version) {
-      layouts = [...layouts.slice(-3), { from: capturedAt, version: frameSetup.layoutVersion }];
+    if (layoutVersion !== layouts.at(-1)?.version) {
+      layouts = [...layouts.slice(-3), { from: capturedAt, version: layoutVersion }];
     }
     submittedUntil = capturedAt;
     decoder.decode(

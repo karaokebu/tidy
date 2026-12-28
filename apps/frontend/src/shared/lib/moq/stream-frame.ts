@@ -2,11 +2,11 @@ export type DecoderSetup = {
   codec: string;
   codedWidth: number;
   codedHeight: number;
-  layoutVersion: number;
 };
 
 export type StreamFrame = {
   capturedAt: number;
+  layoutVersion: number;
   data: Uint8Array;
   setup: DecoderSetup | null;
 };
@@ -29,20 +29,26 @@ export const relayTokens = (relayCat: string | null) => (relayCat ? [`cat:${rela
 const KEY_FLAG = 1;
 const AUDIO_FLAG = 4;
 const HEADER_BYTES = 9;
+const FRAME_HEADER_BYTES = 13;
 const KEY_HEADER_BYTES = 18;
 
-export const encodeStreamFrame = ({ capturedAt, data, setup }: StreamFrame): Uint8Array => {
+export const encodeStreamFrame = ({
+  capturedAt,
+  layoutVersion,
+  data,
+  setup,
+}: StreamFrame): Uint8Array => {
   const codec = new TextEncoder().encode(setup?.codec ?? "");
-  const headerLength = setup ? KEY_HEADER_BYTES + codec.byteLength : HEADER_BYTES;
+  const headerLength = setup ? KEY_HEADER_BYTES + codec.byteLength : FRAME_HEADER_BYTES;
   const bytes = new Uint8Array(headerLength + data.byteLength);
   const view = new DataView(bytes.buffer);
   view.setUint8(0, setup ? KEY_FLAG : 0);
   view.setFloat64(1, capturedAt);
+  view.setUint32(9, layoutVersion);
   if (setup) {
-    view.setUint16(9, setup.codedWidth);
-    view.setUint16(11, setup.codedHeight);
-    view.setUint8(13, codec.byteLength);
-    view.setUint32(14, setup.layoutVersion);
+    view.setUint16(13, setup.codedWidth);
+    view.setUint16(15, setup.codedHeight);
+    view.setUint8(17, codec.byteLength);
     bytes.set(codec, KEY_HEADER_BYTES);
   }
   bytes.set(data, headerLength);
@@ -50,7 +56,7 @@ export const encodeStreamFrame = ({ capturedAt, data, setup }: StreamFrame): Uin
 };
 
 export const decodeStreamFrame = (bytes: Uint8Array): StreamFrame | undefined => {
-  if (bytes.byteLength < HEADER_BYTES) {
+  if (bytes.byteLength < FRAME_HEADER_BYTES) {
     return undefined;
   }
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -59,15 +65,16 @@ export const decodeStreamFrame = (bytes: Uint8Array): StreamFrame | undefined =>
   if (!Number.isFinite(capturedAt) || flags > KEY_FLAG) {
     return undefined;
   }
+  const layoutVersion = view.getUint32(9);
   if (flags !== KEY_FLAG) {
-    return { capturedAt, data: bytes.subarray(HEADER_BYTES), setup: null };
+    return { capturedAt, data: bytes.subarray(FRAME_HEADER_BYTES), layoutVersion, setup: null };
   }
   if (bytes.byteLength < KEY_HEADER_BYTES) {
     return undefined;
   }
-  const codedWidth = view.getUint16(9);
-  const codedHeight = view.getUint16(11);
-  const codecEnd = KEY_HEADER_BYTES + view.getUint8(13);
+  const codedWidth = view.getUint16(13);
+  const codedHeight = view.getUint16(15);
+  const codecEnd = KEY_HEADER_BYTES + view.getUint8(17);
   const codec = new TextDecoder().decode(bytes.subarray(KEY_HEADER_BYTES, codecEnd));
   const validSize = [codedWidth, codedHeight].every((n) => n > 0 && n <= 4096);
   if (
@@ -80,7 +87,8 @@ export const decodeStreamFrame = (bytes: Uint8Array): StreamFrame | undefined =>
   return {
     capturedAt,
     data: bytes.subarray(codecEnd),
-    setup: { codec, codedHeight, codedWidth, layoutVersion: view.getUint32(14) },
+    layoutVersion,
+    setup: { codec, codedHeight, codedWidth },
   };
 };
 

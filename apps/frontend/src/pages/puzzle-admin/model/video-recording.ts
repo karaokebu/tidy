@@ -12,7 +12,18 @@ const DONE_SHOWN_MS = 1400;
 
 type VideoToRecord = Omit<RecordingRequest, "maxSide">;
 
-const recordVideo = (video: VideoToRecord, maxSide: number, onProgress: () => void) => {
+type RecordingProgress = { percent: number | null; ready: boolean };
+
+type RecordingEvents = {
+  onProgress: (progress: RecordingProgress) => void;
+  onFailed: () => void;
+};
+
+const recordVideo = (
+  video: VideoToRecord,
+  maxSide: number,
+  { onProgress, onFailed }: RecordingEvents,
+) => {
   const { durationMs } = video;
   const cleanup = createCleanup("the video recording");
   const frames: EncodedFrame[] = [];
@@ -22,7 +33,7 @@ const recordVideo = (video: VideoToRecord, maxSide: number, onProgress: () => vo
   const report = (latest: number | null) => {
     if (cleanup.isPending() && latest !== percent) {
       percent = latest;
-      onProgress();
+      onProgress({ percent, ready: complete });
     }
   };
 
@@ -38,15 +49,12 @@ const recordVideo = (video: VideoToRecord, maxSide: number, onProgress: () => vo
     if (cleanup.isPending()) {
       report(null);
       reportError("Could not encode the video ahead of time", error);
+      onFailed();
     }
   };
 
   const finish = () => {
     worker.terminate();
-    if (!complete) {
-      report(null);
-      return;
-    }
     report(100);
     const hiding = setTimeout(() => {
       report(null);
@@ -65,11 +73,13 @@ const recordVideo = (video: VideoToRecord, maxSide: number, onProgress: () => vo
     } else if (data.type === "frame") {
       frames.push(data.frame);
       report(Math.min(99, Math.floor((data.frame.capturedAt / durationMs) * 100)));
-    } else if (data.error === null) {
-      ({ complete } = data);
+    } else if (data.error !== null) {
+      fail(new Error(data.error));
+    } else if (data.complete) {
+      complete = true;
       finish();
     } else {
-      fail(new Error(data.error));
+      fail(new Error("The video is too large to encode ahead of time"));
     }
   });
   worker.addEventListener("error", (event) => {
@@ -80,34 +90,24 @@ const recordVideo = (video: VideoToRecord, maxSide: number, onProgress: () => vo
 
   return {
     close: cleanup.run,
-    percent: () => percent,
     player: createRecordingPlayer({ complete: () => complete, durationMs, frames: () => frames }),
   };
 };
 
-export const createVideoRecorder = (
-  video: VideoToRecord,
-  onProgress: (percent: number | null) => void,
-) => {
+export const createVideoRecorder = (video: VideoToRecord, events: RecordingEvents) => {
   let recording: { maxSide: number; run: ReturnType<typeof recordVideo> } | null = null;
-  let selected = 0;
-  const report = () => {
-    onProgress(recording?.maxSide === selected ? recording.run.percent() : null);
-  };
   return {
     close: () => {
       recording?.run.close();
     },
-    player: () => (recording?.maxSide === selected ? recording.run.player : null),
-    select: (maxSide: number, keepRecording: boolean) => {
-      selected = maxSide;
-      if (recording && (keepRecording || recording.maxSide === maxSide)) {
-        report();
+    player: () => recording?.run.player ?? null,
+    select: (maxSide: number) => {
+      if (recording?.maxSide === maxSide) {
         return;
       }
       recording?.run.close();
-      recording = { maxSide, run: recordVideo(video, maxSide, report) };
-      report();
+      events.onProgress({ percent: null, ready: false });
+      recording = { maxSide, run: recordVideo(video, maxSide, events) };
     },
   };
 };

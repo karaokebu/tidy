@@ -42,7 +42,9 @@ export const StageDialog = ({
 }: StageDialogProps) => {
   const locale = useLocale();
   const qualities =
-    publishing.kind === "file" && publishing.source ? qualitiesFor(publishing.source) : [];
+    publishing.kind === "file" && publishing.source && !playing
+      ? qualitiesFor(publishing.source)
+      : [];
   const quality = qualities.includes(publishing.quality) ? publishing.quality : qualities.at(-1);
 
   return (

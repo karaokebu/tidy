@@ -11,7 +11,12 @@ import { openPuzzleSocket } from "#/entities/puzzle/index.ts";
 import { readHostSecret } from "#/pages/puzzle-admin/model/admin-client.ts";
 import { openAudioCapture } from "#/pages/puzzle-admin/model/audio-capture.ts";
 import { publishFailure, startFailure } from "#/pages/puzzle-admin/model/connection-failure.ts";
+import { createLiveEncoder, type LiveEncoder } from "#/pages/puzzle-admin/model/live-encoder.ts";
 import { paintPreview } from "#/pages/puzzle-admin/model/preview.ts";
+import {
+  createRecordingSender,
+  type RecordingSender,
+} from "#/pages/puzzle-admin/model/recording-sender.ts";
 import { openStreamPublisher } from "#/pages/puzzle-admin/model/stream-publisher.ts";
 import {
   loadSampleVideo,
@@ -25,13 +30,12 @@ import {
   createVideoRecorder,
   type VideoRecorder,
 } from "#/pages/puzzle-admin/model/video-recording.ts";
-import { createWallEncoder, type WallEncoder } from "#/pages/puzzle-admin/model/wall-encoder.ts";
 import { createCleanup } from "#/shared/lib/cleanup.ts";
 import { reportError } from "#/shared/lib/monitoring.ts";
 import { createServerClock, type ConnectionStatus } from "#/shared/lib/realtime.ts";
 import { createStore } from "#/shared/lib/store.ts";
 
-import type { AudioChunk } from "#/shared/lib/moq/index.ts";
+import type { AudioChunk, StreamFrame } from "#/shared/lib/moq/index.ts";
 
 import type { PuzzleServerMessage } from "websocket-contract";
 
@@ -40,6 +44,7 @@ export type PublishSnapshot = {
   message: string;
   progress: number | null;
   preparedPercent: number | null;
+  prepared: boolean;
   room: ConnectionStatus;
   plan: StreamPlan | null;
   relayUrl: string | null;
@@ -61,7 +66,7 @@ const startFormSchema = z.object({ source: z.enum(["camera", "file", "sample", "
 
 type Session = {
   capture: VideoCapture;
-  encoder: WallEncoder;
+  wall: LiveEncoder | RecordingSender;
   recorder: VideoRecorder | null;
   stop: () => void;
 };
@@ -79,6 +84,7 @@ export const createPublishController = (roomId: string) => {
     message: "",
     paused: false,
     plan: null,
+    prepared: false,
     preparedPercent: null,
     progress: null,
     quality: VIDEO_QUALITIES[1],
@@ -105,11 +111,11 @@ export const createPublishController = (roomId: string) => {
 
   const follow = (current: Session, plan: StreamPlan) => {
     const { maxSide } = store.getSnapshot().quality;
-    current.encoder
+    current.wall
       .prepare(plan, current.capture.size(), maxSide)
       .then((ready) => {
         if (ready) {
-          current.recorder?.select(maxSide, plan.tiles.length > 0);
+          current.recorder?.select(maxSide);
         }
       })
       .catch((error: unknown) => {
@@ -121,6 +127,10 @@ export const createPublishController = (roomId: string) => {
   };
 
   const setQuality = (quality: VideoQuality, qualityFrom: "speed test" | "host") => {
+    const { kind, plan } = store.getSnapshot();
+    if (kind === "file" && session && (plan?.tiles.length ?? 0) > 0) {
+      return;
+    }
     update({ quality, qualityFrom });
     if (session) {
       follow(session, store.getSnapshot().plan ?? EMPTY_STREAM_PLAN);
@@ -133,7 +143,7 @@ export const createPublishController = (roomId: string) => {
       return publishFailure("relay");
     }
     stop();
-    update({ message: "", progress: null, status: "starting" });
+    update({ message: "", prepared: false, progress: null, status: "starting" });
     const cleanup = createCleanup("the publisher");
     const isCurrent = () => session?.stop === cleanup.run;
     let connecting = false;
@@ -212,22 +222,24 @@ export const createPublishController = (roomId: string) => {
         clearInterval(reconnecting);
       });
 
-      const encoder = createWallEncoder({
+      const wallEvents = {
         ...TIMING,
-        onError: (error) => {
+        onError: (error: unknown) => {
           reportError("Publishing the video failed", error);
           stop("failed", publishFailure("stopped"));
         },
-        onFrame: (frame) => {
+        onFrame: (frame: StreamFrame) => {
           relay.publisher?.publish(WALL_TRACK, frame);
         },
-        onSwitch: (crops) => {
+        onSwitch: (crops: readonly TileCrop[]) => {
           relay.tracks = crops.length > 0 ? [WALL_TRACK] : [];
           relay.publisher?.setTracks(relay.tracks);
           update({ crops });
         },
-      });
-      cleanup.add(encoder.close);
+      };
+      const wall =
+        source.kind === "file" ? createRecordingSender(wallEvents) : createLiveEncoder(wallEvents);
+      cleanup.add(wall.close);
 
       let size = capture.size();
       let lastGroup = -1;
@@ -254,19 +266,22 @@ export const createPublishController = (roomId: string) => {
         }
         const capturedAt = Math.max(clock.now(), lastCapturedAt + 1);
         lastCapturedAt = capturedAt;
+        if ("send" in wall) {
+          const player = capture.playback.paused() ? null : recorder?.player();
+          if (player && capture.audible) {
+            const mediaAt = capture.audible.currentTime * 1000;
+            wall.send({ capturedAt, mediaAt, player, source: size });
+          }
+          return;
+        }
         const group = Math.floor(capturedAt / STREAM_TIMING.groupMs);
         const keyFrame = group !== lastGroup;
         lastGroup = group;
-        const player = recorder?.player();
-        encoder.encode({
+        wall.encode({
           capturedAt,
           frameNumber: capture.frameNumber(),
           image: capture.image,
           keyFrame,
-          recorded:
-            player && capture.audible && !capture.playback.paused()
-              ? { mediaAt: capture.audible.currentTime * 1000, player }
-              : null,
           source: size,
         });
       }, 1000 / TIMING.frameRate);
@@ -303,21 +318,23 @@ export const createPublishController = (roomId: string) => {
             file: source.file,
             size,
           },
-          (preparedPercent) => {
-            if (isCurrent()) {
-              update({ preparedPercent });
-            }
+          {
+            onFailed: () => {
+              if (isCurrent()) {
+                stop("failed", publishFailure("prepare"));
+              }
+            },
+            onProgress: ({ percent, ready }) => {
+              if (isCurrent()) {
+                update({ prepared: ready, preparedPercent: percent });
+              }
+            },
           },
         );
         cleanup.add(recorder.close);
       }
 
-      session = {
-        capture,
-        encoder,
-        recorder,
-        stop: cleanup.run,
-      };
+      session = { capture, recorder, stop: cleanup.run, wall };
       const leaving = new AbortController();
       window.addEventListener(
         "beforeunload",

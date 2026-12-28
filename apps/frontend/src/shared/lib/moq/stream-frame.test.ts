@@ -14,18 +14,19 @@ describe("stream frame", () => {
     const frame = {
       capturedAt: 1_765_700_000_123.5,
       data,
-      setup: { codec: "avc1.42e01f", codedHeight: 360, codedWidth: 640, layoutVersion: 70_000 },
+      layoutVersion: 70_000,
+      setup: { codec: "avc1.42e01f", codedHeight: 360, codedWidth: 640 },
     };
     expect(decodeStreamFrame(encodeStreamFrame(frame))).toEqual(frame);
   });
 
-  it("round-trips a delta frame without setup", () => {
-    const frame = { capturedAt: 42, data, setup: null };
+  it("round-trips a delta frame with its layout but without setup", () => {
+    const frame = { capturedAt: 42, data, layoutVersion: 70_001, setup: null };
     expect(decodeStreamFrame(encodeStreamFrame(frame))).toEqual(frame);
   });
 
   it("reads a frame that sits at an offset in a larger buffer", () => {
-    const encoded = encodeStreamFrame({ capturedAt: 7, data, setup: null });
+    const encoded = encodeStreamFrame({ capturedAt: 7, data, layoutVersion: 1, setup: null });
     const padded = new Uint8Array(encoded.byteLength + 3);
     padded.set(encoded, 3);
     expect(decodeStreamFrame(padded.subarray(3))?.capturedAt).toBe(7);
@@ -36,26 +37,30 @@ describe("stream frame", () => {
       codec: "hvc1.1.6.L153.B0",
       codedHeight: 2160,
       codedWidth: 3840,
-      layoutVersion: 2,
     };
-    expect(decodeStreamFrame(encodeStreamFrame({ capturedAt: 1, data, setup }))?.setup).toEqual(
-      setup,
-    );
+    expect(
+      decodeStreamFrame(encodeStreamFrame({ capturedAt: 1, data, layoutVersion: 2, setup }))?.setup,
+    ).toEqual(setup);
   });
 
   it("rejects truncated or malformed frames", () => {
     const key = encodeStreamFrame({
       capturedAt: 1,
       data,
-      setup: { codec: "avc1.42e01f", codedHeight: 360, codedWidth: 640, layoutVersion: 70_000 },
+      layoutVersion: 70_000,
+      setup: { codec: "avc1.42e01f", codedHeight: 360, codedWidth: 640 },
     });
     expect(decodeStreamFrame(new Uint8Array(4))).toBeUndefined();
     expect(decodeStreamFrame(key.subarray(0, 16))).toBeUndefined();
-    expect(decodeStreamFrame(new Uint8Array([2, 0, 0, 0, 0, 0, 0, 0, 0]))).toBeUndefined();
+    expect(decodeStreamFrame(new Uint8Array(12))).toBeUndefined();
+    expect(
+      decodeStreamFrame(new Uint8Array([2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])),
+    ).toBeUndefined();
     const badCodec = encodeStreamFrame({
       capturedAt: 1,
       data,
-      setup: { codec: "vp09.00", codedHeight: 360, codedWidth: 640, layoutVersion: 1 },
+      layoutVersion: 1,
+      setup: { codec: "vp09.00", codedHeight: 360, codedWidth: 640 },
     });
     expect(decodeStreamFrame(badCodec)).toBeUndefined();
   });
@@ -86,7 +91,7 @@ describe("audio chunk", () => {
     const audio = encodeAudioChunk({ capturedAt: 1, data: packet });
     expect(decodeStreamFrame(audio)).toBeUndefined();
     expect(
-      decodeAudioChunk(encodeStreamFrame({ capturedAt: 1, data, setup: null })),
+      decodeAudioChunk(encodeStreamFrame({ capturedAt: 1, data, layoutVersion: 1, setup: null })),
     ).toBeUndefined();
   });
 
