@@ -5,3 +5,84 @@ button.open {
   margin-left: auto;
   border-radius: 50%;
 }
+
+.stage {
+  position: relative;
+  width: min(100vw - 3rem, 24rem);
+  height: calc(6rem + min(100vw - 3rem, 24rem) * 166 / 304);
+}
+
+.scene {
+  position: absolute;
+  inset: 0;
+  display: grid;
+}
+
+.pinch {
+  composes: scene;
+  animation: appear 0.2s 0.6s ease-out backwards;
+}
+
+.text {
+  min-height: 3em;
+  margin: 0;
+}
+
+.line {
+  display: block;
+}
+
+.pager {
+  display: grid;
+  grid-template-columns: 3rem auto 3rem;
+  gap: 1rem;
+  align-items: center;
+}
+
+button.turn {
+  width: 3rem;
+  min-height: 3rem;
+  padding: 0;
+}
+
+.away {
+  visibility: hidden;
+}
+
+.dots {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  background: var(--color-glass);
+  border-radius: var(--radius-full);
+  transition:
+    width 0.2s,
+    background-color 0.2s;
+}
+
+.here {
+  composes: dot;
+  width: 1.5rem;
+  background: var(--color-ink);
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pinch {
+    animation: none;
+  }
+
+  .dot {
+    transition: none;
+  }
+}
