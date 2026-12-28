@@ -11,7 +11,12 @@ import { openPuzzleSocket } from "#/entities/puzzle/index.ts";
 import { readHostSecret } from "#/pages/puzzle-admin/model/admin-client.ts";
 import { openAudioCapture } from "#/pages/puzzle-admin/model/audio-capture.ts";
 import { publishFailure, startFailure } from "#/pages/puzzle-admin/model/connection-failure.ts";
+import { createLiveEncoder, type LiveEncoder } from "#/pages/puzzle-admin/model/live-encoder.ts";
 import { paintPreview } from "#/pages/puzzle-admin/model/preview.ts";
+import {
+  createRecordingSender,
+  type RecordingSender,
+} from "#/pages/puzzle-admin/model/recording-sender.ts";
 import { openStreamPublisher } from "#/pages/puzzle-admin/model/stream-publisher.ts";
 import {
   loadSampleVideo,
@@ -25,13 +30,12 @@ import {
   createVideoRecorder,
   type VideoRecorder,
 } from "#/pages/puzzle-admin/model/video-recording.ts";
-import { createWallStream, type WallStream } from "#/pages/puzzle-admin/model/wall-stream.ts";
 import { createCleanup } from "#/shared/lib/cleanup.ts";
 import { reportError } from "#/shared/lib/monitoring.ts";
 import { createServerClock, type ConnectionStatus } from "#/shared/lib/realtime.ts";
 import { createStore } from "#/shared/lib/store.ts";
 
-import type { AudioChunk } from "#/shared/lib/moq/index.ts";
+import type { AudioChunk, StreamFrame } from "#/shared/lib/moq/index.ts";
 
 import type { PuzzleServerMessage } from "websocket-contract";
 
@@ -62,7 +66,7 @@ const startFormSchema = z.object({ source: z.enum(["camera", "file", "sample", "
 
 type Session = {
   capture: VideoCapture;
-  wall: WallStream;
+  wall: LiveEncoder | RecordingSender;
   recorder: VideoRecorder | null;
   stop: () => void;
 };
@@ -218,22 +222,23 @@ export const createPublishController = (roomId: string) => {
         clearInterval(reconnecting);
       });
 
-      const wall = createWallStream({
+      const wallEvents = {
         ...TIMING,
-        encodes: source.kind !== "file",
-        onError: (error) => {
+        onError: (error: unknown) => {
           reportError("Publishing the video failed", error);
           stop("failed", publishFailure("stopped"));
         },
-        onFrame: (frame) => {
+        onFrame: (frame: StreamFrame) => {
           relay.publisher?.publish(WALL_TRACK, frame);
         },
-        onSwitch: (crops) => {
+        onSwitch: (crops: readonly TileCrop[]) => {
           relay.tracks = crops.length > 0 ? [WALL_TRACK] : [];
           relay.publisher?.setTracks(relay.tracks);
           update({ crops });
         },
-      });
+      };
+      const wall =
+        source.kind === "file" ? createRecordingSender(wallEvents) : createLiveEncoder(wallEvents);
       cleanup.add(wall.close);
 
       let size = capture.size();
@@ -261,11 +266,11 @@ export const createPublishController = (roomId: string) => {
         }
         const capturedAt = Math.max(clock.now(), lastCapturedAt + 1);
         lastCapturedAt = capturedAt;
-        if (source.kind === "file") {
+        if ("send" in wall) {
           const player = capture.playback.paused() ? null : recorder?.player();
           if (player && capture.audible) {
             const mediaAt = capture.audible.currentTime * 1000;
-            wall.replay({ capturedAt, mediaAt, player, source: size });
+            wall.send({ capturedAt, mediaAt, player, source: size });
           }
           return;
         }
