@@ -8,6 +8,7 @@ import styles from "#/pages/puzzle-admin/ui/LiveSource/LiveSource.module.css";
 import { StageDialog } from "#/pages/puzzle-admin/ui/StageDialog/index.ts";
 import { StageView } from "#/pages/puzzle-admin/ui/StageView/index.ts";
 import { VideoChoices } from "#/pages/puzzle-admin/ui/VideoChoices/index.ts";
+import { useLocale } from "#/shared/lib/locale.ts";
 import { Ink, LiveStatus, Spinner, VisuallyHidden } from "#/shared/ui/index.ts";
 
 import type {
@@ -23,6 +24,7 @@ type LiveSourceProps = {
 };
 
 export const LiveSource = ({ publisher, publishing, source, crops }: LiveSourceProps) => {
+  const locale = useLocale();
   const [startMessage, startAction, starting] = useActionState(
     async (_previous: string, form: FormData) => {
       const message = await publisher.start(form);
@@ -56,7 +58,14 @@ export const LiveSource = ({ publisher, publishing, source, crops }: LiveSourceP
             publisher={publisher}
             publishing={publishing}
             label={
-              { camera: "Camera preview", file: "Video preview", screen: "Screen preview" }[source]
+              {
+                en: { camera: "Camera preview", file: "Video preview", screen: "Screen preview" },
+                ja: {
+                  camera: "カメラのプレビュー",
+                  file: "動画のプレビュー",
+                  screen: "画面のプレビュー",
+                },
+              }[locale][source]
             }
             crops={cropsShown}
           >
@@ -65,9 +74,14 @@ export const LiveSource = ({ publisher, publishing, source, crops }: LiveSourceP
               type="button"
               className={styles.expand}
               aria-label={
-                { camera: "Camera settings", file: "Video settings", screen: "Screen settings" }[
-                  source
-                ]
+                {
+                  en: {
+                    camera: "Camera settings",
+                    file: "Video settings",
+                    screen: "Screen settings",
+                  },
+                  ja: { camera: "カメラの設定", file: "動画の設定", screen: "画面の設定" },
+                }[locale][source]
               }
               aria-haspopup="dialog"
               onClick={() => {
@@ -105,7 +119,9 @@ export const LiveSource = ({ publisher, publishing, source, crops }: LiveSourceP
               <CameraIcon weight="duotone" aria-hidden="true" />
             )}
             <span className={styles.tileLabel}>
-              {source === "screen" ? "Share your screen" : "Turn on the camera"}
+              {source === "screen"
+                ? { en: "Share your screen", ja: "画面を共有" }[locale]
+                : { en: "Turn on the camera", ja: "カメラをオン" }[locale]}
             </span>
           </button>
         </form>
@@ -136,10 +152,17 @@ export const LiveSource = ({ publisher, publishing, source, crops }: LiveSourceP
         <span role="status">
           {busy &&
             {
-              camera: "Starting the camera…",
-              file: "Loading the video…",
-              screen: "Starting the screen…",
-            }[source]}
+              en: {
+                camera: "Starting the camera…",
+                file: "Loading the video…",
+                screen: "Starting the screen…",
+              },
+              ja: {
+                camera: "カメラを起動中…",
+                file: "動画を読み込み中…",
+                screen: "画面共有を開始中…",
+              },
+            }[locale][source]}
         </span>
       </VisuallyHidden>
     </div>

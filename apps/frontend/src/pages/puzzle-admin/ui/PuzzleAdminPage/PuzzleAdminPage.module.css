@@ -1,22 +1,3 @@
-.connection {
-  padding: 0.125rem 0.75rem;
-  font-size: var(--font-size-s);
-  font-weight: 700;
-  background: var(--color-danger);
-  border-radius: var(--radius-m);
-  animation: 0s 1s backwards hold-back;
-}
-
-@keyframes hold-back {
-  from {
-    visibility: hidden;
-  }
-}
-
-.connection:empty {
-  display: none;
-}
-
 .qr {
   flex-shrink: 0;
   width: 100%;
@@ -98,13 +79,6 @@
   gap: 0.5rem;
   align-items: center;
   margin-left: auto;
-}
-
-.announcer {
-  position: fixed;
-  top: 0;
-  left: 0;
-  pointer-events: none;
 }
 
 @media (width >= 60rem) {

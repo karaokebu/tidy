@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { cropMarks } from "#/pages/puzzle-admin/model/preview.ts";
 import { PreparationRing } from "#/pages/puzzle-admin/ui/PreparationRing/index.ts";
 import styles from "#/pages/puzzle-admin/ui/StageView/StageView.module.css";
+import { useLocale } from "#/shared/lib/locale.ts";
 
 import type {
   PublishController,
@@ -27,6 +28,7 @@ export const StageView = ({
   footer,
 }: StageViewProps) => {
   const { source, preparedPercent } = publishing;
+  const locale = useLocale();
   const aspect = source ? source.width / source.height : 16 / 9;
 
   return (
@@ -50,7 +52,12 @@ export const StageView = ({
             className={styles.crops}
             viewBox={`0 0 ${source.width} ${source.height}`}
             role="img"
-            aria-label={`Where the ${publishing.crops.length} phones are in the video`}
+            aria-label={
+              {
+                en: `Where the ${publishing.crops.length} phones are in the video`,
+                ja: `映像内の端末${publishing.crops.length}台の位置`,
+              }[locale]
+            }
           >
             {cropMarks(source, publishing.crops).map((mark) => (
               <g key={mark.id}>

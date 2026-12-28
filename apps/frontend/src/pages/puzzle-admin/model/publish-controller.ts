@@ -10,7 +10,7 @@ import { z } from "zod";
 import { openPuzzleSocket } from "#/entities/puzzle/index.ts";
 import { readHostSecret } from "#/pages/puzzle-admin/model/admin-client.ts";
 import { openAudioCapture } from "#/pages/puzzle-admin/model/audio-capture.ts";
-import { startFailure } from "#/pages/puzzle-admin/model/connection-failure.ts";
+import { publishFailure, startFailure } from "#/pages/puzzle-admin/model/connection-failure.ts";
 import { paintPreview } from "#/pages/puzzle-admin/model/preview.ts";
 import { openStreamPublisher } from "#/pages/puzzle-admin/model/stream-publisher.ts";
 import {
@@ -115,7 +115,7 @@ export const createPublishController = (roomId: string) => {
       .catch((error: unknown) => {
         reportError("Failed to prepare the new crop plan", error);
         if (session === current) {
-          stop("failed", "Couldn't switch the layout");
+          stop("failed", publishFailure("layout"));
         }
       });
   };
@@ -130,7 +130,7 @@ export const createPublishController = (roomId: string) => {
   const open = async (source: Source) => {
     const { relayUrl } = store.getSnapshot();
     if (!relayUrl) {
-      return "The relay is not set up on this server";
+      return publishFailure("relay");
     }
     stop();
     update({ message: "", progress: null, status: "starting" });
@@ -216,7 +216,7 @@ export const createPublishController = (roomId: string) => {
         ...TIMING,
         onError: (error) => {
           reportError("Publishing the video failed", error);
-          stop("failed", "The video stopped");
+          stop("failed", publishFailure("stopped"));
         },
         onFrame: (frame) => {
           relay.publisher?.publish(WALL_TRACK, frame);
@@ -394,7 +394,7 @@ export const createPublishController = (roomId: string) => {
           return "";
         }
         reportError("Failed to load the sample video", error);
-        return "Couldn't load the sample video";
+        return publishFailure("sample");
       },
     );
     if (message !== "") {
@@ -407,7 +407,7 @@ export const createPublishController = (roomId: string) => {
   const start = async (form: FormData) => {
     const input = startFormSchema.safeParse(Object.fromEntries(form));
     if (!input.success) {
-      return "Choose a source video";
+      return publishFailure("source");
     }
     if (input.data.source === "sample") {
       return startSample();
@@ -420,7 +420,7 @@ export const createPublishController = (roomId: string) => {
           : null
         : { kind: input.data.source };
     if (!source) {
-      return "Choose a video file";
+      return publishFailure("file");
     }
     const message = await open(source);
     return message;

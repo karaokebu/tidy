@@ -11,7 +11,10 @@ import { Navigate } from "react-router";
 import { PUZZLE_LIMITS } from "websocket-contract";
 
 import { playSeconds } from "#/entities/puzzle/index.ts";
+import { AdminAnnouncer } from "#/pages/puzzle-admin/ui/AdminAnnouncer/index.ts";
+import { AdminHeading } from "#/pages/puzzle-admin/ui/AdminHeading/index.ts";
 import { BackgroundDialog } from "#/pages/puzzle-admin/ui/BackgroundDialog/index.ts";
+import { ConnectionStatus } from "#/pages/puzzle-admin/ui/ConnectionStatus/index.ts";
 import { DevicePanel } from "#/pages/puzzle-admin/ui/DevicePanel/index.ts";
 import { KindChoices } from "#/pages/puzzle-admin/ui/KindChoices/index.ts";
 import { LiveSource } from "#/pages/puzzle-admin/ui/LiveSource/index.ts";
@@ -21,13 +24,13 @@ import { RoomCode } from "#/pages/puzzle-admin/ui/RoomCode/index.ts";
 import { ShuffleDialog } from "#/pages/puzzle-admin/ui/ShuffleDialog/index.ts";
 import { SolvedResult } from "#/pages/puzzle-admin/ui/SolvedResult/index.ts";
 import { VideoChoices } from "#/pages/puzzle-admin/ui/VideoChoices/index.ts";
+import { useLocale } from "#/shared/lib/locale.ts";
 import {
   BackButton,
   Button,
   DebugOverlay,
   GlassDialog,
   Ink,
-  VisuallyHidden,
   LiveStatus,
   Screen,
 } from "#/shared/ui/index.ts";
@@ -58,6 +61,7 @@ export const PuzzleAdminPage = ({
   gathering,
   screenCapture,
 }: PuzzleAdminPageProps) => {
+  const locale = useLocale();
   const admin = useDeferredValue(useSyncExternalStore(client.subscribe, client.getSnapshot));
   const publishing = useSyncExternalStore(publisher.subscribe, publisher.getSnapshot);
   const adminPath = `/puzzles/${roomId}/admin`;
@@ -99,6 +103,11 @@ export const PuzzleAdminPage = ({
   const sourceLost = view === "playing" && !live;
   const placedIds = state?.puzzle?.placements.map((p) => p.id) ?? [];
   const solvedSeconds = state && playSeconds(state);
+  const qrLabel = {
+    en: `QR code for the join URL: ${joinUrl}`,
+    ja: `参加用URLのQRコード: ${joinUrl}`,
+  }[locale];
+  const guiding = { en: "Reading the guide", ja: "遊び方を確認中" }[locale];
 
   return (
     <>
@@ -117,20 +126,7 @@ export const PuzzleAdminPage = ({
         wide={view === "playing" || view === "solved"}
         status={
           <>
-            <LiveStatus className={styles.connection}>
-              {
-                {
-                  closed: "",
-                  connecting: "Connecting…",
-                  full: "This room is full",
-                  open: "",
-                  reconnecting: "Connection lost. Reconnecting…",
-                  rejected: "Someone else is hosting this room",
-                  removed: "Connection closed",
-                  replaced: "Open in another tab",
-                }[admin.status]
-              }
-            </LiveStatus>
+            <ConnectionStatus status={admin.status} />
             <div className={styles.headerActions}>
               {(view === "playing" || view === "solved") && (
                 <Button
@@ -141,7 +137,7 @@ export const PuzzleAdminPage = ({
                   }}
                   icon={<QrCodeIcon weight="bold" aria-hidden="true" />}
                 >
-                  Add a phone
+                  {{ en: "Add a phone", ja: "端末を追加" }[locale]}
                 </Button>
               )}
               <HelpButton />
@@ -150,26 +146,11 @@ export const PuzzleAdminPage = ({
         }
         heading={
           view === "solved" ? undefined : (
-            <h1>
-              {
-                {
-                  choose: "Choose what to show",
-                  gather: "Invite phones",
-                  media: {
-                    camera: "Use the camera",
-                    screen: "Choose a screen",
-                    video: "Choose a video",
-                  }[mode ?? "screen"],
-                  playing: sourceLost
-                    ? {
-                        camera: "Use the camera",
-                        file: "Choose a video",
-                        screen: "Choose a screen",
-                      }[source]
-                    : "Line up & connect",
-                }[view]
-              }
-            </h1>
+            <AdminHeading
+              view={view}
+              mode={mode ?? "screen"}
+              lostSource={sourceLost ? source : null}
+            />
           )
         }
         back={
@@ -197,7 +178,7 @@ export const PuzzleAdminPage = ({
                 variant="primary"
                 icon={<CaretRightIcon weight="bold" aria-hidden="true" />}
               >
-                Next
+                {{ en: "Next", ja: "次へ" }[locale]}
               </Button>
             )}
             {view === "gather" && mode === "camera" && canStart && (
@@ -206,7 +187,7 @@ export const PuzzleAdminPage = ({
                 variant="primary"
                 icon={<CameraIcon weight="bold" aria-hidden="true" />}
               >
-                Use the camera
+                {{ en: "Use the camera", ja: "カメラを使用" }[locale]}
               </Button>
             )}
             {canStart &&
@@ -220,7 +201,7 @@ export const PuzzleAdminPage = ({
                     pending={starting}
                     icon={<PlayIcon weight="bold" aria-hidden="true" />}
                   >
-                    Let&apos;s play!
+                    {{ en: "Let's play!", ja: "スタート" }[locale]}
                   </Button>
                   <LiveStatus className={styles.startStatus}>
                     {startMessage && <Ink>{startMessage}</Ink>}
@@ -236,7 +217,12 @@ export const PuzzleAdminPage = ({
                 }}
                 icon={<ShuffleIcon weight="bold" aria-hidden="true" />}
               >
-                {view === "solved" ? "Shuffle and replay!" : "Shuffle"}
+                {
+                  {
+                    en: view === "solved" ? "Shuffle and replay!" : "Shuffle",
+                    ja: view === "solved" ? "シャッフルしてもう一度" : "シャッフル",
+                  }[locale]
+                }
               </Button>
             )}
             {(view === "playing" || view === "solved") && state?.puzzle && !videoRound && (
@@ -248,7 +234,12 @@ export const PuzzleAdminPage = ({
                   disabled={!canStart}
                   icon={<ShuffleIcon weight="bold" aria-hidden="true" />}
                 >
-                  {view === "solved" ? "Shuffle and replay!" : "Shuffle"}
+                  {
+                    {
+                      en: view === "solved" ? "Shuffle and replay!" : "Shuffle",
+                      ja: view === "solved" ? "シャッフルしてもう一度" : "シャッフル",
+                    }[locale]
+                  }
                 </Button>
               </form>
             )}
@@ -259,7 +250,7 @@ export const PuzzleAdminPage = ({
           <>
             <div className={styles.stage}>
               <div className={styles.qr}>
-                <QrCode value={joinUrl} label={`QR code for the join URL: ${joinUrl}`} />
+                <QrCode value={joinUrl} label={qrLabel} />
               </div>
               <RoomCode roomId={roomId} />
             </div>
@@ -267,7 +258,7 @@ export const PuzzleAdminPage = ({
             <div className={connected.length > 0 ? styles.joinedFilled : styles.joined}>
               <DevicePanel
                 tiles={connected}
-                statusOf={(tile) => (tile.ready ? "" : "Reading the guide")}
+                statusOf={(tile) => (tile.ready ? "" : guiding)}
                 lettersShown={admin.lettersShown}
                 client={client}
               />
@@ -308,24 +299,32 @@ export const PuzzleAdminPage = ({
                   placedIds.includes(tile.id)
                     ? tile.connected
                       ? ""
-                      : "Offline"
+                      : { en: "Offline", ja: "オフライン" }[locale]
                     : tile.ready
-                      ? "Waiting"
-                      : "Reading the guide"
+                      ? { en: "Waiting", ja: "待機中" }[locale]
+                      : guiding
                 }
                 lettersShown={admin.lettersShown}
                 client={client}
               />
             </div>
-            <GlassDialog ref={addPhoneRef} title="Add a phone">
+            <GlassDialog ref={addPhoneRef} title={{ en: "Add a phone", ja: "端末を追加" }[locale]}>
               <div className={styles.qr}>
-                <QrCode value={joinUrl} label={`QR code for the join URL: ${joinUrl}`} />
+                <QrCode value={joinUrl} label={qrLabel} />
               </div>
               <RoomCode roomId={roomId} surface="glass" />
             </GlassDialog>
             <ShuffleDialog
               ref={shuffleRef}
-              title={view === "solved" ? "Shuffle and replay?" : "Shuffle and start over?"}
+              title={
+                {
+                  en: view === "solved" ? "Shuffle and replay?" : "Shuffle and start over?",
+                  ja:
+                    view === "solved"
+                      ? "シャッフルしてもう一度遊びますか？"
+                      : "シャッフルしてやり直しますか？",
+                }[locale]
+              }
               startAction={startAction}
               starting={starting}
               ready={shuffleReady}
@@ -347,21 +346,12 @@ export const PuzzleAdminPage = ({
           </>
         )}
       </Screen>
-      <LiveStatus className={styles.announcer}>
-        <VisuallyHidden>
-          {[
-            starting && "Starting…",
-            view === "solved" && "Puzzle solved.",
-            view === "gather" &&
-              `${connected.length} ${connected.length === 1 ? "phone" : "phones"} joined`,
-            (view === "playing" || view === "solved") &&
-              state &&
-              `${state.tiles.length} ${state.tiles.length === 1 ? "phone" : "phones"} in the room`,
-          ]
-            .filter(Boolean)
-            .join(" ")}
-        </VisuallyHidden>
-      </LiveStatus>
+      <AdminAnnouncer
+        starting={starting}
+        solved={view === "solved"}
+        joined={view === "gather" ? connected.length : null}
+        inRoom={(view === "playing" || view === "solved") && state ? state.tiles.length : null}
+      />
       {debug && <DebugOverlay monitor={debug} />}
       <BackgroundDialog />
     </>

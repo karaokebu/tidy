@@ -6,6 +6,7 @@ import { Form, Navigate, useNavigate, useNavigation, useSubmit } from "react-rou
 
 import { confirmRoomCode, type JoinScanner } from "#/pages/puzzle-join/model/join.ts";
 import styles from "#/pages/puzzle-join/ui/PuzzleJoinPage/PuzzleJoinPage.module.css";
+import { useLocale } from "#/shared/lib/locale.ts";
 import {
   BackButton,
   Button,
@@ -25,6 +26,7 @@ type PuzzleJoinPageProps = {
 };
 
 export const PuzzleJoinPage = ({ scanner, numpad, rejection }: PuzzleJoinPageProps) => {
+  const locale = useLocale();
   const scan = useSyncExternalStore(scanner.subscribe, scanner.getSnapshot);
   const codeId = useId();
   const formId = useId();
@@ -52,7 +54,7 @@ export const PuzzleJoinPage = ({ scanner, numpad, rejection }: PuzzleJoinPagePro
     <>
       {scan.roomId !== null && <Navigate to={`/puzzles/${scan.roomId}`} replace />}
       <Screen
-        heading={<h1>Join a room</h1>}
+        heading={<h1>{{ en: "Join a room", ja: "ルームに参加" }[locale]}</h1>}
         back={<BackButton to="/" />}
         status={<HelpButton />}
         actions={
@@ -63,7 +65,7 @@ export const PuzzleJoinPage = ({ scanner, numpad, rejection }: PuzzleJoinPagePro
             pending={navigation.state !== "idle"}
             icon={<SignInIcon weight="bold" aria-hidden="true" />}
           >
-            Join
+            {{ en: "Join", ja: "参加" }[locale]}
           </Button>
         }
       >
@@ -73,7 +75,11 @@ export const PuzzleJoinPage = ({ scanner, numpad, rejection }: PuzzleJoinPagePro
             className={styles.video}
             muted
             playsInline
-            aria-label="Camera view for scanning the QR code"
+            aria-label={
+              { en: "Camera view for scanning the QR code", ja: "QRコード読み取り用のカメラ映像" }[
+                locale
+              ]
+            }
           />
           {scan.camera === "idle" && (
             <div className={styles.finderAction}>
@@ -84,7 +90,7 @@ export const PuzzleJoinPage = ({ scanner, numpad, rejection }: PuzzleJoinPagePro
                   scanner.start();
                 }}
               >
-                Scan QR code
+                {{ en: "Scan QR code", ja: "QRコードをスキャン" }[locale]}
               </Button>
             </div>
           )}
@@ -101,11 +107,19 @@ export const PuzzleJoinPage = ({ scanner, numpad, rejection }: PuzzleJoinPagePro
           <LiveStatus className={styles.hint}>
             {
               {
-                idle: "",
-                scanning: "",
-                starting: "Starting the camera…",
-                unavailable: "Camera unavailable",
-              }[scan.camera]
+                en: {
+                  idle: "",
+                  scanning: "",
+                  starting: "Starting the camera…",
+                  unavailable: "Camera unavailable",
+                },
+                ja: {
+                  idle: "",
+                  scanning: "",
+                  starting: "カメラを起動中…",
+                  unavailable: "カメラを使用できません",
+                },
+              }[locale][scan.camera]
             }
           </LiveStatus>
         </div>
@@ -119,7 +133,7 @@ export const PuzzleJoinPage = ({ scanner, numpad, rejection }: PuzzleJoinPagePro
           }}
         >
           <label htmlFor={codeId} className={styles.label}>
-            <Ink>or, enter Room Code</Ink>
+            <Ink>{{ en: "or, enter Room Code", ja: "またはルームコードを入力" }[locale]}</Ink>
           </label>
           <div className={styles.code}>
             {[0, 1, 2, 3].map((index) => (
@@ -170,11 +184,14 @@ export const PuzzleJoinPage = ({ scanner, numpad, rejection }: PuzzleJoinPagePro
           >
             {rejection &&
               !alerted &&
-              { invalid: "That code isn't valid", missing: "Wrong number!" }[rejection.rejected]}
+              {
+                en: { invalid: "That code isn't valid", missing: "Wrong number!" },
+                ja: { invalid: "このコードは使用できません", missing: "コードが違います" },
+              }[locale][rejection.rejected]}
           </p>
           <dialog ref={padRef} className={styles.pad} aria-labelledby={padTitleId}>
             <h2 id={padTitleId} className={styles.padTitle}>
-              Enter Room Code
+              {{ en: "Enter Room Code", ja: "ルームコードを入力" }[locale]}
             </h2>
             <div className={styles.padCode} aria-hidden="true">
               {[0, 1, 2, 3].map((index) => (
@@ -217,7 +234,7 @@ export const PuzzleJoinPage = ({ scanner, numpad, rejection }: PuzzleJoinPagePro
               ))}
               <Button
                 className={styles.keyClose}
-                aria-label="Close"
+                aria-label={{ en: "Close", ja: "閉じる" }[locale]}
                 onClick={() => {
                   padRef.current?.close();
                 }}
@@ -226,7 +243,7 @@ export const PuzzleJoinPage = ({ scanner, numpad, rejection }: PuzzleJoinPagePro
               </Button>
               <Button
                 className={styles.keyDelete}
-                aria-label="Delete"
+                aria-label={{ en: "Delete", ja: "1文字削除" }[locale]}
                 onClick={() => {
                   setCode((current) => current.slice(0, -1));
                 }}
@@ -237,9 +254,18 @@ export const PuzzleJoinPage = ({ scanner, numpad, rejection }: PuzzleJoinPagePro
           </dialog>
         </Form>
         <VisuallyHidden>
-          <span role="status">{navigation.state !== "idle" && "Joining…"}</span>
+          <span role="status">
+            {navigation.state !== "idle" && { en: "Joining…", ja: "参加中…" }[locale]}
+          </span>
         </VisuallyHidden>
-        {alerted && <GlassDialog key={attempt} openOnMount alert title="Wrong number!" />}
+        {alerted && (
+          <GlassDialog
+            key={attempt}
+            openOnMount
+            alert
+            title={{ en: "Wrong number!", ja: "コードが違います" }[locale]}
+          />
+        )}
       </Screen>
     </>
   );

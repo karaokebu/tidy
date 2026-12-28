@@ -132,7 +132,7 @@ export const openFile = async (file: File): Promise<VideoCapture> => {
   };
 };
 
-export const SAMPLE_VIDEO_URL = "https://assets.tidy.stream/big-buck-bunny.mp4";
+export const SAMPLE_VIDEO_URL = "https://assets.tidy.stream/big-buck-bunny-1440p30.mp4";
 
 export const loadSampleVideo = async (
   signal: AbortSignal,
@@ -156,5 +156,5 @@ export const loadSampleVideo = async (
     }),
   );
   const blob = await new Response(counted).blob();
-  return new File([blob], "big-buck-bunny.mp4", { type: "video/mp4" });
+  return new File([blob], "big-buck-bunny-1440p30.mp4", { type: "video/mp4" });
 };

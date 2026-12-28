@@ -1,6 +1,7 @@
 import { CheckIcon } from "@phosphor-icons/react";
 
 import styles from "#/pages/puzzle-admin/ui/PreparationRing/PreparationRing.module.css";
+import { useLocale } from "#/shared/lib/locale.ts";
 
 type PreparationRingProps = { percent: number };
 
@@ -9,7 +10,7 @@ export const PreparationRing = ({ percent }: PreparationRingProps) => (
     className={styles.root}
     data-done={percent === 100 ? "" : undefined}
     role="progressbar"
-    aria-label="Preparing the video"
+    aria-label={{ en: "Preparing the video", ja: "動画を準備中" }[useLocale()]}
     aria-valuenow={percent}
   >
     <svg viewBox="0 0 44 44" className={styles.ring} aria-hidden="true">

@@ -10,6 +10,7 @@ import { AddToHomeScreen } from "#/pages/puzzle-tile/ui/AddToHomeScreen/index.ts
 import { CardCalibration } from "#/pages/puzzle-tile/ui/CardCalibration/index.ts";
 import styles from "#/pages/puzzle-tile/ui/PuzzleTilePage/PuzzleTilePage.module.css";
 import { APP_NAME } from "#/shared/config/index.ts";
+import { useLocale } from "#/shared/lib/locale.ts";
 import {
   BackButton,
   Button,
@@ -35,6 +36,7 @@ type PuzzleTilePageProps = {
 };
 
 export const PuzzleTilePage = ({ roomId, client, debug }: PuzzleTilePageProps) => {
+  const locale = useLocale();
   const tile = useDeferredValue(useSyncExternalStore(client.subscribe, client.getSnapshot));
   const calibrationFormId = useId();
   const fullscreenTitleId = useId();
@@ -62,31 +64,55 @@ export const PuzzleTilePage = ({ roomId, client, debug }: PuzzleTilePageProps) =
           heading={
             <>
               <VisuallyHidden as="h1">
-                <span translate="no">{APP_NAME}</span> room {roomId}
+                <span translate="no">{APP_NAME}</span>
+                <span>{{ en: ` room ${roomId}`, ja: `のルーム${roomId}` }[locale]}</span>
               </VisuallyHidden>
               <LiveStatus>
                 {
                   {
-                    calibrate: "Adjust to a bank card",
-                    connecting: {
-                      closed: "This room was closed",
-                      connecting: "Joining the room…",
-                      full: "Couldn't join",
-                      open: "",
-                      reconnecting: "Reconnecting…",
-                      rejected: "Couldn't join",
-                      removed: "Couldn't join",
-                      replaced: "Open in another tab",
-                    }[tile.status],
-                    fullscreen: "Go full screen to start",
-                    guide: "Match up, then pinch",
-                    ready:
-                      phase === "lobby"
-                        ? "You're ready!"
-                        : full
-                          ? "The room is full"
-                          : "Joining the room…",
-                  }[step]
+                    en: {
+                      calibrate: "Adjust to a bank card",
+                      connecting: {
+                        closed: "This room was closed",
+                        connecting: "Joining the room…",
+                        full: "Couldn't join",
+                        open: "",
+                        reconnecting: "Reconnecting…",
+                        rejected: "Couldn't join",
+                        removed: "Couldn't join",
+                        replaced: "Open in another tab",
+                      }[tile.status],
+                      fullscreen: "Go full screen to start",
+                      guide: "Match up, then pinch",
+                      ready:
+                        phase === "lobby"
+                          ? "You're ready!"
+                          : full
+                            ? "The room is full"
+                            : "Joining the room…",
+                    },
+                    ja: {
+                      calibrate: "カードの幅に合わせて調整",
+                      connecting: {
+                        closed: "ルームが終了しました",
+                        connecting: "ルームに参加中…",
+                        full: "参加できませんでした",
+                        open: "",
+                        reconnecting: "再接続中…",
+                        rejected: "参加できませんでした",
+                        removed: "参加できませんでした",
+                        replaced: "別のタブで開いています",
+                      }[tile.status],
+                      fullscreen: "全画面表示にして開始",
+                      guide: "映像を合わせて、つまむ",
+                      ready:
+                        phase === "lobby"
+                          ? "準備完了！"
+                          : full
+                            ? "ルームは満員です"
+                            : "ルームに参加中…",
+                    },
+                  }[locale][step]
                 }
               </LiveStatus>
             </>
@@ -100,7 +126,7 @@ export const PuzzleTilePage = ({ roomId, client, debug }: PuzzleTilePageProps) =
                   client.enterFullscreen();
                 }}
               >
-                Go full screen
+                {{ en: "Go full screen", ja: "全画面表示" }[locale]}
               </Button>
             ) : step === "calibrate" ? (
               <Button
@@ -109,7 +135,7 @@ export const PuzzleTilePage = ({ roomId, client, debug }: PuzzleTilePageProps) =
                 variant="primary"
                 icon={<CheckIcon weight="bold" aria-hidden="true" />}
               >
-                Done
+                {{ en: "Done", ja: "完了" }[locale]}
               </Button>
             ) : step === "connecting" ? (
               <HomeButton
@@ -125,7 +151,7 @@ export const PuzzleTilePage = ({ roomId, client, debug }: PuzzleTilePageProps) =
                       client.finishGuide();
                     }}
                   >
-                    Got it!
+                    {{ en: "Got it!", ja: "OK" }[locale]}
                   </Button>
                   <DrawnArrow
                     className={styles.nudge}
@@ -175,17 +201,17 @@ export const PuzzleTilePage = ({ roomId, client, debug }: PuzzleTilePageProps) =
           )}
           {tile.status === "full" && (
             <p className={styles.note}>
-              <Ink>This room is full.</Ink>
+              <Ink>{{ en: "This room is full.", ja: "このルームは満員です。" }[locale]}</Ink>
             </p>
           )}
           {tile.status === "closed" && (
             <p className={styles.note}>
-              <Ink>The host left.</Ink>
+              <Ink>{{ en: "The host left.", ja: "ホストが退出しました。" }[locale]}</Ink>
             </p>
           )}
           {tile.status === "removed" && (
             <p className={styles.note}>
-              <Ink>You were removed.</Ink>
+              <Ink>{{ en: "You were removed.", ja: "ルームから削除されました。" }[locale]}</Ink>
             </p>
           )}
           {step === "calibrate" && (
@@ -211,13 +237,16 @@ export const PuzzleTilePage = ({ roomId, client, debug }: PuzzleTilePageProps) =
           }
         >
           <VisuallyHidden as="h1">
-            <span translate="no">{APP_NAME}</span> room {roomId}
+            <span translate="no">{APP_NAME}</span>
+            <span>{{ en: ` room ${roomId}`, ja: `のルーム${roomId}` }[locale]}</span>
           </VisuallyHidden>
           <canvas
             ref={client.attachCanvas}
             className={styles.canvas}
             role="img"
-            aria-label="Your part of the picture"
+            aria-label={
+              { en: "Your part of the picture", ja: "この端末に表示される映像の一部" }[locale]
+            }
             onPointerDown={(event) => {
               client.trackPointer("down", event);
             }}
@@ -244,9 +273,9 @@ export const PuzzleTilePage = ({ roomId, client, debug }: PuzzleTilePageProps) =
           >
             <div className={styles.fullscreenBody}>
               <h2 id={fullscreenTitleId} className={styles.dialogTitle}>
-                Go full screen
+                {{ en: "Go full screen", ja: "全画面表示にして" }[locale]}
                 <br />
-                to keep playing
+                {{ en: "to keep playing", ja: "続けてください" }[locale]}
               </h2>
               <button
                 type="button"
@@ -273,7 +302,7 @@ export const PuzzleTilePage = ({ roomId, client, debug }: PuzzleTilePageProps) =
                 client.enterFullscreen();
               }}
             >
-              Go full screen
+              {{ en: "Go full screen", ja: "全画面表示" }[locale]}
             </Button>
           </div>
 
@@ -293,7 +322,7 @@ export const PuzzleTilePage = ({ roomId, client, debug }: PuzzleTilePageProps) =
               style={{ rotate: `${-(tile.screenAngle + self.rotation)}deg` }}
             >
               <ClayBadge tone="success" icon="check" size="large" />
-              <p className={styles.clearedText}>Solved!</p>
+              <p className={styles.clearedText}>{{ en: "Solved!", ja: "完成！" }[locale]}</p>
             </div>
           )}
 
@@ -318,7 +347,9 @@ export const PuzzleTilePage = ({ roomId, client, debug }: PuzzleTilePageProps) =
                 <span className={styles.bufferingBadge}>
                   <Spinner size="large" />
                 </span>
-                <LiveStatus className={styles.bufferingText}>Starting the video…</LiveStatus>
+                <LiveStatus className={styles.bufferingText}>
+                  {{ en: "Starting the video…", ja: "動画を開始中…" }[locale]}
+                </LiveStatus>
               </div>
             )}
 
@@ -326,16 +357,27 @@ export const PuzzleTilePage = ({ roomId, client, debug }: PuzzleTilePageProps) =
             <div className={styles.notice} inert={tile.fullscreen === "off"}>
               <p className={styles.noticeText}>
                 {tile.status === "open"
-                  ? "Couldn't load"
+                  ? { en: "Couldn't load", ja: "読み込めませんでした" }[locale]
                   : {
-                      closed: "The host left",
-                      connecting: "Reconnecting…",
-                      full: "This room is full",
-                      reconnecting: "Reconnecting…",
-                      rejected: "Couldn't join",
-                      removed: "You were removed",
-                      replaced: "Open in another tab",
-                    }[tile.status]}
+                      en: {
+                        closed: "The host left",
+                        connecting: "Reconnecting…",
+                        full: "This room is full",
+                        reconnecting: "Reconnecting…",
+                        rejected: "Couldn't join",
+                        removed: "You were removed",
+                        replaced: "Open in another tab",
+                      },
+                      ja: {
+                        closed: "ホストが退出しました",
+                        connecting: "再接続中…",
+                        full: "このルームは満員です",
+                        reconnecting: "再接続中…",
+                        rejected: "参加できませんでした",
+                        removed: "ルームから削除されました",
+                        replaced: "別のタブで開いています",
+                      },
+                    }[locale][tile.status]}
               </p>
               <HomeButton
                 className={
@@ -352,9 +394,9 @@ export const PuzzleTilePage = ({ roomId, client, debug }: PuzzleTilePageProps) =
             data-open={tile.state?.puzzle && tile.state.streamStopped ? "" : undefined}
           >
             <h2 className={styles.dialogTitle}>
-              The host stopped
+              {{ en: "The host stopped", ja: "ホストが動画を" }[locale]}
               <br />
-              the video
+              {{ en: "the video", ja: "停止しました" }[locale]}
             </h2>
             <ClayBadge tone="waiting" icon="dots" />
           </div>
@@ -374,20 +416,36 @@ export const PuzzleTilePage = ({ roomId, client, debug }: PuzzleTilePageProps) =
       <LiveStatus className={styles.announcer}>
         <VisuallyHidden>
           {[
-            letter && `This phone is ${letter}.`,
-            self && tile.countdown !== null && "Shuffled. A new round is about to start",
+            letter && { en: `This phone is ${letter}.`, ja: `この端末は${letter}です。` }[locale],
+            self &&
+              tile.countdown !== null &&
+              {
+                en: "Shuffled. A new round is about to start",
+                ja: "シャッフルしました。まもなく次が始まります",
+              }[locale],
             phase === "playing" &&
               judgement &&
               ownResult &&
               {
-                alone: "The other phone's touch wasn't detected",
-                apart: "Those two phones aren't neighbors",
-                flipped: "A phone is facing the wrong way",
-                linked: `Connected. ${judgement.remaining} to go`,
-                shifted: "Pinch at the same spot on both phones",
-              }[ownResult.outcome],
-            phase !== "lobby" && tile.state?.streamStopped && "The host stopped the video",
-            phase === "solved" && "Puzzle solved",
+                en: {
+                  alone: "The other phone's touch wasn't detected",
+                  apart: "Those two phones aren't neighbors",
+                  flipped: "A phone is facing the wrong way",
+                  linked: `Connected. ${judgement.remaining} to go`,
+                  shifted: "Pinch at the same spot on both phones",
+                },
+                ja: {
+                  alone: "もう一方の端末のタッチを検出できませんでした",
+                  apart: "その2台は隣り合っていません",
+                  flipped: "端末の向きが違います",
+                  linked: `つながりました。残り${judgement.remaining}か所`,
+                  shifted: "2台の同じ位置をつまんでください",
+                },
+              }[locale][ownResult.outcome],
+            phase !== "lobby" &&
+              tile.state?.streamStopped &&
+              { en: "The host stopped the video", ja: "ホストが動画を停止しました" }[locale],
+            phase === "solved" && { en: "Puzzle solved", ja: "パズルが完成しました" }[locale],
           ]
             .filter(Boolean)
             .join(" ")}

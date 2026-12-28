@@ -252,6 +252,9 @@ importers:
 
   apps/frontend:
     dependencies:
+      '@fontsource/ibm-plex-sans-jp':
+        specifier: 6.0.0
+        version: 6.0.0
       '@fontsource/space-grotesk':
         specifier: 5.3.1
         version: 5.3.1
@@ -789,6 +792,9 @@ packages:
     engines: {node: '>=18'}
     cpu: [x64]
     os: [win32]
+
+  '@fontsource/ibm-plex-sans-jp@6.0.0':
+    resolution: {integrity: sha512-7ZgVpOEYgAj9oPHLo8IkNlMN5FJKSAoPwc0d7nMrEX7FqzmnaqPmIjLQl+DSCpj49Qec5CYnZBpPG1Ns7z8YXA==}
 
   '@fontsource/space-grotesk@5.3.1':
     resolution: {integrity: sha512-z5zh+8Ik923J2wJy51NxiDVcGEV5PAkYCXKJ4PMle6m6A6p4nIYKdTcN+MWxxRvsQG25/8Cg3FzY7gn0V9Xsnw==}
@@ -3161,6 +3167,8 @@ snapshots:
 
   '@esbuild/win32-x64@0.25.12':
     optional: true
+
+  '@fontsource/ibm-plex-sans-jp@6.0.0': {}
 
   '@fontsource/space-grotesk@5.3.1': {}
 
