@@ -63,9 +63,11 @@ description: frontend の画面を実装・変更するときに確認する項�
 
 ## 5. 文言
 
-画面に出す文言は英語と日本語の両方で書く (読み上げ用の文言、`aria-label`、`alt`、`title` も含む)。言語は `Accept-Language` から決まり (`shared/lib/locale.ts`)、`<html lang>` に入る。
+画面に出す文言は英語と日本語の両方で書く (読み上げ用の文言、`aria-label`、`alt`、`title` も含む)。言語は URL のパスから決まり (`shared/lib/locale.ts`)、`<html lang>` に入る。日本語は `/…`、英語は `/en/…` で、`Accept-Language` と合わない側を開いたときは `root.tsx` の loader が合う側へリダイレクトする。`Accept-Language` を送らないクローラーには URL どおりの言語を返すので、OG も URL ごとに切り替わる。
 
-- 文言は使う場所に `{ en: "…", ja: "…" }[locale]` と書く。コンポーネントでは `useLocale()`、`meta` では `localeOfMatches(matches)`、サーバーの loader では `localeOfRequest(request)`、ブラウザでしか動かない `model/` では `documentLocale()` で言語を得る
+- 文言は使う場所に `{ en: "…", ja: "…" }[locale]` と書く。コンポーネントでは `useLocale()`、`meta` とサーバーの loader では `localeOfPathname(pathname)`、ブラウザでしか動かない `model/` では `documentLocale()` で言語を得る
+- 画面内のリンクとリダイレクトの行き先は `pathIn(locale, "/puzzles/…")` で言語つきのパスにする。`Button` の `to` は中で付けるのでそのまま渡す
+- 2 行になる日本語の文は、行ごとの文字列に分けて `display: block` の `span` に入れる。iOS のブラウザは `word-break: auto-phrase` に対応しておらず、文節の途中で折り返すため
 - 状態ごとの文言は `{ en: { open: "…" }, ja: { open: "…" } }[locale][status]` のように、言語ごとに同じ形の対応表を並べる
 - 日本語は英語の直訳にせず、日本語のアプリで見慣れた言い回しにする。見出しとボタンは「配信方法を選択」「ルームを作成」のように体言止めにし、「〜しよう」「〜する」で終えない。処理中は「〜中…」、エラーは「〜できませんでした」と書く
 - 日本語では欧文と和文の間に空白を入れず、括弧書きを使わない。呼び方をそろえる (room は「ルーム」、Room Code は「ルームコード」、phone は「端末」、signs は「記号」、端末に映るものは「映像」)。タブレットでも参加できるので「スマホ」とは書かず、映るのは動画・カメラ・画面なので「絵」とも書かない
