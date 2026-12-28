@@ -33,10 +33,11 @@ export const FeedbackButton = () => {
       </Button>
       <GlassDialog
         ref={dialogRef}
+        lightDismiss={false}
         title={
           status === "sent"
             ? { en: "Feedback sent", ja: "送信しました" }[locale]
-            : { en: "Send feedback", ja: "フィードバック" }[locale]
+            : { en: "Send feedback", ja: "フィードバックを送る" }[locale]
         }
         actions={
           status !== "sent" && (
