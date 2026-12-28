@@ -25,7 +25,7 @@ export const HelpButton = () => {
       </Button>
       <GlassDialog
         ref={dialogRef}
-        title={{ en: "Match up, then pinch", ja: "映像を合わせて、つまむ" }[locale]}
+        title={{ en: "Match up, then pinch", ja: "映像を合わせてピンチ" }[locale]}
       >
         <HowToPlay />
       </GlassDialog>

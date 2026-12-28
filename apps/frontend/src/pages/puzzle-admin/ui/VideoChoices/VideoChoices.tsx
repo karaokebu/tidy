@@ -54,7 +54,7 @@ export const VideoChoices = ({ publishing, start }: VideoChoicesProps) => {
             }}
           />
           <UploadSimpleIcon weight="bold" aria-hidden="true" />
-          {{ en: "Use your own video", ja: "動画ファイルを選択" }[locale]}
+          {{ en: "Use your own video", ja: "ファイルから選択" }[locale]}
         </label>
         {picked === "file" && <VideoProgress value={publishing.progress} />}
       </form>

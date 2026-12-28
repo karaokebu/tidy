@@ -20,16 +20,18 @@ export const BackgroundDialog = () => {
         openOnMount
         alert
         describedBy={messageId}
-        title={{ en: "Keep this tab in front", ja: "このタブを表示したままにしてください" }[locale]}
+        title={{ en: "Keep this tab in front", ja: "このタブを前面に表示" }[locale]}
       >
         <ClayBadge tone="info" icon="info" />
         <p id={messageId} className={styles.message}>
-          {
-            {
-              en: "The phones may freeze while it's hidden.",
-              ja: "タブが隠れていると、端末の映像が止まることがあります。",
-            }[locale]
-          }
+          {{
+            en: ["The phones may freeze while it's hidden."],
+            ja: ["タブが隠れていると、", "端末の映像が止まることがあります。"],
+          }[locale].map((line) => (
+            <span key={line} className={styles.line}>
+              {line}
+            </span>
+          ))}
         </p>
       </GlassDialog>
     )
