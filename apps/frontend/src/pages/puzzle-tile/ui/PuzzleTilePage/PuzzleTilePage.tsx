@@ -9,6 +9,7 @@ import { setupStepOf } from "#/pages/puzzle-tile/model/setup-step.ts";
 import { AddToHomeScreen } from "#/pages/puzzle-tile/ui/AddToHomeScreen/index.ts";
 import { CardCalibration } from "#/pages/puzzle-tile/ui/CardCalibration/index.ts";
 import styles from "#/pages/puzzle-tile/ui/PuzzleTilePage/PuzzleTilePage.module.css";
+import { ReloadPrompt } from "#/pages/puzzle-tile/ui/ReloadPrompt/index.ts";
 import { APP_NAME } from "#/shared/config/index.ts";
 import { useLocale } from "#/shared/lib/locale.ts";
 import {
@@ -412,6 +413,7 @@ export const PuzzleTilePage = ({ roomId, client, debug }: PuzzleTilePageProps) =
           </span>
         </div>
       )}
+      {phase === "playing" && self && <ReloadPrompt />}
       {debug && <DebugOverlay monitor={debug} />}
       <LiveStatus className={styles.announcer}>
         <VisuallyHidden>
