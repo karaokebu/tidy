@@ -15,6 +15,7 @@ type FeedbackButtonProps = {
 export const FeedbackButton = ({ report, className }: FeedbackButtonProps) => {
   const locale = useLocale();
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const formId = useId();
   const messageId = useId();
   const errorId = useId();
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "failed" | "limited">("idle");
@@ -42,9 +43,30 @@ export const FeedbackButton = ({ report, className }: FeedbackButtonProps) => {
           { en: "Report a problem", ja: "不具合を報告" }[locale]
         )}
       </Button>
-      <GlassDialog ref={dialogRef} title={{ en: "Send feedback", ja: "フィードバック" }[locale]}>
+      <GlassDialog
+        ref={dialogRef}
+        title={
+          status === "sent"
+            ? { en: "Feedback sent", ja: "送信しました" }[locale]
+            : { en: "Send feedback", ja: "フィードバック" }[locale]
+        }
+        actions={
+          status !== "sent" && (
+            <Button
+              type="submit"
+              form={formId}
+              variant="primary"
+              pending={status === "sending"}
+              icon={<PaperPlaneRightIcon weight="bold" aria-hidden="true" />}
+            >
+              {{ en: "Send", ja: "送信" }[locale]}
+            </Button>
+          )
+        }
+      >
         <div className={styles.body}>
           <form
+            id={formId}
             className={styles.form}
             data-sent={status === "sent" ? "" : undefined}
             onSubmit={(event) => {
@@ -113,14 +135,6 @@ export const FeedbackButton = ({ report, className }: FeedbackButtonProps) => {
                   },
                 }[locale][status]}
             </p>
-            <Button
-              type="submit"
-              variant="primary"
-              pending={status === "sending"}
-              icon={<PaperPlaneRightIcon weight="bold" aria-hidden="true" />}
-            >
-              {{ en: "Send", ja: "送信" }[locale]}
-            </Button>
           </form>
           {status === "sent" && (
             <p
@@ -131,7 +145,7 @@ export const FeedbackButton = ({ report, className }: FeedbackButtonProps) => {
               tabIndex={-1}
             >
               <ClayBadge tone="success" icon="check" />
-              <VisuallyHidden>{{ en: "Sent", ja: "送信しました" }[locale]}</VisuallyHidden>
+              <VisuallyHidden>{{ en: "Feedback sent", ja: "送信しました" }[locale]}</VisuallyHidden>
             </p>
           )}
         </div>

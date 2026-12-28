@@ -3,6 +3,7 @@ button.open {
   min-height: 2.5rem;
   padding: 0;
   margin-left: auto;
+  border-radius: 50%;
 }
 
 .body {
