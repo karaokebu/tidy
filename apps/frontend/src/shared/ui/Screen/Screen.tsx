@@ -4,6 +4,7 @@ import { Link } from "react-router";
 
 import { APP_NAME } from "#/shared/config/index.ts";
 import { restoreFocus } from "#/shared/lib/interaction.ts";
+import { useLocale } from "#/shared/lib/locale.ts";
 import { Ink } from "#/shared/ui/Ink/index.ts";
 import { Logo } from "#/shared/ui/Logo/index.ts";
 import styles from "#/shared/ui/Screen/Screen.module.css";
@@ -35,6 +36,7 @@ export const Screen = ({
   step = "",
   children,
 }: ScreenProps) => {
+  const locale = useLocale();
   const headingId = useId();
   return (
     <>
@@ -43,7 +45,7 @@ export const Screen = ({
           <Link
             to="/"
             className={styles.brand}
-            aria-label={`${APP_NAME} home`}
+            aria-label={{ en: `${APP_NAME} home`, ja: `${APP_NAME}のトップ` }[locale]}
             onClick={() => {
               document.documentElement.dataset.direction = "back";
             }}

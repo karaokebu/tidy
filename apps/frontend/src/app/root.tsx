@@ -24,6 +24,7 @@ import ogImageUrl from "#/app/og-image.png";
 import { ErrorPage } from "#/pages/error/index.ts";
 import { APP_NAME } from "#/shared/config/index.ts";
 import { lightDismiss } from "#/shared/lib/interaction.ts";
+import { localeOfRequest, useLocale } from "#/shared/lib/locale.ts";
 import { FluidBackdrop } from "#/shared/ui/index.ts";
 import {
   inAppBrowserOf,
@@ -53,22 +54,25 @@ export const loader = ({ request }: Route.LoaderArgs) => {
   if (inAppBrowser?.app === "line" && !url.searchParams.has("openExternalBrowser")) {
     throw redirect(lineExternalUrl(url).href);
   }
-  return { inAppBrowser, origin: url.origin };
+  return { inAppBrowser, locale: localeOfRequest(request), origin: url.origin };
 };
+
+export const headers = () => ({ Vary: "Accept-Language" });
 
 export const shouldRevalidate = () => false;
 
 export const Layout = ({ children }: { children: React.ReactNode }) => {
   const { inAppBrowser, origin } = useRouteLoaderData<typeof loader>("root") ?? {};
+  const locale = useLocale();
   const { pathname, search } = useLocation();
   return (
-    <html lang="en">
+    <html lang={locale}>
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
         <meta property="og:site_name" content={APP_NAME} />
         <meta property="og:type" content="website" />
-        <meta property="og:locale" content="en_US" />
+        <meta property="og:locale" content={{ en: "en_US", ja: "ja_JP" }[locale]} />
         {origin !== undefined && (
           <>
             <meta property="og:url" content={`${origin}${pathname}`} />
@@ -78,7 +82,12 @@ export const Layout = ({ children }: { children: React.ReactNode }) => {
             <meta property="og:image:height" content="630" />
             <meta
               property="og:image:alt"
-              content={`The ${APP_NAME} logo on a flowing blue and teal background.`}
+              content={
+                {
+                  en: `The ${APP_NAME} logo on a flowing blue and teal background.`,
+                  ja: `青と青緑が流れる背景に置かれた${APP_NAME}のロゴ。`,
+                }[locale]
+              }
             />
           </>
         )}
@@ -109,19 +118,31 @@ const App = () => <Outlet />;
 export default App;
 
 export const ErrorBoundary = ({ error }: Route.ErrorBoundaryProps) => {
+  const locale = useLocale();
   if (isRouteErrorResponse(error)) {
     return (
       <ErrorPage
         heading={String(error.status)}
-        message={error.status === 404 ? "Page not found" : error.statusText}
+        message={
+          error.status === 404
+            ? { en: "Page not found", ja: "ページが見つかりません" }[locale]
+            : error.status === 429
+              ? {
+                  en: "Too many tries. Wait a minute and try again",
+                  ja: "操作が多すぎます。1分ほど待ってからお試しください",
+                }[locale]
+              : error.statusText
+        }
       />
     );
   }
   return (
     <ErrorPage
-      heading="Error"
+      heading={{ en: "Error", ja: "エラー" }[locale]}
       message={
-        import.meta.env.DEV && error instanceof Error ? error.message : "Something went wrong"
+        import.meta.env.DEV && error instanceof Error
+          ? error.message
+          : { en: "Something went wrong", ja: "エラーが発生しました" }[locale]
       }
     />
   );

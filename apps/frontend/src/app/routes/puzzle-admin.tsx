@@ -9,15 +9,25 @@ import {
   PuzzleAdminPage,
 } from "#/pages/puzzle-admin/index.ts";
 import { APP_NAME } from "#/shared/config/index.ts";
+import { localeOfMatches, useLocale } from "#/shared/lib/locale.ts";
 import { NOINDEX, pageMeta } from "#/shared/lib/page-meta.ts";
 import { LoadingScreen } from "#/shared/ui/index.ts";
 
 import type { Route } from "./+types/puzzle-admin";
 
-export const meta = ({ params }: Route.MetaArgs) => [
-  ...pageMeta({ title: `Host room ${params.roomId} | ${APP_NAME}` }),
-  NOINDEX,
-];
+export const meta = ({ matches, params }: Route.MetaArgs) => {
+  const locale = localeOfMatches(matches);
+  return [
+    ...pageMeta({
+      locale,
+      title: {
+        en: `Host room ${params.roomId} | ${APP_NAME}`,
+        ja: `ルーム${params.roomId}のホスト | ${APP_NAME}`,
+      }[locale],
+    }),
+    NOINDEX,
+  ];
+};
 
 export const loader = ({ params, request }: Route.LoaderArgs) => {
   const roomId = roomIdSchema.safeParse(params.roomId);
@@ -49,7 +59,13 @@ clientLoader.hydrate = true as const;
 export const shouldRevalidate = ({ currentParams, nextParams }: ShouldRevalidateFunctionArgs) =>
   currentParams.roomId !== nextParams.roomId;
 
-export const HydrateFallback = () => <LoadingScreen message="Getting the host screen ready…" />;
+export const HydrateFallback = () => (
+  <LoadingScreen
+    message={
+      { en: "Getting the host screen ready…", ja: "ホスト画面を準備中…" }[useLocale()]
+    }
+  />
+);
 
 const PuzzleAdmin = ({ loaderData, params }: Route.ComponentProps) => (
   <PuzzleAdminPage

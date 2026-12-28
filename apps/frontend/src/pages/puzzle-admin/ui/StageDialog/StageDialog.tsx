@@ -15,6 +15,7 @@ import { morphStageDialog } from "#/pages/puzzle-admin/model/stage-dialog.ts";
 import { qualitiesFor } from "#/pages/puzzle-admin/model/video-quality.ts";
 import styles from "#/pages/puzzle-admin/ui/StageDialog/StageDialog.module.css";
 import { StageView } from "#/pages/puzzle-admin/ui/StageView/index.ts";
+import { useLocale } from "#/shared/lib/locale.ts";
 import { Button, VisuallyHidden } from "#/shared/ui/index.ts";
 
 import type {
@@ -39,6 +40,7 @@ export const StageDialog = ({
   playing,
   children,
 }: StageDialogProps) => {
+  const locale = useLocale();
   const qualities =
     publishing.kind === "file" && publishing.source ? qualitiesFor(publishing.source) : [];
   const quality = qualities.includes(publishing.quality) ? publishing.quality : qualities.at(-1);
@@ -51,9 +53,10 @@ export const StageDialog = ({
         publishing.source && publishing.source.height > publishing.source.width ? "" : undefined
       }
       aria-label={
-        { camera: "Camera settings", file: "Video settings", screen: "Screen settings" }[
-          publishing.kind ?? "file"
-        ]
+        {
+          en: { camera: "Camera settings", file: "Video settings", screen: "Screen settings" },
+          ja: { camera: "カメラの設定", file: "動画の設定", screen: "画面の設定" },
+        }[locale][publishing.kind ?? "file"]
       }
       onCancel={(event) => {
         event.preventDefault();
@@ -64,9 +67,10 @@ export const StageDialog = ({
         publisher={publisher}
         publishing={publishing}
         label={
-          { camera: "Camera preview", file: "Video preview", screen: "Screen preview" }[
-            publishing.kind ?? "file"
-          ]
+          {
+            en: { camera: "Camera preview", file: "Video preview", screen: "Screen preview" },
+            ja: { camera: "カメラのプレビュー", file: "動画のプレビュー", screen: "画面のプレビュー" },
+          }[locale][publishing.kind ?? "file"]
         }
         crops={crops}
         footer={
@@ -74,7 +78,12 @@ export const StageDialog = ({
             {publishing.kind === "file" ? (
               <Button
                 className={styles.control}
-                tooltip={publishing.paused ? "Play" : "Pause"}
+                tooltip={
+                  {
+                    en: publishing.paused ? "Play" : "Pause",
+                    ja: publishing.paused ? "再生" : "一時停止",
+                  }[locale]
+                }
                 onClick={() => {
                   publisher.togglePlayback();
                 }}
@@ -88,7 +97,7 @@ export const StageDialog = ({
             ) : publishing.kind === "screen" ? (
               <Button
                 className={styles.control}
-                tooltip="Stop sharing"
+                tooltip={{ en: "Stop sharing", ja: "共有を停止" }[locale]}
                 onClick={() => {
                   publisher.togglePlayback();
                 }}
@@ -98,7 +107,12 @@ export const StageDialog = ({
             ) : (
               <Button
                 className={styles.control}
-                tooltip={publishing.paused ? "Turn on the camera" : "Turn off the camera"}
+                tooltip={
+                  {
+                    en: publishing.paused ? "Turn on the camera" : "Turn off the camera",
+                    ja: publishing.paused ? "カメラをオン" : "カメラをオフ",
+                  }[locale]
+                }
                 onClick={() => {
                   publisher.togglePlayback();
                 }}
@@ -113,7 +127,7 @@ export const StageDialog = ({
             {playing && publishing.sound !== null && (
               <Button
                 className={styles.control}
-                tooltip="Play the sound on the phones"
+                tooltip={{ en: "Play the sound on the phones", ja: "端末で音声を再生" }[locale]}
                 aria-pressed={publishing.sound}
                 onClick={() => {
                   publisher.toggleSound();
@@ -130,7 +144,7 @@ export const StageDialog = ({
               <>
                 <Button
                   className={styles.control}
-                  tooltip="Change quality"
+                  tooltip={{ en: "Change quality", ja: "画質を変更" }[locale]}
                   onClick={() => {
                     publisher.changeQuality(
                       qualities[(qualities.indexOf(quality) + 1) % qualities.length],
@@ -140,7 +154,9 @@ export const StageDialog = ({
                   {quality.label}
                 </Button>
                 <VisuallyHidden>
-                  <span role="status">{`Quality: ${quality.label}`}</span>
+                  <span role="status">
+                    {{ en: `Quality: ${quality.label}`, ja: `画質: ${quality.label}` }[locale]}
+                  </span>
                 </VisuallyHidden>
               </>
             )}
@@ -151,7 +167,7 @@ export const StageDialog = ({
         <button
           type="button"
           className={styles.shrink}
-          aria-label="Close"
+          aria-label={{ en: "Close", ja: "閉じる" }[locale]}
           onClick={(event) => {
             morphStageDialog(event.currentTarget.closest("dialog"), false);
           }}

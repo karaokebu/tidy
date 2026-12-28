@@ -2,6 +2,7 @@ import { data, redirect } from "react-router";
 
 import { createRoom, reportRoomCreated } from "#/entities/puzzle/index.ts";
 import { measureLineSpeed, saveHostSecret } from "#/pages/puzzle-admin/index.ts";
+import { documentLocale, useLocale } from "#/shared/lib/locale.ts";
 import { LoadingScreen } from "#/shared/ui/index.ts";
 import { outdatedPlatform, UpdateRequired } from "#/widgets/update-required/index.ts";
 
@@ -16,8 +17,7 @@ export const clientLoader = async () => {
   if (room === null) {
     throw data(null, {
       status,
-      statusText:
-        status === 429 ? "Too many tries. Wait a minute and try again" : "Couldn't create a room",
+      statusText: { en: "Couldn't create a room", ja: "ルームを作成できませんでした" }[documentLocale()],
     });
   }
   reportRoomCreated(room);
@@ -26,7 +26,9 @@ export const clientLoader = async () => {
   return redirect(`/puzzles/${room.roomId}/admin`);
 };
 
-export const HydrateFallback = () => <LoadingScreen message="Creating a room…" />;
+export const HydrateFallback = () => (
+  <LoadingScreen message={{ en: "Creating a room…", ja: "ルームを作成中…" }[useLocale()]} />
+);
 
 const PuzzleNew = ({ loaderData }: Route.ComponentProps) => (
   <UpdateRequired platform={loaderData.outdated} />

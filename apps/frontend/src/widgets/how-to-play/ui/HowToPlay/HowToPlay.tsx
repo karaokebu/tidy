@@ -1,10 +1,12 @@
 import { useId, type CSSProperties } from "react";
 
+import { useLocale } from "#/shared/lib/locale.ts";
 import { ClayBadge } from "#/shared/ui/index.ts";
 import { SCENES } from "#/widgets/how-to-play/model/scenes.ts";
 import styles from "#/widgets/how-to-play/ui/HowToPlay/HowToPlay.module.css";
 
 export const HowToPlay = () => {
+  const locale = useLocale();
   const bodyId = useId();
   const screenId = useId();
   const fadeId = useId();
@@ -27,7 +29,12 @@ export const HowToPlay = () => {
         className={styles.figure}
         viewBox="-152 -62 304 166"
         role="img"
-        aria-label="Two devices of different sizes slide together, two pairs from the left and the right and then one pair from above and below, and a hand pinches its thumb and forefinger together across the two screens. A cross appears when one is turned the wrong way or when they are slid apart along the edge, and a check mark appears when the picture lines up."
+        aria-label={
+          {
+            en: "Two devices of different sizes slide together, two pairs from the left and the right and then one pair from above and below, and a hand pinches its thumb and forefinger together across the two screens. A cross appears when one is turned the wrong way or when they are slid apart along the edge, and a check mark appears when the picture lines up.",
+            ja: "大きさの違う2台の端末が、左右から2組、続いて上下から1組、近づいて並び、手が2つの画面にまたがって親指と人差し指でつまみます。片方の向きが違うときと、辺に沿ってずれているときはバツ印が、映像がつながったときはチェック印が出ます。",
+          }[locale]
+        }
       >
         <defs>
           <linearGradient id={bodyId} x1="0" y1="0" x2="0" y2="1">
