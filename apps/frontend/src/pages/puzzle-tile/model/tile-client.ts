@@ -35,7 +35,6 @@ import {
   type FullscreenState,
 } from "#/pages/puzzle-tile/model/tile-screen.ts";
 import { createWakeLock } from "#/pages/puzzle-tile/model/wake-lock.ts";
-import { canDecodeHevc } from "#/shared/lib/moq/index.ts";
 import {
   createServerClock,
   type ConnectionStatus,
@@ -135,7 +134,7 @@ export const createTileClient = (roomId: string) => {
 
   const sendDevice = () => {
     const detection = resolveDetection();
-    const device = { ...deviceFor(detection), hevc: store.getSnapshot().device.hevc };
+    const device = deviceFor(detection);
     // oxlint-disable-next-line no-console -- 参加者に見せない端末情報は開発者ツールで確かめる
     console.log("puzzle device", { detection, device, id: identity.id, roomId });
     store.update({
@@ -193,11 +192,6 @@ export const createTileClient = (roomId: string) => {
     reportSetup();
     scheduleEnter();
   };
-
-  canDecodeHevc().then((hevc) => {
-    store.update({ device: { ...store.getSnapshot().device, hevc } });
-    refreshDevice();
-  }, console.warn);
 
   const syncMedia = () => {
     const { state: roomState, stream } = store.getSnapshot();

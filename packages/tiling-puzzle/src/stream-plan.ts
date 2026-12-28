@@ -22,7 +22,7 @@ export const nextStreamPlan = (
     now,
   }: {
     placements: readonly Placement[];
-    devices: ReadonlyMap<string, { spec: TileSpec; resolution: Size; hevc?: boolean }>;
+    devices: ReadonlyMap<string, { spec: TileSpec; resolution: Size }>;
     now: number;
   },
 ): StreamPlan => ({
@@ -35,7 +35,6 @@ export const nextStreamPlan = (
     return device
       ? [
           {
-            hevc: device.hevc,
             placement,
             resolution: device.resolution,
             spec: device.spec,

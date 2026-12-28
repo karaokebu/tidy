@@ -10,7 +10,7 @@ import {
 
 export type Size = { width: number; height: number };
 
-export type CropTile = { placement: Placement; spec: TileSpec; resolution: Size; hevc?: boolean };
+export type CropTile = { placement: Placement; spec: TileSpec; resolution: Size };
 
 export type TileCrop = { id: string; rotation: Rotation; source: Rect };
 
@@ -23,7 +23,6 @@ export type WallCrop = { source: Rect; encodings: WallEncoding[]; tiles: TileCro
 const WALL_TIERS = [
   {
     codecs: [
-      { bitrateScale: 0.65, codec: "hvc1.1.6.L153.B0" },
       { bitrateScale: 0.85, codec: "avc1.640033" },
       { bitrateScale: 1, codec: "avc1.42e033" },
     ],
@@ -32,7 +31,6 @@ const WALL_TIERS = [
   },
   {
     codecs: [
-      { bitrateScale: 0.65, codec: "hvc1.1.6.L123.B0" },
       { bitrateScale: 0.85, codec: "avc1.64002a" },
       { bitrateScale: 1, codec: "avc1.42e02a" },
     ],
@@ -43,11 +41,7 @@ const WALL_TIERS = [
 
 const even = (n: number) => Math.max(2, Math.floor(n / 2) * 2);
 
-export const wallEncodings = (
-  size: Size,
-  { frameRate, maxSide }: WallLimits,
-  hevc: boolean,
-): WallEncoding[] => {
+export const wallEncodings = (size: Size, { frameRate, maxSide }: WallLimits): WallEncoding[] => {
   const [large, small] = WALL_TIERS.map((tier) => {
     const side = Math.min(tier.side, maxSide);
     const scale = Math.min(
@@ -57,14 +51,12 @@ export const wallEncodings = (
       Math.sqrt((side * side * 9) / 16 / (size.width * size.height)),
     );
     return {
-      encodings: tier.codecs
-        .filter(({ codec }) => hevc || !codec.startsWith("hvc1"))
-        .map(({ bitrateScale, codec }) => ({
-          bitrateScale,
-          codec,
-          frameRate: Math.min(frameRate, tier.frameRate),
-          size: { height: even(size.height * scale), width: even(size.width * scale) },
-        })),
+      encodings: tier.codecs.map(({ bitrateScale, codec }) => ({
+        bitrateScale,
+        codec,
+        frameRate: Math.min(frameRate, tier.frameRate),
+        size: { height: even(size.height * scale), width: even(size.width * scale) },
+      })),
       scale,
     };
   });
@@ -106,7 +98,6 @@ export const planWall = (
     encodings: wallEncodings(
       { height: wallSource.height * scale, width: wallSource.width * scale },
       limits,
-      tiles.every((tile) => tile.hevc === true),
     ),
     source: wallSource,
     tiles: tiles.map(({ placement }, index) => ({

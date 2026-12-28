@@ -29,10 +29,7 @@ const pixels = z.number().int().min(1).max(20_000);
 
 const resolutionSchema = z.object({ height: pixels, width: pixels });
 
-const hevcSchema = z.boolean().optional();
-
 export const tileDeviceSchema = z.object({
-  hevc: hevcSchema,
   label: z.string().min(1).max(PUZZLE_LIMITS.labelLength),
   resolution: resolutionSchema,
   sizeSource: z.enum(["catalog", "card", "estimate"]),
@@ -110,7 +107,6 @@ export const streamPlanSchema = z.object({
   tiles: z
     .array(
       z.object({
-        hevc: hevcSchema,
         placement: placementSchema,
         resolution: resolutionSchema,
         spec: tileSpecSchema,

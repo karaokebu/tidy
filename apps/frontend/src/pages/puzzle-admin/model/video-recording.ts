@@ -60,7 +60,7 @@ const recordVideo = (
     }
     const { averagePacketRate } = await track.computePacketStats(120);
     const config = await pickEncoderConfig(
-      wallEncodings(size, { frameRate, maxSide }, false),
+      wallEncodings(size, { frameRate, maxSide }),
       bitsPerPixel,
     );
     if (!cleanup.isPending()) {
