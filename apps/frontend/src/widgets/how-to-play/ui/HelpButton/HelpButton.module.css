@@ -34,9 +34,10 @@ button.open {
 
 .pager {
   display: grid;
-  grid-template-columns: 3rem auto 3rem;
+  grid-template-columns: 3rem 1fr 3rem;
   gap: 1rem;
   align-items: center;
+  width: min(100vw - 3rem, 24rem);
 }
 
 button.turn {
@@ -53,6 +54,7 @@ button.turn {
   display: flex;
   gap: 0.5rem;
   align-items: center;
+  justify-content: center;
 }
 
 .dot {
