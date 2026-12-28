@@ -15,16 +15,16 @@ const limits = { frameRate: 60, maxSide: 3840 };
 describe("wallEncodings", () => {
   it("keeps a wall that fits 1080p at its own size and the full frame rate, High profile first", () => {
     const size = { height: 540, width: 640 };
-    expect(wallEncodings({ height: 541, width: 641 }, limits, false)).toEqual([
+    expect(wallEncodings({ height: 541, width: 641 }, limits)).toEqual([
       { bitrateScale: 0.85, codec: "avc1.64002a", frameRate: 60, size },
       { bitrateScale: 1, codec: "avc1.42e02a", frameRate: 60, size },
     ]);
-    expect(wallEncodings({ height: 1920, width: 1080 }, limits, false)).toHaveLength(2);
+    expect(wallEncodings({ height: 1920, width: 1080 }, limits)).toHaveLength(2);
   });
 
   it("offers a larger wall at up to 4K and 30 fps first, then at 1080p and 60 fps", () => {
     expect(
-      wallEncodings({ height: 2160, width: 3840 }, limits, false).map((e) => [
+      wallEncodings({ height: 2160, width: 3840 }, limits).map((e) => [
         e.codec,
         e.frameRate,
         e.size,
@@ -38,10 +38,10 @@ describe("wallEncodings", () => {
   });
 
   it("limits a long wall by its longer side and by its pixel count", () => {
-    const [large, , small] = wallEncodings({ height: 1000, width: 8000 }, limits, false);
+    const [large, , small] = wallEncodings({ height: 1000, width: 8000 }, limits);
     expect(large.size).toEqual({ height: 480, width: 3840 });
     expect(small.size).toEqual({ height: 240, width: 1920 });
-    const [square] = wallEncodings({ height: 4000, width: 4000 }, limits, false);
+    const [square] = wallEncodings({ height: 4000, width: 4000 }, limits);
     expect(square.size.width * square.size.height).toBeLessThanOrEqual(3840 * 2160);
     expect(square.size.width).toBe(square.size.height);
   });
@@ -49,34 +49,23 @@ describe("wallEncodings", () => {
   it("shrinks only the walls that are larger than the given side", () => {
     const small = { frameRate: 60, maxSide: 2560 };
     expect(
-      wallEncodings({ height: 2160, width: 3840 }, small, false).map((e) => [e.frameRate, e.size]),
+      wallEncodings({ height: 2160, width: 3840 }, small).map((e) => [e.frameRate, e.size]),
     ).toEqual([
       [30, { height: 1440, width: 2560 }],
       [30, { height: 1440, width: 2560 }],
       [60, { height: 1080, width: 1920 }],
       [60, { height: 1080, width: 1920 }],
     ]);
-    const [tall] = wallEncodings({ height: 2160, width: 2004 }, small, false);
+    const [tall] = wallEncodings({ height: 2160, width: 2004 }, small);
     expect(tall.size.width * tall.size.height).toBeLessThanOrEqual(2560 * 1440);
     expect(tall.size.height).toBeGreaterThan(1440);
     const hd = { height: 1080, width: 1920 };
-    expect(wallEncodings(hd, small, false)).toEqual(wallEncodings(hd, limits, false));
-  });
-
-  it("offers HEVC before H.264 at each size only when asked to", () => {
-    expect(wallEncodings({ height: 2160, width: 3840 }, limits, true).map((e) => e.codec)).toEqual([
-      "hvc1.1.6.L153.B0",
-      "avc1.640033",
-      "avc1.42e033",
-      "hvc1.1.6.L123.B0",
-      "avc1.64002a",
-      "avc1.42e02a",
-    ]);
+    expect(wallEncodings(hd, small)).toEqual(wallEncodings(hd, limits));
   });
 
   it("never raises the frame rate of the source", () => {
     expect(
-      wallEncodings({ height: 2160, width: 3840 }, { ...limits, frameRate: 5 }, false).map(
+      wallEncodings({ height: 2160, width: 3840 }, { ...limits, frameRate: 5 }).map(
         (e) => e.frameRate,
       ),
     ).toEqual([5, 5, 5, 5]);
@@ -95,20 +84,6 @@ describe("planWall", () => {
       ["avc1.64002a", { height: 1400, width: 1300 }],
       ["avc1.42e02a", { height: 1400, width: 1300 }],
     ]);
-  });
-
-  it("uses HEVC only when every screen on the wall can decode it", () => {
-    const [a, b] = sideBySide;
-    const source = { height: 1400, width: 1300 };
-    const first = (tiles: Parameters<typeof planWall>[1]) =>
-      planWall(source, tiles, limits)?.encodings[0].codec;
-    expect(
-      first([
-        { ...a, hevc: true },
-        { ...b, hevc: true },
-      ]),
-    ).toBe("hvc1.1.6.L123.B0");
-    expect(first([{ ...a, hevc: true }, b])).toBe("avc1.64002a");
   });
 
   it("covers the wall and cuts the overflow evenly on both sides", () => {

@@ -41,7 +41,13 @@
   view-transition-name: host-stage-crops;
 }
 
+:root[data-stage-morph]:not(:has(dialog[open] .preview)) .preparation,
+:root[data-stage-morph] dialog[open] .preparation {
+  view-transition-name: host-stage-preparation;
+}
+
 ::view-transition-group(host-stage-crops),
+::view-transition-group(host-stage-preparation),
 ::view-transition-group(host-stage-actions) {
   z-index: 2;
   animation-duration: 0.4s;
@@ -83,6 +89,13 @@
   z-index: 1;
   display: flex;
   gap: 0.5rem;
+}
+
+.preparation {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 1;
 }
 
 .action {

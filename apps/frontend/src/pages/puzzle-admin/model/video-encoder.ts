@@ -14,7 +14,7 @@ export const pickEncoderConfig = async (
   bitsPerPixel: number,
 ): Promise<VideoEncoderConfig> => {
   const configs = encodings.map(({ bitrateScale, codec, frameRate, size }): VideoEncoderConfig => ({
-    ...(codec.startsWith("hvc1") ? { hevc: { format: "annexb" } } : { avc: { format: "annexb" } }),
+    avc: { format: "annexb" },
     bitrate: Math.round(size.width * size.height * frameRate * bitsPerPixel * bitrateScale),
     codec,
     framerate: frameRate,

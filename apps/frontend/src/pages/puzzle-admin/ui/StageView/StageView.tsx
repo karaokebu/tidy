@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { cropMarks } from "#/pages/puzzle-admin/model/preview.ts";
+import { PreparationRing } from "#/pages/puzzle-admin/ui/PreparationRing/index.ts";
 import styles from "#/pages/puzzle-admin/ui/StageView/StageView.module.css";
 import { useLocale } from "#/shared/lib/locale.ts";
 
@@ -26,8 +27,8 @@ export const StageView = ({
   children,
   footer,
 }: StageViewProps) => {
+  const { source, preparedPercent } = publishing;
   const locale = useLocale();
-  const { source } = publishing;
   const aspect = source ? source.width / source.height : 16 / 9;
 
   return (
@@ -65,6 +66,11 @@ export const StageView = ({
               </g>
             ))}
           </svg>
+        )}
+        {preparedPercent !== null && (
+          <div className={styles.preparation}>
+            <PreparationRing percent={preparedPercent} />
+          </div>
         )}
         <div className={styles.actions}>{children}</div>
       </div>
