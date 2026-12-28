@@ -17,6 +17,7 @@ import {
   Screen,
   VisuallyHidden,
 } from "#/shared/ui/index.ts";
+import { FeedbackButton } from "#/widgets/feedback/index.ts";
 import { HelpButton } from "#/widgets/how-to-play/index.ts";
 
 type PuzzleJoinPageProps = {
@@ -56,7 +57,12 @@ export const PuzzleJoinPage = ({ scanner, numpad, rejection }: PuzzleJoinPagePro
       <Screen
         heading={<h1>{{ en: "Join a room", ja: "ルームに参加" }[locale]}</h1>}
         back={<BackButton to="/" />}
-        status={<HelpButton />}
+        status={
+          <div className={styles.headerActions}>
+            <FeedbackButton />
+            <HelpButton />
+          </div>
+        }
         actions={
           <Button
             type="submit"

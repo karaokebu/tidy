@@ -25,6 +25,7 @@ import {
   Spinner,
   VisuallyHidden,
 } from "#/shared/ui/index.ts";
+import { FeedbackButton } from "#/widgets/feedback/index.ts";
 import { HowToPlay } from "#/widgets/how-to-play/index.ts";
 
 import type { DebugMonitor } from "#/pages/puzzle-tile/model/debug-stats.ts";
@@ -62,6 +63,7 @@ export const PuzzleTilePage = ({ roomId, client, debug }: PuzzleTilePageProps) =
         <Screen
           step={step}
           back={<BackButton to="/puzzles/join" />}
+          status={<FeedbackButton />}
           heading={
             <>
               <VisuallyHidden as="h1">
@@ -139,9 +141,12 @@ export const PuzzleTilePage = ({ roomId, client, debug }: PuzzleTilePageProps) =
                 {{ en: "Done", ja: "完了" }[locale]}
               </Button>
             ) : step === "connecting" ? (
-              <HomeButton
-                className={refused || tile.status === "replaced" ? undefined : styles.late}
-              />
+              <>
+                <HomeButton
+                  className={refused || tile.status === "replaced" ? undefined : styles.late}
+                />
+                {tile.status === "rejected" && <FeedbackButton report="phone: couldn't join" />}
+              </>
             ) : (
               step === "guide" && (
                 <>

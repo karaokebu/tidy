@@ -34,6 +34,7 @@ import {
   LiveStatus,
   Screen,
 } from "#/shared/ui/index.ts";
+import { FeedbackButton } from "#/widgets/feedback/index.ts";
 import { HelpButton } from "#/widgets/how-to-play/index.ts";
 
 import type { AdminClient, MEDIA_MODES } from "#/pages/puzzle-admin/model/admin-client.ts";
@@ -140,6 +141,7 @@ export const PuzzleAdminPage = ({
                   {{ en: "Add a phone", ja: "端末を追加" }[locale]}
                 </Button>
               )}
+              <FeedbackButton />
               <HelpButton />
             </div>
           </>
