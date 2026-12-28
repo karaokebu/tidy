@@ -1,3 +1,5 @@
+import { backoffMs } from "#/shared/lib/backoff.ts";
+
 const ENDED = ["replaced", "rejected", "full", "removed", "closed"] as const;
 
 export type ConnectionStatus = "connecting" | "open" | "reconnecting" | (typeof ENDED)[number];
@@ -63,7 +65,7 @@ export const createRealtimeSocket = <In, Out>({
       }
       attempt++;
       onStatus("reconnecting");
-      retryTimer = setTimeout(connect, Math.min(500 * 2 ** attempt, 8000));
+      retryTimer = setTimeout(connect, backoffMs(attempt, 8000));
     });
   };
 

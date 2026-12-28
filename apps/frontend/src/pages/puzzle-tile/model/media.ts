@@ -5,6 +5,7 @@ import {
   handoverBytes,
   RELAY_HANDOVER,
 } from "#/pages/puzzle-tile/model/relay-handover.ts";
+import { backoffMs } from "#/shared/lib/backoff.ts";
 import { reportError } from "#/shared/lib/monitoring.ts";
 import {
   openFrameDecoder,
@@ -107,11 +108,14 @@ export const openLiveMedia = (
         stage,
       });
       teardown();
-      report(failures >= 3 ? "error" : "loading");
-      retry = setTimeout(() => {
-        retry = null;
-        connect();
-      }, 2000);
+      report(failures >= 5 ? "error" : "loading");
+      retry = setTimeout(
+        () => {
+          retry = null;
+          connect();
+        },
+        backoffMs(failures, 8000),
+      );
     };
 
     const current = openFrameDecoder(now, (error) => {
