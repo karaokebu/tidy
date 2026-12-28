@@ -9,4 +9,6 @@
 
 動画はリポジトリに入れず、公開 R2 バケット `karaokebu-assets` から https://assets.tidy.stream/big-buck-bunny.mp4 で直接配信している。バケットの作成とアップロードは `terraform/scripts/publish-sample-video.sh` で行う。
 
+ブラウザは一度落とした動画を Cache API に URL ごとに残し、次からは通信せずに開く。中身を差し替えるときは、同じ名前で上書きせず、ファイル名を変えてアップロードし、`SAMPLE_VIDEO_URL` を新しい URL にする。
+
 エッジとブラウザのキャッシュに古い動画が残るので、差し替えるときはファイル名を変え、スクリプトと `publish-controller.ts` の URL も合わせる。CDN に載るのは 1 ファイル 512 MB まで。

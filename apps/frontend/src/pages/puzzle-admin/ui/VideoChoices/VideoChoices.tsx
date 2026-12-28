@@ -54,7 +54,7 @@ export const VideoChoices = ({ publishing, start }: VideoChoicesProps) => {
           <UploadSimpleIcon weight="bold" aria-hidden="true" />
           Use your own video
         </label>
-        {picked === "file" && <VideoProgress value={publishing.progress} />}
+        {picked === "file" && <VideoProgress />}
       </form>
       <form action={startAction} className={styles.sampleForm}>
         <input type="hidden" name="source" value="sample" />
@@ -66,7 +66,7 @@ export const VideoChoices = ({ publishing, start }: VideoChoicesProps) => {
         >
           <img src={sampleThumb} alt="" className={styles.sampleThumb} />
           <span className={styles.sampleLabel}>Big Buck Bunny</span>
-          {picked === "sample" && <VideoProgress value={publishing.progress} />}
+          {picked === "sample" && <VideoProgress />}
         </button>
       </form>
       {started.message === CONNECTION_FAILED && (

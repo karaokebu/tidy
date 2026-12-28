@@ -3,6 +3,8 @@
 import { reportError } from "#/shared/lib/monitoring.ts";
 import { STREAM_AUDIO, type AudioChunk } from "#/shared/lib/moq/index.ts";
 
+import type { VideoFile } from "#/pages/puzzle-admin/model/video-capture.ts";
+
 const CAPTURE = {
   chunkFrames: (STREAM_AUDIO.sampleRate * STREAM_AUDIO.chunkMs) / 1000,
   encodeQueue: 200,
@@ -88,15 +90,7 @@ export const openLiveAudioCapture = (
 };
 
 export const openAudioCapture = async (
-  {
-    file,
-    media,
-    onProgress,
-  }: {
-    file: File;
-    media: HTMLMediaElement;
-    onProgress: (ratio: number | null) => void;
-  },
+  { file, media }: { file: VideoFile; media: HTMLMediaElement },
   now: () => number,
   onBlock: (block: AudioChunk) => void,
 ) => {
@@ -106,10 +100,8 @@ export const openAudioCapture = async (
   const bytes = new Uint8Array(file.size);
   for (let offset = 0; offset < file.size; offset += CAPTURE.readBytes) {
     // oxlint-disable-next-line no-await-in-loop -- 並列に読むと、動画全体がメモリに二重に載る
-    const chunk = await file.slice(offset, offset + CAPTURE.readBytes).arrayBuffer();
-    bytes.set(new Uint8Array(chunk), offset);
-    const loaded = offset + chunk.byteLength;
-    onProgress(loaded < file.size ? loaded / file.size : null);
+    const chunk = await file.read(offset, Math.min(offset + CAPTURE.readBytes, file.size));
+    bytes.set(chunk, offset);
   }
   const decoded = await new OfflineAudioContext(
     STREAM_AUDIO.channels,

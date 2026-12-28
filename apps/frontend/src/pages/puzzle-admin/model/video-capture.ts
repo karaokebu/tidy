@@ -1,8 +1,16 @@
 import { openLiveAudioCapture } from "#/pages/puzzle-admin/model/audio-capture.ts";
+import { reportError } from "#/shared/lib/monitoring.ts";
 
 import type { AudioChunk } from "#/shared/lib/moq/index.ts";
 
 export type SourceSize = { width: number; height: number };
+
+export type VideoFile = {
+  src: string;
+  size: number;
+  read: (start: number, end: number) => Promise<Uint8Array<ArrayBuffer>>;
+  release: () => void;
+};
 
 export type VideoCapture = {
   size: () => SourceSize;
@@ -90,20 +98,26 @@ export const openDevice = async (
   };
 };
 
-export const openFile = async (file: File): Promise<VideoCapture> => {
+export const openFile = async (file: VideoFile): Promise<VideoCapture> => {
   const video = document.createElement("video");
   video.muted = true;
   video.loop = true;
   video.playsInline = true;
-  video.src = URL.createObjectURL(file);
+  video.crossOrigin = "anonymous";
+  video.src = file.src;
+  const close = () => {
+    video.pause();
+    video.removeAttribute("src");
+    video.load();
+    file.release();
+  };
   try {
     await video.play();
     if (video.videoWidth === 0) {
       throw new DOMException("The video has no playable picture", "NotSupportedError");
     }
   } catch (error) {
-    video.pause();
-    URL.revokeObjectURL(video.src);
+    close();
     throw error;
   }
   const size = { height: video.videoHeight, width: video.videoWidth };
@@ -125,36 +139,85 @@ export const openFile = async (file: File): Promise<VideoCapture> => {
       },
     },
     size: () => size,
-    stop: () => {
-      video.pause();
-      URL.revokeObjectURL(video.src);
+    stop: close,
+  };
+};
+
+export const localVideo = (blob: Blob): VideoFile => {
+  const src = URL.createObjectURL(blob);
+  return {
+    read: async (start, end) => new Uint8Array(await blob.slice(start, end).arrayBuffer()),
+    release: () => {
+      URL.revokeObjectURL(src);
     },
+    size: blob.size,
+    src,
   };
 };
 
 export const SAMPLE_VIDEO_URL = "https://assets.tidy.stream/big-buck-bunny.mp4";
 
-export const loadSampleVideo = async (
-  signal: AbortSignal,
-  onProgress: (ratio: number | null) => void,
-) => {
+export const loadSampleVideo = async (signal: AbortSignal): Promise<VideoFile> => {
+  const cache = "caches" in globalThis ? await caches.open("sample-video").catch(() => null) : null;
+  const stored = await cache?.match(SAMPLE_VIDEO_URL).catch(() => null);
+  const kept = await stored?.blob().catch(() => null);
+  if (kept) {
+    return localVideo(kept);
+  }
   const response = await fetch(SAMPLE_VIDEO_URL, { signal });
-  if (!response.ok || !response.body) {
+  const size = Number(response.headers.get("content-length"));
+  if (!response.ok || !response.body || !(size > 0)) {
     throw new Error(`The sample video responded with ${response.status}`);
   }
-  const total = Number(response.headers.get("content-length"));
-  let loaded = 0;
-  const counted = response.body.pipeThrough(
-    new TransformStream<Uint8Array<ArrayBuffer>, Uint8Array<ArrayBuffer>>({
-      transform: (chunk, controller) => {
-        loaded += chunk.byteLength;
-        if (!signal.aborted) {
-          onProgress(loaded < total ? loaded / total : null);
+  const bytes = new Uint8Array(size);
+  const arrival = { ended: false, loaded: 0, waiting: [] as (() => void)[] };
+  const wake = () => {
+    for (const resolve of arrival.waiting.splice(0)) {
+      resolve();
+    }
+  };
+  response.body
+    .pipeTo(
+      new WritableStream<Uint8Array>({
+        write: (chunk) => {
+          bytes.set(chunk.subarray(0, size - arrival.loaded), arrival.loaded);
+          arrival.loaded += chunk.byteLength;
+          wake();
+        },
+      }),
+    )
+    .then(async () => {
+      if (!cache || arrival.loaded !== size) {
+        return;
+      }
+      await caches.delete("sample-video");
+      const emptied = await caches.open("sample-video");
+      await emptied.put(SAMPLE_VIDEO_URL, new Response(new Blob([bytes], { type: "video/mp4" })));
+    })
+    .catch((error: unknown) => {
+      if (!signal.aborted) {
+        reportError("Could not finish loading the sample video", error);
+      }
+    })
+    .finally(() => {
+      arrival.ended = true;
+      wake();
+    });
+  return {
+    read: async (start, end) => {
+      while (arrival.loaded < end) {
+        if (arrival.ended) {
+          throw new Error("The sample video stopped arriving");
         }
-        controller.enqueue(chunk);
-      },
-    }),
-  );
-  const blob = await new Response(counted).blob();
-  return new File([blob], "big-buck-bunny.mp4", { type: "video/mp4" });
+        // oxlint-disable-next-line no-await-in-loop -- 続きが届くたびに確かめ直す
+        await new Promise<void>((resolve) => {
+          arrival.waiting.push(resolve);
+        });
+      }
+      return bytes.slice(start, end);
+    },
+    release: () => {},
+    size,
+    src: SAMPLE_VIDEO_URL,
+  };
 };

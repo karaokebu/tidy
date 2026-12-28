@@ -1,4 +1,4 @@
-import { ALL_FORMATS, BlobSource, CanvasSink, Input } from "mediabunny";
+import { ALL_FORMATS, CanvasSink, CustomSource, Input } from "mediabunny";
 import { STREAM_TIMING, wallEncodings } from "tiling-puzzle";
 
 import { createRecordingPlayer } from "#/pages/puzzle-admin/model/recording-player.ts";
@@ -10,12 +10,12 @@ import {
 import { createCleanup } from "#/shared/lib/cleanup.ts";
 import { reportError } from "#/shared/lib/monitoring.ts";
 
-import type { SourceSize } from "#/pages/puzzle-admin/model/video-capture.ts";
+import type { SourceSize, VideoFile } from "#/pages/puzzle-admin/model/video-capture.ts";
 
 const RECORDING = { encodeQueue: 4, maxBytes: 256 * 1024 * 1024, waitMs: 20 } as const;
 
 type VideoToRecord = {
-  file: File;
+  file: VideoFile;
   size: SourceSize;
   durationMs: number;
   frameRate: number;
@@ -37,7 +37,14 @@ const recordVideo = (
     if (!Number.isFinite(durationMs) || durationMs <= 0) {
       return;
     }
-    const input = new Input({ formats: ALL_FORMATS, source: new BlobSource(file) });
+    const input = new Input({
+      formats: ALL_FORMATS,
+      source: new CustomSource({
+        getSize: () => file.size,
+        prefetchProfile: "fileSystem",
+        read: file.read,
+      }),
+    });
     cleanup.add(() => {
       input.dispose();
     });

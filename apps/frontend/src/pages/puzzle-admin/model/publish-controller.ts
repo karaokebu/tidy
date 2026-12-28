@@ -15,10 +15,12 @@ import { paintPreview } from "#/pages/puzzle-admin/model/preview.ts";
 import { openStreamPublisher } from "#/pages/puzzle-admin/model/stream-publisher.ts";
 import {
   loadSampleVideo,
+  localVideo,
   openDevice,
   openFile,
   type SourceSize,
   type VideoCapture,
+  type VideoFile,
 } from "#/pages/puzzle-admin/model/video-capture.ts";
 import { VIDEO_QUALITIES, type VideoQuality } from "#/pages/puzzle-admin/model/video-quality.ts";
 import {
@@ -38,7 +40,6 @@ import type { PuzzleServerMessage } from "websocket-contract";
 export type PublishSnapshot = {
   status: "idle" | "starting" | "live" | "failed";
   message: string;
-  progress: number | null;
   room: ConnectionStatus;
   plan: StreamPlan | null;
   relayUrl: string | null;
@@ -54,7 +55,7 @@ export type PublishSnapshot = {
 
 const TIMING = { bitsPerPixel: 0.045, frameRate: 60 } as const;
 
-type Source = { kind: "camera" | "screen" } | { kind: "file"; file: File };
+type Source = { kind: "camera" | "screen" } | { kind: "file"; file: VideoFile };
 
 const startFormSchema = z.object({ source: z.enum(["camera", "file", "sample", "screen"]) });
 
@@ -78,7 +79,6 @@ export const createPublishController = (roomId: string) => {
     message: "",
     paused: false,
     plan: null,
-    progress: null,
     quality: VIDEO_QUALITIES[1],
     qualityFrom: "default",
     relayCat: null,
@@ -128,10 +128,12 @@ export const createPublishController = (roomId: string) => {
   const open = async (source: Source) => {
     const { relayUrl } = store.getSnapshot();
     if (!relayUrl) {
+      if (source.kind === "file") {
+        source.file.release();
+      }
       return "The relay is not set up on this server";
     }
-    stop();
-    update({ message: "", progress: null, status: "starting" });
+    update({ message: "", status: "starting" });
     const cleanup = createCleanup("the publisher");
     const isCurrent = () => session?.stop === cleanup.run;
     let connecting = false;
@@ -271,28 +273,26 @@ export const createPublishController = (roomId: string) => {
         clearInterval(ticker);
       });
 
-      const audible =
-        source.kind === "file" && capture.audible
-          ? await openAudioCapture(
-              {
-                file: source.file,
-                media: capture.audible,
-                onProgress: (progress) => {
-                  update({ progress });
-                },
-              },
-              clock.now,
-              publishSound,
-            ).catch((error: unknown) => {
-              reportError("Could not capture the sound of the video", error);
-              return null;
-            })
-          : null;
-      if (audible) {
-        cleanup.add(audible.close);
-      }
-
       if (source.kind === "file" && capture.audible) {
+        openAudioCapture(
+          { file: source.file, media: capture.audible },
+          clock.now,
+          publishSound,
+        ).then(
+          (audible) => {
+            if (!cleanup.isPending()) {
+              audible.close();
+              return;
+            }
+            cleanup.add(audible.close);
+            update({ sound: false });
+          },
+          (error: unknown) => {
+            if (cleanup.isPending()) {
+              reportError("Could not capture the sound of the video", error);
+            }
+          },
+        );
         recorder = createVideoRecorder(
           {
             ...TIMING,
@@ -326,7 +326,7 @@ export const createPublishController = (roomId: string) => {
         crops: [],
         kind: source.kind,
         paused: false,
-        sound: audible || capture.hasLiveSound() ? false : null,
+        sound: capture.hasLiveSound() ? false : null,
         source: size,
         status: "live",
       });
@@ -375,10 +375,8 @@ export const createPublishController = (roomId: string) => {
     stop();
     const load = new AbortController();
     sampleLoad = load;
-    update({ progress: null, status: "starting" });
-    const message = await loadSampleVideo(load.signal, (progress) => {
-      update({ progress });
-    }).then(
+    update({ status: "starting" });
+    const message = await loadSampleVideo(load.signal).then(
       async (file) => {
         const failure = load.signal.aborted ? "" : await open({ file, kind: "file" });
         return failure;
@@ -410,12 +408,13 @@ export const createPublishController = (roomId: string) => {
     const source =
       input.data.source === "file"
         ? file instanceof File && file.type.startsWith("video/")
-          ? { file, kind: "file" as const }
+          ? { file: localVideo(file), kind: "file" as const }
           : null
         : { kind: input.data.source };
     if (!source) {
       return "Choose a video file";
     }
+    stop();
     const message = await open(source);
     return message;
   };
