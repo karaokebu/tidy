@@ -3,11 +3,12 @@ import { useActionState, useOptimistic } from "react";
 import { UploadSimpleIcon } from "@phosphor-icons/react";
 
 import sampleThumb from "#/pages/puzzle-admin/assets/big-buck-bunny-thumb.webp";
-import { CONNECTION_FAILED } from "#/pages/puzzle-admin/model/connection-failure.ts";
+import { connectionFailed } from "#/pages/puzzle-admin/model/connection-failure.ts";
 import { ConnectionErrorDialog } from "#/pages/puzzle-admin/ui/ConnectionErrorDialog/index.ts";
 import { UploadErrorDialog } from "#/pages/puzzle-admin/ui/UploadErrorDialog/index.ts";
 import styles from "#/pages/puzzle-admin/ui/VideoChoices/VideoChoices.module.css";
 import { VideoProgress } from "#/pages/puzzle-admin/ui/VideoProgress/index.ts";
+import { useLocale } from "#/shared/lib/locale.ts";
 
 import type { PublishSnapshot } from "#/pages/puzzle-admin/model/publish-controller.ts";
 
@@ -21,6 +22,7 @@ type VideoChoicesProps = {
 };
 
 export const VideoChoices = ({ publishing, start }: VideoChoicesProps) => {
+  const locale = useLocale();
   const [picked, setPicked] = useOptimistic<"file" | "sample" | null>(null);
   const [started, startAction, starting] = useActionState(
     async (_previous: Started, form: FormData): Promise<Started> => {
@@ -52,7 +54,7 @@ export const VideoChoices = ({ publishing, start }: VideoChoicesProps) => {
             }}
           />
           <UploadSimpleIcon weight="bold" aria-hidden="true" />
-          Use your own video
+          {{ en: "Use your own video", ja: "動画ファイルを選択" }[locale]}
         </label>
         {picked === "file" && <VideoProgress value={publishing.progress} />}
       </form>
@@ -69,7 +71,7 @@ export const VideoChoices = ({ publishing, start }: VideoChoicesProps) => {
           {picked === "sample" && <VideoProgress value={publishing.progress} />}
         </button>
       </form>
-      {started.message === CONNECTION_FAILED && (
+      {started.message === connectionFailed() && (
         <ConnectionErrorDialog
           key={started.at}
           retryAction={() => {
@@ -79,7 +81,7 @@ export const VideoChoices = ({ publishing, start }: VideoChoicesProps) => {
           }}
         />
       )}
-      {started.message !== "" && started.message !== CONNECTION_FAILED && (
+      {started.message !== "" && started.message !== connectionFailed() && (
         <UploadErrorDialog key={started.at} message={started.message} uploadAction={startAction} />
       )}
     </>

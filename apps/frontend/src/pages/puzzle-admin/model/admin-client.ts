@@ -7,6 +7,7 @@ import {
 } from "#/entities/puzzle/index.ts";
 import { lineSpeed } from "#/pages/puzzle-admin/model/line-speed.ts";
 import { carries2K } from "#/pages/puzzle-admin/model/video-quality.ts";
+import { documentLocale } from "#/shared/lib/locale.ts";
 import { createStore } from "#/shared/lib/store.ts";
 
 import type { PublishController } from "#/pages/puzzle-admin/model/publish-controller.ts";
@@ -46,7 +47,7 @@ export const createAdminClient = (
   const start = () => {
     const size = getPublishing().source;
     if (!size) {
-      return "Start the video first";
+      return { en: "Start the video first", ja: "先に動画を開始してください" }[documentLocale()];
     }
     socket?.send({ mediaAspect: size.width / size.height, type: "start" });
     return "";

@@ -2,9 +2,11 @@ import { useId, useSyncExternalStore } from "react";
 
 import { backgroundAlert } from "#/pages/puzzle-admin/model/background-alert.ts";
 import styles from "#/pages/puzzle-admin/ui/BackgroundDialog/BackgroundDialog.module.css";
+import { useLocale } from "#/shared/lib/locale.ts";
 import { ClayBadge, GlassDialog } from "#/shared/ui/index.ts";
 
 export const BackgroundDialog = () => {
+  const locale = useLocale();
   const { returnedAt } = useSyncExternalStore(
     backgroundAlert.subscribe,
     backgroundAlert.getSnapshot,
@@ -18,11 +20,16 @@ export const BackgroundDialog = () => {
         openOnMount
         alert
         describedBy={messageId}
-        title="Keep this tab in front"
+        title={{ en: "Keep this tab in front", ja: "このタブを表示したままにしてください" }[locale]}
       >
         <ClayBadge tone="info" icon="info" />
         <p id={messageId} className={styles.message}>
-          The phones may freeze while it&apos;s hidden.
+          {
+            {
+              en: "The phones may freeze while it's hidden.",
+              ja: "タブが隠れていると、端末の映像が止まることがあります。",
+            }[locale]
+          }
         </p>
       </GlassDialog>
     )
