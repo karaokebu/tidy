@@ -31,7 +31,10 @@ export const lightDismiss = (root: HTMLBodyElement) => {
   root.addEventListener(
     "click",
     ({ target, clientX, clientY }) => {
-      if (!(target instanceof HTMLElement) || !target.matches("dialog, [popover]")) {
+      if (
+        !(target instanceof HTMLElement) ||
+        !target.matches('dialog:not([closedby="closerequest"]), [popover]')
+      ) {
         return;
       }
       const clearance = 20;
