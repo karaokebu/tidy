@@ -12,6 +12,7 @@ describe("where a tab came from", () => {
 
   it("prefers an invite, then utm_source, then the referrer host", () => {
     expect(of("/puzzles/1234?utm_source=x", "https://t.co/a").source).toBe("invite");
+    expect(of("/en/puzzles/1234", "https://t.co/a").source).toBe("invite");
     expect(of("/?utm_source=X&utm_medium=social&utm_campaign=launch", "https://t.co/a")).toEqual({
       referrerHost: "t.co",
       source: "x",

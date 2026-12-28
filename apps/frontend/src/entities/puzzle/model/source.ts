@@ -23,7 +23,7 @@ export const sourceOf = (url: URL, referrer: string): Source => {
   const referrerHost = host === "" || host === url.hostname ? undefined : host;
   return {
     referrerHost,
-    source: /^\/puzzles\/\d{4}\/?$/.test(url.pathname)
+    source: /^(?:\/en)?\/puzzles\/\d{4}\/?$/.test(url.pathname)
       ? "invite"
       : (utm("utm_source") ?? referrerHost ?? "unknown"),
     utmCampaign: utm("utm_campaign"),

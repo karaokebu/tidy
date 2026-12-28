@@ -6,7 +6,7 @@ import { Form, Navigate, useNavigate, useNavigation, useSubmit } from "react-rou
 
 import { confirmRoomCode, type JoinScanner } from "#/pages/puzzle-join/model/join.ts";
 import styles from "#/pages/puzzle-join/ui/PuzzleJoinPage/PuzzleJoinPage.module.css";
-import { useLocale } from "#/shared/lib/locale.ts";
+import { pathIn, useLocale } from "#/shared/lib/locale.ts";
 import {
   BackButton,
   Button,
@@ -52,7 +52,7 @@ export const PuzzleJoinPage = ({ scanner, numpad, rejection }: PuzzleJoinPagePro
 
   return (
     <>
-      {scan.roomId !== null && <Navigate to={`/puzzles/${scan.roomId}`} replace />}
+      {scan.roomId !== null && <Navigate to={pathIn(locale, `/puzzles/${scan.roomId}`)} replace />}
       <Screen
         heading={<h1>{{ en: "Join a room", ja: "ルームに参加" }[locale]}</h1>}
         back={<BackButton to="/" />}
@@ -221,7 +221,7 @@ export const PuzzleJoinPage = ({ scanner, numpad, rejection }: PuzzleJoinPagePro
                         document.documentElement.dataset.direction = "forward";
                         await (roomId === null
                           ? submit({ code: next }, { method: "post" })
-                          : navigate(`/puzzles/${roomId}`));
+                          : navigate(pathIn(locale, `/puzzles/${roomId}`)));
                       })
                       .catch((error: unknown) => {
                         console.warn("Joining with the room code failed", error);

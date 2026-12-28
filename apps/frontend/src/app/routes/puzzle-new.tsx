@@ -2,7 +2,7 @@ import { data, redirect } from "react-router";
 
 import { createRoom, reportRoomCreated } from "#/entities/puzzle/index.ts";
 import { measureLineSpeed, saveHostSecret } from "#/pages/puzzle-admin/index.ts";
-import { documentLocale, useLocale } from "#/shared/lib/locale.ts";
+import { documentLocale, pathIn, useLocale } from "#/shared/lib/locale.ts";
 import { LoadingScreen } from "#/shared/ui/index.ts";
 import { outdatedPlatform, UpdateRequired } from "#/widgets/update-required/index.ts";
 
@@ -25,7 +25,7 @@ export const clientLoader = async () => {
   reportRoomCreated(room);
   saveHostSecret(room.roomId, room.secret);
   measureLineSpeed().catch(() => {});
-  return redirect(`/puzzles/${room.roomId}/admin`);
+  return redirect(pathIn(documentLocale(), `/puzzles/${room.roomId}/admin`));
 };
 
 export const HydrateFallback = () => (

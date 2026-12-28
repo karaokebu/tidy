@@ -5,6 +5,7 @@ import { roomIdFromJoinText } from "#/pages/puzzle-join/model/join.ts";
 describe("roomIdFromJoinText", () => {
   it("reads the room from a join URL", () => {
     expect(roomIdFromJoinText("https://example.com/puzzles/0428")).toBe("0428");
+    expect(roomIdFromJoinText("https://example.com/en/puzzles/0428")).toBe("0428");
   });
 
   it("accepts a typed code with spaces", () => {

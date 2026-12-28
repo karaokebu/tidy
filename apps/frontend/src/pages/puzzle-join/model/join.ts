@@ -13,7 +13,7 @@ export type JoinScannerSnapshot = {
 export const roomIdFromJoinText = (text: string) => {
   const trimmed = text.trim().slice(0, 2000);
   const candidate = URL.canParse(trimmed)
-    ? /^\/puzzles\/(?<roomId>[^/]+)\/?$/.exec(new URL(trimmed).pathname)?.groups?.roomId
+    ? /^(?:\/en)?\/puzzles\/(?<roomId>[^/]+)\/?$/.exec(new URL(trimmed).pathname)?.groups?.roomId
     : trimmed.replaceAll(/\s/g, "");
   const roomId = roomIdSchema.safeParse(candidate);
   return roomId.success ? roomId.data : null;

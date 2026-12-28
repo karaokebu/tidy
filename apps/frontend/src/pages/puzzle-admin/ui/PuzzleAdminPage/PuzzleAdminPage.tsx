@@ -24,7 +24,7 @@ import { RoomCode } from "#/pages/puzzle-admin/ui/RoomCode/index.ts";
 import { ShuffleDialog } from "#/pages/puzzle-admin/ui/ShuffleDialog/index.ts";
 import { SolvedResult } from "#/pages/puzzle-admin/ui/SolvedResult/index.ts";
 import { VideoChoices } from "#/pages/puzzle-admin/ui/VideoChoices/index.ts";
-import { useLocale } from "#/shared/lib/locale.ts";
+import { pathIn, useLocale } from "#/shared/lib/locale.ts";
 import {
   BackButton,
   Button,
@@ -64,7 +64,7 @@ export const PuzzleAdminPage = ({
   const locale = useLocale();
   const admin = useDeferredValue(useSyncExternalStore(client.subscribe, client.getSnapshot));
   const publishing = useSyncExternalStore(publisher.subscribe, publisher.getSnapshot);
-  const adminPath = `/puzzles/${roomId}/admin`;
+  const adminPath = pathIn(locale, `/puzzles/${roomId}/admin`);
   const startFormId = useId();
   const addPhoneRef = useRef<HTMLDialogElement>(null);
   const shuffleRef = useRef<HTMLDialogElement>(null);
@@ -111,7 +111,7 @@ export const PuzzleAdminPage = ({
 
   return (
     <>
-      {admin.status === "closed" && <Navigate to="/" replace />}
+      {admin.status === "closed" && <Navigate to={pathIn(locale, "/")} replace />}
       <Screen
         step={view === "media" && mode ? mode : view}
         fit

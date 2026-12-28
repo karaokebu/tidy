@@ -9,15 +9,15 @@ import {
   PuzzleAdminPage,
 } from "#/pages/puzzle-admin/index.ts";
 import { APP_NAME } from "#/shared/config/index.ts";
-import { localeOfMatches, useLocale } from "#/shared/lib/locale.ts";
+import { documentLocale, localeOfPathname, pathIn, useLocale } from "#/shared/lib/locale.ts";
 import { NOINDEX, pageMeta } from "#/shared/lib/page-meta.ts";
 import { platformOf } from "#/shared/lib/platform.ts";
 import { LoadingScreen } from "#/shared/ui/index.ts";
 
 import type { Route } from "./+types/puzzle-admin";
 
-export const meta = ({ matches, params }: Route.MetaArgs) => {
-  const locale = localeOfMatches(matches);
+export const meta = ({ location, params }: Route.MetaArgs) => {
+  const locale = localeOfPathname(location.pathname);
   return [
     ...pageMeta({
       locale,
@@ -39,7 +39,11 @@ export const loader = ({ params, request }: Route.LoaderArgs) => {
   ) {
     throw data("Not found", { status: 404 });
   }
-  return { joinUrl: `${new URL(request.url).origin}/puzzles/${roomId.data}`, roomId: roomId.data };
+  const url = new URL(request.url);
+  return {
+    joinUrl: `${url.origin}${pathIn(localeOfPathname(url.pathname), `/puzzles/${roomId.data}`)}`,
+    roomId: roomId.data,
+  };
 };
 
 export const clientLoader = async ({ params, serverLoader }: Route.ClientLoaderArgs) => {
@@ -48,7 +52,7 @@ export const clientLoader = async ({ params, serverLoader }: Route.ClientLoaderA
     "mediaDevices" in navigator &&
     "getDisplayMedia" in navigator.mediaDevices;
   if (params.mode === "screen" && !screenCapture) {
-    throw redirect(`/puzzles/${params.roomId}/admin`);
+    throw redirect(pathIn(documentLocale(), `/puzzles/${params.roomId}/admin`));
   }
   const loaded = await serverLoader();
   const publisher = createPublishController(loaded.roomId);

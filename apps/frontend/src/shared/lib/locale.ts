@@ -1,12 +1,19 @@
-import { useRouteLoaderData } from "react-router";
-import { z } from "zod";
+import { useLocation } from "react-router";
 
 const LOCALES = ["en", "ja"] as const;
 
 export type Locale = (typeof LOCALES)[number];
 
-export const localeOfRequest = (request: Request): Locale =>
-  (request.headers.get("Accept-Language") ?? "")
+export const localeOfPathname = (pathname: string): Locale =>
+  /^\/en(?:\/|$)/.test(pathname) ? "en" : "ja";
+
+export const pathIn = (locale: Locale, pathname: string) => {
+  const bare = pathname.replace(/^\/en(?=\/|$)/, "") || "/";
+  return locale === "en" ? `/en${bare === "/" ? "" : bare}` : bare;
+};
+
+export const preferredLocaleOf = (request: Request): Locale | null => {
+  const languages = (request.headers.get("Accept-Language") ?? "")
     .slice(0, 1000)
     .split(",")
     .map((entry) => {
@@ -17,23 +24,15 @@ export const localeOfRequest = (request: Request): Locale =>
         quality: weight === undefined ? 1 : Number(weight) || 0,
       };
     })
-    .filter(({ quality }) => quality > 0)
+    .filter(({ language, quality }) => language !== "" && language !== "*" && quality > 0)
     .toSorted((a, b) => b.quality - a.quality)
-    .map(({ language }) => LOCALES.find((locale) => locale === language))
-    .find((locale) => locale !== undefined) ?? "en";
-
-const rootDataSchema = z.object({ locale: z.enum(LOCALES) });
-
-export const localeOfMatches = (
-  matches: readonly ({ id: string; loaderData: unknown } | undefined)[],
-): Locale =>
-  rootDataSchema.safeParse(matches.find((match) => match?.id === "root")?.loaderData).data
-    ?.locale ?? "en";
+    .map(({ language }) => LOCALES.find((locale) => locale === language));
+  return languages.length === 0 ? null : (languages.find((locale) => locale !== undefined) ?? "en");
+};
 
 export const documentLocale = (): Locale =>
   (typeof document === "undefined"
     ? undefined
-    : LOCALES.find((locale) => locale === document.documentElement.lang)) ?? "en";
+    : LOCALES.find((locale) => locale === document.documentElement.lang)) ?? "ja";
 
-export const useLocale = (): Locale =>
-  useRouteLoaderData<{ locale: Locale }>("root")?.locale ?? "en";
+export const useLocale = (): Locale => localeOfPathname(useLocation().pathname);

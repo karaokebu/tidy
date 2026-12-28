@@ -4,14 +4,14 @@ import { roomIdSchema } from "websocket-contract";
 import { createDebugMonitor, createTileClient, PuzzleTilePage } from "#/pages/puzzle-tile/index.ts";
 import { apiContext } from "#/shared/api/index.ts";
 import { APP_NAME } from "#/shared/config/index.ts";
-import { localeOfMatches, useLocale } from "#/shared/lib/locale.ts";
+import { localeOfPathname, useLocale } from "#/shared/lib/locale.ts";
 import { NOINDEX, pageMeta } from "#/shared/lib/page-meta.ts";
 import { LoadingScreen } from "#/shared/ui/index.ts";
 import { outdatedPlatform, UpdateRequired } from "#/widgets/update-required/index.ts";
 
 import type { Route } from "./+types/puzzle-tile";
 
-export const meta = ({ matches, params }: Route.MetaArgs) => [
+export const meta = ({ location, params }: Route.MetaArgs) => [
   ...pageMeta(
     {
       en: {
@@ -28,7 +28,7 @@ export const meta = ({ matches, params }: Route.MetaArgs) => [
         shareTitle: `${APP_NAME}のルーム${params.roomId}に参加`,
         title: `ルーム${params.roomId} | ${APP_NAME}`,
       },
-    }[localeOfMatches(matches)],
+    }[localeOfPathname(location.pathname)],
   ),
   NOINDEX,
   { content: "yes", name: "mobile-web-app-capable" },
