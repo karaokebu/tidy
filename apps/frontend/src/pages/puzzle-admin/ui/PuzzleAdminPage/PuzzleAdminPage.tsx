@@ -353,7 +353,7 @@ export const PuzzleAdminPage = ({
         inRoom={(view === "playing" || view === "solved") && state ? state.tiles.length : null}
       />
       {debug && <DebugOverlay monitor={debug} />}
-      <BackgroundDialog />
+      {view === "playing" && <BackgroundDialog />}
     </>
   );
 };
