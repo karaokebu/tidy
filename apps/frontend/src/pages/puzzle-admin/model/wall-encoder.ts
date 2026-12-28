@@ -12,6 +12,7 @@ import type { StreamFrame } from "#/shared/lib/moq/index.ts";
 
 type EncodeRequest = {
   image: CanvasImageSource;
+  frameNumber: number | null;
   source: SourceSize;
   capturedAt: number;
   keyFrame: boolean;
@@ -19,7 +20,9 @@ type EncodeRequest = {
 };
 
 type FrameEncoder = {
-  encode: (request: Pick<EncodeRequest, "image" | "capturedAt" | "keyFrame">) => void;
+  encode: (
+    request: Pick<EncodeRequest, "image" | "frameNumber" | "capturedAt" | "keyFrame">,
+  ) => void;
   close: () => void;
 };
 
@@ -59,13 +62,16 @@ const openFrameEncoder = async ({
   const encoder = openVideoEncoder(config, { onError, onFrame });
   encoder.encode(ctx.canvas, 0, true);
   await encoder.flush();
+  let encodedNumber: number | null = null;
 
   return {
     close: encoder.close,
-    encode: ({ image, capturedAt, keyFrame }) => {
-      if (!keyFrame && (encoder.queued() > 2 || !encoder.due(capturedAt))) {
+    encode: ({ image, frameNumber, capturedAt, keyFrame }) => {
+      const unchanged = frameNumber !== null && frameNumber === encodedNumber;
+      if (!keyFrame && (unchanged || encoder.queued() > 2 || !encoder.due(capturedAt))) {
         return;
       }
+      encodedNumber = frameNumber;
       ctx.drawImage(
         image,
         source.x,
@@ -105,7 +111,7 @@ export const createWallEncoder = ({
       active = null;
       pending = null;
     },
-    encode: ({ image, source, capturedAt, keyFrame, recorded }: EncodeRequest) => {
+    encode: ({ image, frameNumber, source, capturedAt, keyFrame, recorded }: EncodeRequest) => {
       const switching = pending?.ready && capturedAt >= pending.switchAt ? pending : null;
       if (switching) {
         active?.encoder?.close();
@@ -137,6 +143,7 @@ export const createWallEncoder = ({
       lastAt = capturedAt;
       active.encoder.encode({
         capturedAt,
+        frameNumber,
         image,
         keyFrame: keyFrame || switching !== null || wasRecorded,
       });

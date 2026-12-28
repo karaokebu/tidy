@@ -7,10 +7,36 @@ export type SourceSize = { width: number; height: number };
 export type VideoCapture = {
   size: () => SourceSize;
   image: CanvasImageSource;
+  frameNumber: () => number | null;
   audible: HTMLMediaElement | null;
   hasLiveSound: () => boolean;
   stop: () => void;
   playback: { toggle: () => Promise<void>; paused: () => boolean; rewind: () => void };
+};
+
+const FRAME_COUNT_TRUSTED_MS = 250;
+
+export const countFrames = (
+  video: Pick<HTMLVideoElement, "requestVideoFrameCallback" | "cancelVideoFrameCallback">,
+  now: () => number = () => performance.now(),
+) => {
+  let count = 0;
+  let countedAt = -Infinity;
+  let handle = 0;
+  const waitForFrame = () => {
+    handle = video.requestVideoFrameCallback(() => {
+      count++;
+      countedAt = now();
+      waitForFrame();
+    });
+  };
+  waitForFrame();
+  return {
+    frameNumber: () => (now() - countedAt <= FRAME_COUNT_TRUSTED_MS ? count : null),
+    stop: () => {
+      video.cancelVideoFrameCallback(handle);
+    },
+  };
 };
 
 export const openDevice = async (
@@ -63,9 +89,11 @@ export const openDevice = async (
     }
   };
   await turnOn();
+  const counter = countFrames(video);
   let size: SourceSize = { height: video.videoHeight, width: video.videoWidth };
   return {
     audible: null,
+    frameNumber: counter.frameNumber,
     hasLiveSound: () => liveSound !== null,
     image: video,
     playback: {
@@ -86,7 +114,10 @@ export const openDevice = async (
       }
       return size;
     },
-    stop: turnOff,
+    stop: () => {
+      counter.stop();
+      turnOff();
+    },
   };
 };
 
@@ -107,8 +138,10 @@ export const openFile = async (file: File): Promise<VideoCapture> => {
     throw error;
   }
   const size = { height: video.videoHeight, width: video.videoWidth };
+  const counter = countFrames(video);
   return {
     audible: video,
+    frameNumber: counter.frameNumber,
     hasLiveSound: () => false,
     image: video,
     playback: {
@@ -126,6 +159,7 @@ export const openFile = async (file: File): Promise<VideoCapture> => {
     },
     size: () => size,
     stop: () => {
+      counter.stop();
       video.pause();
       URL.revokeObjectURL(video.src);
     },
