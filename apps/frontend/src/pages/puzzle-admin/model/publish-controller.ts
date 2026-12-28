@@ -258,6 +258,7 @@ export const createPublishController = (roomId: string) => {
         const player = recorder?.player();
         encoder.encode({
           capturedAt,
+          frameNumber: capture.frameNumber(),
           image: capture.image,
           keyFrame,
           recorded:

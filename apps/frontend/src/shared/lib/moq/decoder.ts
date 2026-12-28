@@ -122,13 +122,10 @@ export const openFrameDecoder = (now: () => number, onError: (error: unknown) =>
       received++;
       bytes += frame.data.byteLength;
       recentLags = [...recentLags.slice(-29), now() - frame.capturedAt];
-      const inserted = insertPending(pending, frame, {
-        playoutTime: playoutTime(),
-        submittedUntil,
-      });
+      const inserted = insertPending(pending, frame, { submittedUntil });
       ({ pending } = inserted);
-      dropped += inserted.dropped ? 1 : 0;
-      waitingForKey ||= inserted.dropped;
+      dropped += inserted.dropped;
+      waitingForKey ||= inserted.broken;
     },
     latest: () => {
       if (decoder.state === "closed") {
