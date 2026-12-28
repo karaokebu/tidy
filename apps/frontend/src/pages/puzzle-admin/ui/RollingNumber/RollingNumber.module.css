@@ -3,6 +3,10 @@
   height: 1lh;
   overflow: clip;
   vertical-align: bottom;
+  color: transparent;
+  background: var(--texture-grain), var(--color-ink-fluid);
+  background-clip: text;
+  background-blend-mode: soft-light;
 }
 
 .reel {
@@ -20,5 +24,12 @@
 @media (prefers-reduced-motion: reduce) {
   .reel {
     transition: none;
+  }
+}
+
+@media (prefers-contrast: more), (forced-colors: active) {
+  .digit {
+    color: var(--color-ink);
+    background: none;
   }
 }
