@@ -22,7 +22,7 @@ import { HelpButton } from "#/widgets/how-to-play/index.ts";
 type PuzzleJoinPageProps = {
   scanner: JoinScanner;
   numpad: boolean;
-  rejection: { rejected: "invalid" | "missing" } | null;
+  rejection: { rejected: "invalid" | "limited" | "missing" } | null;
 };
 
 export const PuzzleJoinPage = ({ scanner, numpad, rejection }: PuzzleJoinPageProps) => {
@@ -185,8 +185,16 @@ export const PuzzleJoinPage = ({ scanner, numpad, rejection }: PuzzleJoinPagePro
             {rejection &&
               !alerted &&
               {
-                en: { invalid: "That code isn't valid", missing: "Wrong number!" },
-                ja: { invalid: "このコードは使用できません", missing: "コードが違います" },
+                en: {
+                  invalid: "That code isn't valid",
+                  limited: "Too many tries. Try again later",
+                  missing: "Wrong number!",
+                },
+                ja: {
+                  invalid: "このコードは使用できません",
+                  limited: "操作が多すぎます。時間をおいてお試しください",
+                  missing: "コードが違います",
+                },
               }[locale][rejection.rejected]}
           </p>
           <dialog ref={padRef} className={styles.pad} aria-labelledby={padTitleId}>
