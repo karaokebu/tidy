@@ -11,6 +11,7 @@ type GlassDialogProps = {
   children?: ReactNode;
   titleClassName?: string;
   titleAction?: ReactNode;
+  actions?: ReactNode;
   describedBy?: string;
   alert?: boolean;
 } & ({ ref: Ref<HTMLDialogElement>; openOnMount?: never } | { ref?: never; openOnMount: true });
@@ -21,6 +22,7 @@ export const GlassDialog = ({
   children,
   titleClassName,
   titleAction,
+  actions,
   describedBy,
   alert = false,
   openOnMount,
@@ -61,15 +63,30 @@ export const GlassDialog = ({
         heading
       )}
       {children}
-      <form method="dialog">
-        <Button
-          type="submit"
-          className={styles.close}
-          aria-label={{ en: "Close", ja: "閉じる" }[locale]}
-        >
-          <XIcon weight="bold" aria-hidden="true" />
-        </Button>
-      </form>
+      {actions === undefined ? (
+        <form method="dialog">
+          <Button
+            type="submit"
+            className={styles.close}
+            aria-label={{ en: "Close", ja: "閉じる" }[locale]}
+          >
+            <XIcon weight="bold" aria-hidden="true" />
+          </Button>
+        </form>
+      ) : (
+        <div className={styles.actions}>
+          <form method="dialog">
+            <Button
+              type="submit"
+              className={styles.closeBeside}
+              aria-label={{ en: "Close", ja: "閉じる" }[locale]}
+            >
+              <XIcon weight="bold" aria-hidden="true" />
+            </Button>
+          </form>
+          {actions}
+        </div>
+      )}
     </dialog>
   );
 };
