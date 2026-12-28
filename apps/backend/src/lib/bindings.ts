@@ -13,6 +13,8 @@ export type AppBindings = {
   PUZZLE_ROOM: {
     getByName: (roomId: string) => PuzzleRoomStub;
   };
+  FEEDBACK_DISCORD_WEBHOOK_URL?: string;
+  FEEDBACK_LIMIT: RateLimiter;
   ROOM_CONNECT_LIMIT: RateLimiter;
   ROOM_CREATE_LIMIT: RateLimiter;
   ROOM_LOOKUP_LIMIT: RateLimiter;

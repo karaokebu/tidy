@@ -15,6 +15,8 @@ const handleRequest = createRequestHandler(
 export default {
   async fetch(request, env, ctx) {
     const bindings: AppBindings = {
+      FEEDBACK_DISCORD_WEBHOOK_URL: env.FEEDBACK_DISCORD_WEBHOOK_URL,
+      FEEDBACK_LIMIT: env.FEEDBACK_LIMIT,
       PUZZLE_ROOM: ctx.exports.PuzzleRoom,
       ROOM_CONNECT_LIMIT: env.ROOM_CONNECT_LIMIT,
       ROOM_CREATE_LIMIT: env.ROOM_CREATE_LIMIT,

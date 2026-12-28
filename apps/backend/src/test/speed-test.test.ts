@@ -13,6 +13,7 @@ const limiter = (success: boolean) => ({
 
 const upload = async (bytes: number, allowed = true) => {
   const env: AppBindings = {
+    FEEDBACK_LIMIT: limiter(true),
     PUZZLE_ROOM: {
       getByName: () => {
         throw new Error("The speed test must not touch a room");
