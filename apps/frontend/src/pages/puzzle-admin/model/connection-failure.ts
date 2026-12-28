@@ -20,12 +20,13 @@ export const startFailure = (error: unknown, { connecting, fromFile }: StartAtte
 };
 
 export const publishFailure = (
-  reason: "layout" | "relay" | "stopped" | "sample" | "source" | "file",
+  reason: "layout" | "relay" | "stopped" | "sample" | "source" | "file" | "prepare",
 ) =>
   ({
     en: {
       file: "Choose a video file",
       layout: "Couldn't switch the layout",
+      prepare: "Couldn't get this video ready. Try a shorter one.",
       relay: "The relay is not set up on this server",
       sample: "Couldn't load the sample video",
       source: "Choose a source video",
@@ -34,6 +35,7 @@ export const publishFailure = (
     ja: {
       file: "動画ファイルを選択してください",
       layout: "レイアウトを切り替えられませんでした",
+      prepare: "この動画の準備ができませんでした。短い動画をお試しください。",
       relay: "このサーバーには配信先が設定されていません",
       sample: "サンプル動画を読み込めませんでした",
       source: "動画を選択してください",

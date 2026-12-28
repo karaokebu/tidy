@@ -10,10 +10,9 @@ type TakeRequest = {
   capturedAt: number;
   mediaAt: number;
   after: number;
-  continuing: boolean;
 };
 
-const SYNC = { joinMs: 40, lostMs: 500, resyncMs: 40 } as const;
+const SYNC = { joinMs: 100, lostMs: 500, resyncMs: 40 } as const;
 
 export const createRecordingPlayer = ({ durationMs, frames, complete }: Recording) => {
   let cursor: { base: number; index: number } | null = null;
@@ -25,10 +24,20 @@ export const createRecordingPlayer = ({ durationMs, frames, complete }: Recordin
 
   return {
     take: (request: TakeRequest): EncodedFrame[] | null => {
-      const { capturedAt, mediaAt, after, continuing } = request;
+      const { capturedAt, mediaAt, after } = request;
       const recorded = frames();
-      if (!continuing || (cursor && Math.abs(leadOver(cursor.base, request)) > SYNC.lostMs)) {
-        cursor = null;
+      if (cursor && Math.abs(leadOver(cursor.base, request)) > SYNC.lostMs) {
+        const index = cursor.index === recorded.length && complete() ? 0 : cursor.index;
+        const next = recorded.at(index);
+        const ahead = next ? next.capturedAt - mediaAt : Infinity;
+        const nearest = ahead - Math.round(ahead / durationMs) * durationMs;
+        cursor =
+          next && Math.abs(nearest) <= SYNC.lostMs
+            ? {
+                base: Math.max(capturedAt + nearest, after + 1) - next.capturedAt,
+                index,
+              }
+            : null;
       }
       if (!cursor) {
         const index = recorded.findIndex(

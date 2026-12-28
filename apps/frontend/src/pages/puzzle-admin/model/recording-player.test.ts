@@ -19,10 +19,8 @@ const startPlaying = (recorded: number, complete = true) => {
     frames: () => video(recorded),
   });
   let after = 0;
-  let continuing = false;
-  const take = (capturedAt: number, mediaAt: number, resume = continuing) => {
-    const taken = player.take({ after, capturedAt, continuing: resume, mediaAt });
-    continuing = taken !== null;
+  const take = (capturedAt: number, mediaAt: number) => {
+    const taken = player.take({ after, capturedAt, mediaAt });
     after = taken?.at(-1)?.capturedAt ?? after;
     return taken?.map((frame) => [frame.capturedAt, frame.data[0]]) ?? null;
   };
@@ -41,6 +39,11 @@ describe("createRecordingPlayer", () => {
     ]);
   });
 
+  it("joins a key frame that the video passed a moment ago", () => {
+    const at = startPlaying(3000);
+    expect(at(10_080, 80)).toEqual([[10_000, 0]]);
+  });
+
   it("carries on from the first frame when the video loops", () => {
     const at = startPlaying(3000);
     at(12_000, 2000);
@@ -53,7 +56,7 @@ describe("createRecordingPlayer", () => {
     ]);
   });
 
-  it("hands over to live encoding where the recording has not got to yet", () => {
+  it("sends nothing where the recording has not got to yet", () => {
     const at = startPlaying(2000, false);
     at(11_000, 1000);
     at(11_400, 1400);
@@ -72,12 +75,31 @@ describe("createRecordingPlayer", () => {
     expect(at(11_100, 1000)).toEqual([[11_100, 10]]);
   });
 
-  it("lets go when the video jumps, and after live frames were sent in between", () => {
+  it("lets go when the video jumps, and joins again at a key frame", () => {
     const at = startPlaying(3000);
     at(10_000, 0);
     expect(at(10_100, 1500)).toBeNull();
     expect(at(10_600, 2000)).toEqual([[10_600, 20]]);
-    expect(at(10_700, 2100, false)).toBeNull();
+  });
+
+  it("carries on from where it paused without waiting for a key frame", () => {
+    const at = startPlaying(3000);
+    at(10_000, 0);
+    expect(at(10_450, 450)).toEqual([
+      [10_100, 1],
+      [10_200, 2],
+      [10_300, 3],
+      [10_400, 4],
+    ]);
+    expect(at(15_460, 460)).toEqual([]);
+    expect(at(15_560, 560)).toEqual([[15_500, 5]]);
+  });
+
+  it("carries on across the loop after a pause at the end of the video", () => {
+    const at = startPlaying(3000);
+    at(12_000, 2000);
+    at(12_950, 2950);
+    expect(at(20_010, 10)).toEqual([[20_000, 0]]);
   });
 
   it("never sends a frame at or before the last one", () => {
@@ -89,7 +111,6 @@ describe("createRecordingPlayer", () => {
     const taken = player.take({
       after: 11_020,
       capturedAt: 11_030,
-      continuing: false,
       mediaAt: 1030,
     });
     expect(taken?.map((frame) => frame.capturedAt)).toEqual([11_021]);

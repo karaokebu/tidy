@@ -10,19 +10,23 @@ import type { RecordingPlayer } from "#/pages/puzzle-admin/model/recording-playe
 import type { SourceSize } from "#/pages/puzzle-admin/model/video-capture.ts";
 import type { StreamFrame } from "#/shared/lib/moq/index.ts";
 
-type EncodeRequest = {
+type LiveFrame = {
   image: CanvasImageSource;
   frameNumber: number | null;
   source: SourceSize;
   capturedAt: number;
   keyFrame: boolean;
-  recorded: { player: RecordingPlayer; mediaAt: number } | null;
+};
+
+type RecordedFrame = {
+  player: RecordingPlayer;
+  mediaAt: number;
+  source: SourceSize;
+  capturedAt: number;
 };
 
 type FrameEncoder = {
-  encode: (
-    request: Pick<EncodeRequest, "image" | "frameNumber" | "capturedAt" | "keyFrame">,
-  ) => void;
+  encode: (request: Omit<LiveFrame, "source">) => void;
   close: () => void;
 };
 
@@ -35,7 +39,8 @@ type Layout = {
   ready: boolean;
 };
 
-type WallEncoderOptions = {
+type WallStreamOptions = {
+  encodes: boolean;
   frameRate: number;
   bitsPerPixel: number;
   onFrame: (frame: StreamFrame) => void;
@@ -88,20 +93,33 @@ const openFrameEncoder = async ({
   };
 };
 
-export const createWallEncoder = ({
+export const createWallStream = ({
+  encodes,
   frameRate,
   bitsPerPixel,
   onFrame,
   onSwitch,
   onError,
-}: WallEncoderOptions) => {
+}: WallStreamOptions) => {
   let active: Layout | null = null;
   let pending: Layout | null = null;
-  let liveFrom = 0;
   let lastAt = 0;
 
   const send = ({ capturedAt, data, setup }: EncodedFrame, { layoutVersion }: Layout) => {
-    onFrame({ capturedAt, data, setup: setup && { ...setup, layoutVersion } });
+    lastAt = capturedAt;
+    onFrame({ capturedAt, data, layoutVersion, setup });
+  };
+
+  const follow = (capturedAt: number, source: SourceSize) => {
+    const switching = pending?.ready && capturedAt >= pending.switchAt ? pending : null;
+    if (switching) {
+      active?.encoder?.close();
+      active = switching;
+      pending = null;
+      onSwitch(switching.tiles);
+    }
+    const shown = active?.source === source && active.tiles.length > 0 ? active : null;
+    return { layout: shown, switched: switching !== null };
   };
 
   return {
@@ -111,42 +129,9 @@ export const createWallEncoder = ({
       active = null;
       pending = null;
     },
-    encode: ({ image, frameNumber, source, capturedAt, keyFrame, recorded }: EncodeRequest) => {
-      const switching = pending?.ready && capturedAt >= pending.switchAt ? pending : null;
-      if (switching) {
-        active?.encoder?.close();
-        active = switching;
-        pending = null;
-        onSwitch(switching.tiles);
-      }
-      if (!active?.encoder || active.source !== source) {
-        return;
-      }
-      const wasRecorded = liveFrom === Infinity;
-      const frames = recorded?.player.take({
-        after: lastAt,
-        capturedAt,
-        continuing: wasRecorded && !switching,
-        mediaAt: recorded.mediaAt,
-      });
-      if (frames) {
-        liveFrom = Infinity;
-        for (const frame of frames) {
-          lastAt = frame.capturedAt;
-          send(frame, active);
-        }
-        return;
-      }
-      if (wasRecorded) {
-        liveFrom = capturedAt;
-      }
-      lastAt = capturedAt;
-      active.encoder.encode({
-        capturedAt,
-        frameNumber,
-        image,
-        keyFrame: keyFrame || switching !== null || wasRecorded,
-      });
+    encode: ({ source, keyFrame, ...frame }: LiveFrame) => {
+      const { layout, switched } = follow(frame.capturedAt, source);
+      layout?.encoder?.encode({ ...frame, keyFrame: keyFrame || switched });
     },
     prepare: async (
       { layoutVersion, switchAt, tiles }: StreamPlan,
@@ -164,18 +149,19 @@ export const createWallEncoder = ({
       };
       pending?.encoder?.close();
       pending = layout;
-      const encoder = wall
-        ? await openFrameEncoder({
-            bitsPerPixel,
-            onError,
-            onFrame: (frame) => {
-              if (active === layout && frame.capturedAt > liveFrom - 1) {
-                send(frame, layout);
-              }
-            },
-            wall,
-          })
-        : null;
+      const encoder =
+        wall && encodes
+          ? await openFrameEncoder({
+              bitsPerPixel,
+              onError,
+              onFrame: (frame) => {
+                if (active === layout) {
+                  send(frame, layout);
+                }
+              },
+              wall,
+            })
+          : null;
       if (pending !== layout) {
         encoder?.close();
         return false;
@@ -184,7 +170,16 @@ export const createWallEncoder = ({
       layout.ready = true;
       return true;
     },
+    replay: ({ player, mediaAt, source, capturedAt }: RecordedFrame) => {
+      const { layout } = follow(capturedAt, source);
+      if (!layout) {
+        return;
+      }
+      for (const frame of player.take({ after: lastAt, capturedAt, mediaAt }) ?? []) {
+        send(frame, layout);
+      }
+    },
   };
 };
 
-export type WallEncoder = ReturnType<typeof createWallEncoder>;
+export type WallStream = ReturnType<typeof createWallStream>;

@@ -5,6 +5,7 @@ import {
   openPuzzleSocket,
   reportPlayProgress,
 } from "#/entities/puzzle/index.ts";
+import { publishFailure } from "#/pages/puzzle-admin/model/connection-failure.ts";
 import { lineSpeed } from "#/pages/puzzle-admin/model/line-speed.ts";
 import { carries2K } from "#/pages/puzzle-admin/model/video-quality.ts";
 import { documentLocale } from "#/shared/lib/locale.ts";
@@ -34,7 +35,12 @@ export const readHostSecret = (roomId: string) =>
 
 export const createAdminClient = (
   roomId: string,
-  { getSnapshot: getPublishing, lowerQuality, start: startVideo }: PublishController,
+  {
+    getSnapshot: getPublishing,
+    lowerQuality,
+    start: startVideo,
+    subscribe: subscribePublishing,
+  }: PublishController,
 ) => {
   const secret = readHostSecret(roomId);
   let socket: RealtimeSocket<PuzzleClientMessage> | null = null;
@@ -51,6 +57,28 @@ export const createAdminClient = (
     }
     socket?.send({ mediaAspect: size.width / size.height, type: "start" });
     return "";
+  };
+
+  const waitForVideo = async () => {
+    const preparing = () => {
+      const { kind, prepared, status } = getPublishing();
+      return kind === "file" && !prepared && status === "live";
+    };
+    let stopWaiting: (() => void) | null = null;
+    await new Promise<void>((resolve) => {
+      const settle = () => {
+        if (!preparing()) {
+          stopWaiting?.();
+          resolve();
+        }
+      };
+      stopWaiting = subscribePublishing(settle);
+      settle();
+    });
+    const { kind, prepared, status, message } = getPublishing();
+    return kind !== "file" || (prepared && status === "live")
+      ? ""
+      : message || publishFailure("stopped");
   };
 
   const fitQualityToLine = () => {
@@ -78,7 +106,7 @@ export const createAdminClient = (
     },
     start,
     startWithVideo: async (form: FormData) => {
-      const failure = await startVideo(form);
+      const failure = (await startVideo(form)) || (await waitForVideo());
       return failure || start();
     },
     subscribe: store.subscribeWith(() => {

@@ -99,6 +99,7 @@ export const PuzzleAdminPage = ({
             : "media"
       : phase;
   const videoRound = (view === "playing" || view === "solved") && source === "file";
+  const prepared = source !== "file" || publishing.prepared;
   const shuffleReady = canStart && live;
   const sourceLost = view === "playing" && !live;
   const placedIds = state?.puzzle?.placements.map((p) => p.id) ?? [];
@@ -198,7 +199,7 @@ export const PuzzleAdminPage = ({
                     type="submit"
                     form={startFormId}
                     variant="primary"
-                    pending={starting}
+                    pending={starting || !prepared}
                     icon={<PlayIcon weight="bold" aria-hidden="true" />}
                   >
                     {{ en: "Let's play!", ja: "スタート" }[locale]}
@@ -326,7 +327,7 @@ export const PuzzleAdminPage = ({
                 }[locale]
               }
               startAction={startAction}
-              starting={starting}
+              starting={starting || !prepared}
               ready={shuffleReady}
               message={startMessage}
             >
