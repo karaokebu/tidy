@@ -7,6 +7,7 @@ import {
   createPublishController,
   MEDIA_MODES,
   PuzzleAdminPage,
+  takePhoneHostWarning,
 } from "#/pages/puzzle-admin/index.ts";
 import { APP_NAME } from "#/shared/config/index.ts";
 import { documentLocale, localeOfPathname, pathIn, useLocale } from "#/shared/lib/locale.ts";
@@ -61,6 +62,7 @@ export const clientLoader = async ({ params, serverLoader }: Route.ClientLoaderA
     ...loaded,
     client,
     debug: import.meta.env.KARAOKEBU_DEBUG === true ? createDebugMonitor(client, publisher) : null,
+    phoneHostWarning: takePhoneHostWarning(loaded.roomId),
     publisher,
     screenCapture,
   };

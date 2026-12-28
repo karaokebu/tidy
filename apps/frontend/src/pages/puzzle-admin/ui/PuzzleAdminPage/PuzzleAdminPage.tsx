@@ -18,6 +18,7 @@ import { ConnectionStatus } from "#/pages/puzzle-admin/ui/ConnectionStatus/index
 import { DevicePanel } from "#/pages/puzzle-admin/ui/DevicePanel/index.ts";
 import { KindChoices } from "#/pages/puzzle-admin/ui/KindChoices/index.ts";
 import { LiveSource } from "#/pages/puzzle-admin/ui/LiveSource/index.ts";
+import { PhoneHostDialog } from "#/pages/puzzle-admin/ui/PhoneHostDialog/index.ts";
 import styles from "#/pages/puzzle-admin/ui/PuzzleAdminPage/PuzzleAdminPage.module.css";
 import { QrCode } from "#/pages/puzzle-admin/ui/QrCode/index.ts";
 import { RoomCode } from "#/pages/puzzle-admin/ui/RoomCode/index.ts";
@@ -50,6 +51,7 @@ type PuzzleAdminPageProps = {
   chosenMode: (typeof MEDIA_MODES)[number] | null;
   gathering: boolean;
   screenCapture: boolean;
+  phoneHostWarning: boolean;
 };
 
 export const PuzzleAdminPage = ({
@@ -61,6 +63,7 @@ export const PuzzleAdminPage = ({
   chosenMode: mode,
   gathering,
   screenCapture,
+  phoneHostWarning,
 }: PuzzleAdminPageProps) => {
   const locale = useLocale();
   const admin = useDeferredValue(useSyncExternalStore(client.subscribe, client.getSnapshot));
@@ -356,6 +359,7 @@ export const PuzzleAdminPage = ({
       />
       {debug && <DebugOverlay monitor={debug} />}
       {view === "playing" && <BackgroundDialog />}
+      {phoneHostWarning && <PhoneHostDialog />}
     </>
   );
 };
