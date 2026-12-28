@@ -12,6 +12,7 @@ const allow = async () => {
 const bindings = (taken: (roomId: string) => boolean) => {
   const opened: { roomId: string; roomKey: string; roomSession: string; secret: string }[] = [];
   const env: AppBindings = {
+    FEEDBACK_LIMIT: { limit: allow },
     PUZZLE_ROOM: {
       getByName: (roomId) => ({
         fetch: async () => {

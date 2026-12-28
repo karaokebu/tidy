@@ -12,6 +12,11 @@ export default defineConfig(() => ({
     domains: [isProduction ? "tidy.stream" : "dev.tidy.stream"],
     entrypoint,
     env: {
+      FEEDBACK_DISCORD_WEBHOOK_URL: bindings.secret(),
+      FEEDBACK_LIMIT: bindings.rateLimit({
+        namespace: isProduction ? "1009" : "1010",
+        simple: { limit: 5, period: 60 },
+      }),
       MOQ_CAT_SIGNING_KEY: bindings.secret(),
       MOQ_RELAY_ID: bindings.secret(),
       MOQ_RELAY_PUBLISH_TOKEN: bindings.secret(),

@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import styles from "#/shared/ui/VisuallyHidden/VisuallyHidden.module.css";
 
 type VisuallyHiddenProps = {
-  as?: "h1" | "p" | "span";
+  as?: "h1" | "legend" | "p" | "span";
   children: ReactNode;
 };
 

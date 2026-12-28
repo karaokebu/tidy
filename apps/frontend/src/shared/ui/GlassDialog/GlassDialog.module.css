@@ -59,6 +59,31 @@ button.close {
   translate: -50% 0;
 }
 
+.dialog:has(.actions) {
+  padding-bottom: calc(6rem + env(safe-area-inset-bottom));
+}
+
+.actions {
+  position: fixed;
+  right: 0;
+  bottom: calc(1.5rem + env(safe-area-inset-bottom));
+  left: 0;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.75rem;
+  width: 100%;
+  max-width: 30rem;
+  padding: 0 calc(1.25rem + env(safe-area-inset-right)) 0 calc(1.25rem + env(safe-area-inset-left));
+  margin: 0 auto;
+}
+
+button.closeBeside {
+  width: 3rem;
+  min-height: 3rem;
+  padding: 0;
+}
+
 .header {
   display: flex;
   gap: 1rem;

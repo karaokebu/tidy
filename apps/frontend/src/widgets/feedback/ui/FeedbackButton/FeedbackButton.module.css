@@ -1,0 +1,159 @@
+button.open {
+  width: 2.5rem;
+  min-height: 2.5rem;
+  padding: 0;
+  margin-left: auto;
+  border-radius: 50%;
+}
+
+.body {
+  display: grid;
+  width: min(27.5rem, 100vw - 3rem);
+}
+
+.form,
+.sent {
+  grid-area: 1 / 1;
+}
+
+.form {
+  display: grid;
+  gap: 0.75rem;
+  text-align: left;
+}
+
+.form[data-sent] {
+  visibility: hidden;
+}
+
+.kinds {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.25rem;
+  min-width: 0;
+  padding: 0.25rem;
+  margin: 0;
+  background: var(--color-well);
+  border: 0;
+  border-radius: var(--radius-m);
+  box-shadow: var(--shadow-well);
+}
+
+.kind {
+  position: relative;
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.5rem;
+  font-weight: 700;
+  cursor: pointer;
+  border: 2px solid transparent;
+  border-radius: 0.75rem;
+}
+
+.kind:has(:checked) {
+  color: var(--color-on-surface);
+  background: var(--gradient-clay);
+  box-shadow: var(--shadow-clay);
+}
+
+.kind:has(:focus-visible) {
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: 3px;
+}
+
+.kind svg {
+  flex-shrink: 0;
+  width: 1.25em;
+  height: 1.25em;
+}
+
+.radio {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  cursor: pointer;
+  opacity: 0;
+}
+
+.label {
+  font-size: var(--font-size-s);
+  font-weight: 700;
+}
+
+.message {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.75rem 1rem;
+  font: inherit;
+  color: var(--color-ink);
+  resize: none;
+  background: var(--color-well);
+  border: 2px solid transparent;
+  border-radius: var(--radius-m);
+  box-shadow: var(--shadow-well);
+}
+
+.message:focus-visible {
+  outline: none;
+  box-shadow:
+    var(--shadow-well),
+    0 0 0 2px var(--color-focus-ring);
+}
+
+.message[aria-invalid="true"] {
+  box-shadow:
+    var(--shadow-well),
+    0 0 0 2px var(--color-danger);
+}
+
+.error {
+  box-sizing: border-box;
+  visibility: hidden;
+  justify-self: center;
+  min-height: 1.75rem;
+  padding: 0.125rem 0.75rem;
+  margin: 0;
+  font-size: var(--font-size-s);
+  font-weight: 700;
+  white-space: nowrap;
+  background: var(--color-danger);
+  border-radius: var(--radius-m);
+  opacity: 0;
+  transition:
+    opacity 0.2s,
+    visibility 0.2s;
+}
+
+.error[data-shown] {
+  visibility: visible;
+  opacity: 1;
+}
+
+.sent {
+  display: grid;
+  place-items: center;
+  margin: 0;
+}
+
+.sent:focus-visible {
+  outline: none;
+}
+
+@media (forced-colors: active) {
+  .kinds,
+  .message {
+    border: 2px solid CanvasText;
+  }
+
+  .kind:has(:checked) {
+    border-color: Highlight;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .error {
+    transition: none;
+  }
+}

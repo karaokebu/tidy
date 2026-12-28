@@ -25,6 +25,7 @@ import {
   Spinner,
   VisuallyHidden,
 } from "#/shared/ui/index.ts";
+import { FeedbackButton } from "#/widgets/feedback/index.ts";
 import { HowToPlay } from "#/widgets/how-to-play/index.ts";
 
 import type { DebugMonitor } from "#/pages/puzzle-tile/model/debug-stats.ts";
@@ -62,6 +63,7 @@ export const PuzzleTilePage = ({ roomId, client, debug }: PuzzleTilePageProps) =
         <Screen
           step={step}
           back={<BackButton to="/puzzles/join" />}
+          status={!refused && <FeedbackButton />}
           heading={
             <>
               <VisuallyHidden as="h1">
