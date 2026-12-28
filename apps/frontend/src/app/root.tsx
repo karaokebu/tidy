@@ -24,7 +24,7 @@ import ogImageUrl from "#/app/og-image.png";
 import { ErrorPage } from "#/pages/error/index.ts";
 import { APP_NAME } from "#/shared/config/index.ts";
 import { lightDismiss } from "#/shared/lib/interaction.ts";
-import { localeOfRequest, useLocale } from "#/shared/lib/locale.ts";
+import { localeOfPathname, pathIn, preferredLocaleOf, useLocale } from "#/shared/lib/locale.ts";
 import { FluidBackdrop } from "#/shared/ui/index.ts";
 import {
   inAppBrowserOf,
@@ -54,7 +54,13 @@ export const loader = ({ request }: Route.LoaderArgs) => {
   if (inAppBrowser?.app === "line" && !url.searchParams.has("openExternalBrowser")) {
     throw redirect(lineExternalUrl(url).href);
   }
-  return { inAppBrowser, locale: localeOfRequest(request), origin: url.origin };
+  const preferred = preferredLocaleOf(request);
+  if (preferred !== null && preferred !== localeOfPathname(url.pathname)) {
+    throw redirect(`${pathIn(preferred, url.pathname)}${url.search}`, {
+      headers: { Vary: "Accept-Language" },
+    });
+  }
+  return { inAppBrowser, origin: url.origin };
 };
 
 export const headers = () => ({ Vary: "Accept-Language" });
@@ -73,9 +79,12 @@ export const Layout = ({ children }: { children: React.ReactNode }) => {
         <meta property="og:site_name" content={APP_NAME} />
         <meta property="og:type" content="website" />
         <meta property="og:locale" content={{ en: "en_US", ja: "ja_JP" }[locale]} />
+        <meta property="og:locale:alternate" content={{ en: "ja_JP", ja: "en_US" }[locale]} />
         {origin !== undefined && (
           <>
             <meta property="og:url" content={`${origin}${pathname}`} />
+            <link rel="alternate" hrefLang="ja" href={`${origin}${pathIn("ja", pathname)}`} />
+            <link rel="alternate" hrefLang="en" href={`${origin}${pathIn("en", pathname)}`} />
             <meta property="og:image" content={`${origin}${ogImageUrl}`} />
             <meta property="og:image:type" content="image/png" />
             <meta property="og:image:width" content="1200" />

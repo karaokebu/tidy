@@ -2,6 +2,7 @@ import type { ComponentProps, ReactNode } from "react";
 
 import { Link, useNavigation } from "react-router";
 
+import { pathIn, useLocale } from "#/shared/lib/locale.ts";
 import styles from "#/shared/ui/Button/Button.module.css";
 import { Spinner } from "#/shared/ui/Spinner/index.ts";
 import { Tooltip } from "#/shared/ui/Tooltip/index.ts";
@@ -33,6 +34,8 @@ export const Button = ({
   ...props
 }: ButtonProps) => {
   const navigation = useNavigation();
+  const locale = useLocale();
+  const href = to === undefined ? undefined : pathIn(locale, to);
   const base = variant === "primary" ? styles.primary : styles.button;
   const classes = [base, size === "compact" && styles.compact, className].filter(Boolean).join(" ");
   const content = (
@@ -46,7 +49,7 @@ export const Button = ({
   );
 
   const control =
-    to === undefined ? (
+    href === undefined ? (
       <button
         aria-label={tooltip}
         {...props}
@@ -65,11 +68,11 @@ export const Button = ({
       </button>
     ) : (
       <Link
-        to={to}
+        to={href}
         aria-label={tooltip}
         prefetch="intent"
         className={classes}
-        aria-busy={navigation.location?.pathname === to || undefined}
+        aria-busy={navigation.location?.pathname === href || undefined}
         onClick={() => {
           document.documentElement.dataset.direction = direction ?? "forward";
         }}

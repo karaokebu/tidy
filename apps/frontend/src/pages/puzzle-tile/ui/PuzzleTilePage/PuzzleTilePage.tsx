@@ -104,7 +104,7 @@ export const PuzzleTilePage = ({ roomId, client, debug }: PuzzleTilePageProps) =
                         replaced: "別のタブで開いています",
                       }[tile.status],
                       fullscreen: "全画面表示にして開始",
-                      guide: "映像を合わせて、つまむ",
+                      guide: "映像を合わせてピンチ",
                       ready:
                         phase === "lobby"
                           ? "準備完了！"

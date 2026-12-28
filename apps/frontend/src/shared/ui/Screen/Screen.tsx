@@ -4,7 +4,7 @@ import { Link } from "react-router";
 
 import { APP_NAME } from "#/shared/config/index.ts";
 import { restoreFocus } from "#/shared/lib/interaction.ts";
-import { useLocale } from "#/shared/lib/locale.ts";
+import { pathIn, useLocale } from "#/shared/lib/locale.ts";
 import { Ink } from "#/shared/ui/Ink/index.ts";
 import { Logo } from "#/shared/ui/Logo/index.ts";
 import styles from "#/shared/ui/Screen/Screen.module.css";
@@ -43,7 +43,7 @@ export const Screen = ({
       <header className={styles.header}>
         {brand && (
           <Link
-            to="/"
+            to={pathIn(locale, "/")}
             className={styles.brand}
             aria-label={{ en: `${APP_NAME} home`, ja: `${APP_NAME}のトップ` }[locale]}
             onClick={() => {

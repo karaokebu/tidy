@@ -15,6 +15,7 @@
   overflow-y: auto;
   color: var(--color-ink);
   text-align: center;
+  text-wrap: balance;
   background: var(--dialog-tint, var(--color-well));
   border: 0;
   opacity: 0;

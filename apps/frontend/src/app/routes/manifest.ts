@@ -1,12 +1,12 @@
 import icon192Url from "#/app/app-icon-192.png";
 import icon512Url from "#/app/app-icon-512.png";
 import { APP_DESCRIPTION, APP_NAME } from "#/shared/config/index.ts";
-import { localeOfRequest } from "#/shared/lib/locale.ts";
+import { preferredLocaleOf } from "#/shared/lib/locale.ts";
 
 import type { Route } from "./+types/manifest";
 
 export const loader = ({ request }: Route.LoaderArgs) => {
-  const locale = localeOfRequest(request);
+  const locale = preferredLocaleOf(request) ?? "ja";
   return Response.json(
     {
       background_color: "#07122b",
