@@ -3,6 +3,7 @@ import { useActionState } from "react";
 import { CheckIcon, CopyIcon } from "@phosphor-icons/react";
 
 import styles from "#/pages/puzzle-admin/ui/RoomCode/RoomCode.module.css";
+import { useLocale } from "#/shared/lib/locale.ts";
 import { Ink, LiveStatus, VisuallyHidden } from "#/shared/ui/index.ts";
 
 type RoomCodeProps = {
@@ -11,6 +12,7 @@ type RoomCodeProps = {
 };
 
 export const RoomCode = ({ roomId, surface = "backdrop" }: RoomCodeProps) => {
+  const locale = useLocale();
   const [copy, copyAction] = useActionState(
     async (previous: { count: number; copied: boolean }) => {
       try {
@@ -28,7 +30,12 @@ export const RoomCode = ({ roomId, surface = "backdrop" }: RoomCodeProps) => {
       <button
         type="submit"
         className={styles.code}
-        aria-label={`Copy room code ${roomId.toUpperCase()}`}
+        aria-label={
+          {
+            en: `Copy room code ${roomId.toUpperCase()}`,
+            ja: `ルームコード${roomId.toUpperCase()}をコピー`,
+          }[locale]
+        }
       >
         {surface === "glass" ? (
           <span className={styles.letters}>{roomId}</span>
@@ -44,7 +51,11 @@ export const RoomCode = ({ roomId, surface = "backdrop" }: RoomCodeProps) => {
       </button>
       <LiveStatus className={styles.status}>
         <VisuallyHidden>
-          {copy.count > 0 && (copy.copied ? "Copied" : "Couldn't copy")}
+          {copy.count > 0 &&
+            {
+              en: copy.copied ? "Copied" : "Couldn't copy",
+              ja: copy.copied ? "コピーしました" : "コピーできませんでした",
+            }[locale]}
         </VisuallyHidden>
       </LiveStatus>
     </form>

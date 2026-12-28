@@ -11,6 +11,7 @@ import {
 import { BankCardIcon } from "#/pages/puzzle-tile/ui/BankCardIcon/index.ts";
 import styles from "#/pages/puzzle-tile/ui/CardCalibration/CardCalibration.module.css";
 import { holdToRepeat } from "#/shared/lib/interaction.ts";
+import { useLocale } from "#/shared/lib/locale.ts";
 import { Button } from "#/shared/ui/index.ts";
 
 type CardCalibrationProps = {
@@ -20,6 +21,7 @@ type CardCalibrationProps = {
 };
 
 export const CardCalibration = ({ formId, initialWidthPx, onConfirm }: CardCalibrationProps) => {
+  const locale = useLocale();
   const [widthPx, setWidthPx] = useState(() => clampCardWidth(initialWidthPx, window.innerWidth));
   const stage = useRef<HTMLDivElement>(null);
   const drag = useRef<{ pointerId: number; x: number } | null>(null);
@@ -35,7 +37,7 @@ export const CardCalibration = ({ formId, initialWidthPx, onConfirm }: CardCalib
         <Button
           ref={holdToRepeat}
           className={styles.step}
-          aria-label="Narrower"
+          aria-label={{ en: "Narrower", ja: "狭くする" }[locale]}
           onClick={() => {
             const maxPx = stage.current?.clientWidth ?? window.innerWidth;
             setWidthPx((current) => clampCardWidth(current - 1, maxPx));
@@ -47,7 +49,7 @@ export const CardCalibration = ({ formId, initialWidthPx, onConfirm }: CardCalib
           className={styles.ruler}
           role="slider"
           tabIndex={0}
-          aria-label="Card width"
+          aria-label={{ en: "Card width", ja: "カードの幅" }[locale]}
           aria-valuemin={CARD_WIDTH_MIN_PX}
           aria-valuemax={Math.max(Math.round(window.innerWidth), CARD_WIDTH_MIN_PX)}
           aria-valuenow={Math.round(widthPx)}
@@ -90,7 +92,7 @@ export const CardCalibration = ({ formId, initialWidthPx, onConfirm }: CardCalib
         <Button
           ref={holdToRepeat}
           className={styles.step}
-          aria-label="Wider"
+          aria-label={{ en: "Wider", ja: "広くする" }[locale]}
           onClick={() => {
             const maxPx = stage.current?.clientWidth ?? window.innerWidth;
             setWidthPx((current) => clampCardWidth(current + 1, maxPx));

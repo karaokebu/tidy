@@ -3,6 +3,7 @@ import { useId, type ReactNode, type Ref } from "react";
 import { ShuffleIcon } from "@phosphor-icons/react";
 
 import styles from "#/pages/puzzle-admin/ui/ShuffleDialog/ShuffleDialog.module.css";
+import { useLocale } from "#/shared/lib/locale.ts";
 import { Button, GlassDialog } from "#/shared/ui/index.ts";
 
 type ShuffleDialogProps = {
@@ -24,6 +25,7 @@ export const ShuffleDialog = ({
   message,
   children,
 }: ShuffleDialogProps) => {
+  const locale = useLocale();
   const otherId = useId();
 
   return (
@@ -36,14 +38,14 @@ export const ShuffleDialog = ({
             pending={starting}
             icon={<ShuffleIcon weight="bold" aria-hidden="true" />}
           >
-            Shuffle
+            {{ en: "Shuffle", ja: "シャッフル" }[locale]}
           </Button>
         )}
       </form>
       {message !== "" && <p role="alert">{message}</p>}
       <div role="group" aria-labelledby={otherId} className={styles.other}>
         <p id={otherId} className={styles.otherLabel}>
-          Or choose another video
+          {{ en: "Or choose another video", ja: "または別の動画を選択" }[locale]}
         </p>
         {children}
       </div>

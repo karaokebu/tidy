@@ -1,12 +1,20 @@
 import { APP_DESCRIPTION } from "#/shared/config/index.ts";
 
+import type { Locale } from "#/shared/lib/locale.ts";
+
 type PageMetaOptions = {
+  locale: Locale;
   description?: string;
   shareTitle?: string;
   title: string;
 };
 
-export const pageMeta = ({ description = APP_DESCRIPTION, shareTitle, title }: PageMetaOptions) => [
+export const pageMeta = ({
+  locale,
+  description = APP_DESCRIPTION[locale],
+  shareTitle,
+  title,
+}: PageMetaOptions) => [
   { title },
   { content: description, name: "description" },
   { content: shareTitle ?? title, property: "og:title" },

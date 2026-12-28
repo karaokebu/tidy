@@ -1,5 +1,6 @@
 import { ArrowSquareOutIcon, CompassIcon } from "@phosphor-icons/react";
 
+import { useLocale } from "#/shared/lib/locale.ts";
 import { DrawnArrow, GlassDialog } from "#/shared/ui/index.ts";
 import {
   externalBrowserHref,
@@ -13,13 +14,14 @@ type OpenInBrowserDialogProps = {
 };
 
 export const OpenInBrowserDialog = ({ browser, url }: OpenInBrowserDialogProps) => {
+  const locale = useLocale();
   const href = externalBrowserHref(browser, url);
   const safari = browser.os === "ios" && browser.app !== "line";
 
   return (
     <GlassDialog
       openOnMount
-      title="Open in your browser"
+      title={{ en: "Open in your browser", ja: "ブラウザで開いてください" }[locale]}
       titleClassName={browser.app === "x" ? styles.pointerTitle : undefined}
     >
       {href !== null && (
@@ -29,7 +31,14 @@ export const OpenInBrowserDialog = ({ browser, url }: OpenInBrowserDialogProps) 
           ) : (
             <ArrowSquareOutIcon weight="bold" aria-hidden="true" />
           )}
-          <span>{safari ? "Open in Safari" : "Open"}</span>
+          <span>
+            {
+              {
+                en: safari ? "Open in Safari" : "Open",
+                ja: safari ? "Safariで開く" : "開く",
+              }[locale]
+            }
+          </span>
         </a>
       )}
       {browser.app === "x" && (

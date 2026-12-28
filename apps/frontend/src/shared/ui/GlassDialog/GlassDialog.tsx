@@ -2,6 +2,7 @@ import { useId, type ReactNode, type Ref } from "react";
 
 import { XIcon } from "@phosphor-icons/react";
 
+import { useLocale } from "#/shared/lib/locale.ts";
 import { Button } from "#/shared/ui/Button/index.ts";
 import styles from "#/shared/ui/GlassDialog/GlassDialog.module.css";
 
@@ -24,6 +25,7 @@ export const GlassDialog = ({
   alert = false,
   openOnMount,
 }: GlassDialogProps) => {
+  const locale = useLocale();
   const titleId = useId();
   const heading = (
     <h2
@@ -60,7 +62,11 @@ export const GlassDialog = ({
       )}
       {children}
       <form method="dialog">
-        <Button type="submit" className={styles.close} aria-label="Close">
+        <Button
+          type="submit"
+          className={styles.close}
+          aria-label={{ en: "Close", ja: "閉じる" }[locale]}
+        >
           <XIcon weight="bold" aria-hidden="true" />
         </Button>
       </form>

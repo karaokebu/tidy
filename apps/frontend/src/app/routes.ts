@@ -10,4 +10,5 @@ export default [
   route("puzzles/join", "routes/puzzle-join.tsx"),
   route("puzzles/:roomId", "routes/puzzle-tile.tsx"),
   route("puzzles/:roomId/admin/:mode?/:step?", "routes/puzzle-admin.tsx"),
+  route("*", "routes/not-found.tsx"),
 ] satisfies RouteConfig;

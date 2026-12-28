@@ -3,6 +3,7 @@ import { useId } from "react";
 import { UploadSimpleIcon } from "@phosphor-icons/react";
 
 import styles from "#/pages/puzzle-admin/ui/UploadErrorDialog/UploadErrorDialog.module.css";
+import { useLocale } from "#/shared/lib/locale.ts";
 import { GlassDialog } from "#/shared/ui/index.ts";
 
 type UploadErrorDialogProps = {
@@ -11,10 +12,16 @@ type UploadErrorDialogProps = {
 };
 
 export const UploadErrorDialog = ({ message, uploadAction }: UploadErrorDialogProps) => {
+  const locale = useLocale();
   const messageId = useId();
 
   return (
-    <GlassDialog openOnMount alert describedBy={messageId} title="Couldn't use that video">
+    <GlassDialog
+      openOnMount
+      alert
+      describedBy={messageId}
+      title={{ en: "Couldn't use that video", ja: "この動画は使用できません" }[locale]}
+    >
       <p id={messageId} className={styles.message}>
         {message}
       </p>
@@ -32,7 +39,7 @@ export const UploadErrorDialog = ({ message, uploadAction }: UploadErrorDialogPr
             }}
           />
           <UploadSimpleIcon weight="bold" aria-hidden="true" />
-          <span>Choose another video</span>
+          <span>{{ en: "Choose another video", ja: "別の動画を選択" }[locale]}</span>
         </label>
       </form>
     </GlassDialog>
