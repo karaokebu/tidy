@@ -47,10 +47,6 @@
   stop-color: var(--color-fluid-b);
 }
 
-.picture {
-  fill: var(--color-ink);
-}
-
 .phone {
   filter: drop-shadow(0 6px 6px var(--color-well));
 }
