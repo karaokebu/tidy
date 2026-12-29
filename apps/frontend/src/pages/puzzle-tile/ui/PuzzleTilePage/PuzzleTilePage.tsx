@@ -98,7 +98,7 @@ export const PuzzleTilePage = ({ roomId, client, debug }: PuzzleTilePageProps) =
                       }[tile.status],
                       fullscreen: "Go full screen to start",
                       guide: "Match up, then pinch",
-                      prepare: "Measure your screen",
+                      prepare: "Get a card ready",
                       ready:
                         phase === "lobby"
                           ? "You're ready!"
@@ -120,7 +120,7 @@ export const PuzzleTilePage = ({ roomId, client, debug }: PuzzleTilePageProps) =
                       }[tile.status],
                       fullscreen: "全画面表示にして開始",
                       guide: "映像を合わせてピンチ",
-                      prepare: "画面サイズをはかります",
+                      prepare: "カードを準備してください",
                       ready:
                         phase === "lobby"
                           ? "準備完了！"
@@ -147,6 +147,7 @@ export const PuzzleTilePage = ({ roomId, client, debug }: PuzzleTilePageProps) =
             ) : step === "prepare" ? (
               <Button
                 variant="primary"
+                direction="forward"
                 icon={<CheckIcon weight="bold" aria-hidden="true" />}
                 onClick={() => {
                   client.chooseSizing("card");
