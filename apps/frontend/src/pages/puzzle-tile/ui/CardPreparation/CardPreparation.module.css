@@ -40,20 +40,8 @@
   rotate: 4deg;
 }
 
-.lead,
-.note {
-  composes: ink from "#/shared/ui/FluidBackdrop/FluidBackdrop.module.css";
-  font-weight: 700;
-}
-
 .lead {
+  composes: ink from "#/shared/ui/FluidBackdrop/FluidBackdrop.module.css";
   font-size: var(--font-size-l);
-}
-
-.note {
-  font-size: var(--font-size-s);
-}
-
-.line {
-  display: block;
+  font-weight: 700;
 }

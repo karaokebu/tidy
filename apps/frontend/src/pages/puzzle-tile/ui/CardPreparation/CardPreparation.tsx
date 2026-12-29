@@ -25,24 +25,7 @@ export const CardPreparation = () => {
         </ViewTransition>
       </div>
       <p className={styles.lead}>
-        <span className={styles.line}>
-          <Ink>
-            {{ en: "A student or transit card…", ja: "学生証や交通系ICカードなど、" }[locale]}
-          </Ink>
-        </span>
-        <span className={styles.line}>
-          <Ink>{{ en: "any one will do", ja: "どれか1枚でOK" }[locale]}</Ink>
-        </span>
-      </p>
-      <p className={styles.note}>
-        <Ink>
-          {
-            {
-              en: "We'll use it to measure your screen",
-              ja: "画面のサイズをはかるために使います",
-            }[locale]
-          }
-        </Ink>
+        <Ink>{{ en: "We'll measure your screen", ja: "画面のサイズをはかります" }[locale]}</Ink>
       </p>
     </div>
   );

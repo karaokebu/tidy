@@ -3,14 +3,30 @@
 }
 
 .card {
+  fill: var(--color-clay-shade);
+}
+
+.panel {
+  fill: var(--color-transit-card);
+  stroke: var(--color-transit-card);
+  stroke-width: 10;
+  stroke-linejoin: round;
+}
+
+.mark {
+  fill: var(--color-transit-card);
+}
+
+.name {
   fill: var(--color-surface);
 }
 
-.train {
-  color: var(--color-on-surface);
+.ring {
+  fill: var(--color-on-surface);
 }
 
-.line {
-  fill: var(--color-on-surface);
-  fill-opacity: 0.18;
+.arrow {
+  fill: none;
+  stroke: var(--color-on-surface);
+  stroke-width: 2;
 }
