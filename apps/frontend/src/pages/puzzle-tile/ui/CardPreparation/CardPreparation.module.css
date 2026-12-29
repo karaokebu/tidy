@@ -1,0 +1,53 @@
+.root {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1.25rem;
+  align-items: center;
+  align-self: stretch;
+}
+
+.picture {
+  width: 8rem;
+  margin: auto 0 0.5rem;
+}
+
+.phone {
+  fill: var(--color-well);
+  stroke: var(--color-ink);
+  stroke-width: 3;
+}
+
+.card {
+  fill: var(--color-surface);
+}
+
+.edge {
+  fill: none;
+  stroke: var(--color-accent);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.lead,
+.note {
+  composes: ink from "#/shared/ui/FluidBackdrop/FluidBackdrop.module.css";
+  font-weight: 700;
+}
+
+.lead {
+  font-size: var(--font-size-l);
+}
+
+.note {
+  font-size: var(--font-size-s);
+}
+
+.line {
+  display: block;
+}
+
+.root .skip {
+  align-self: stretch;
+  margin-top: auto;
+}

@@ -13,7 +13,7 @@ const progressSchema = z.object({
   roomSession: z.uuid(),
 });
 
-const SETUP_STEPS = ["fullscreen", "calibrate", "guide", "ready"] as const;
+const SETUP_STEPS = ["fullscreen", "prepare", "calibrate", "guide", "ready"] as const;
 
 type SetupStep = (typeof SETUP_STEPS)[number];
 

@@ -219,6 +219,12 @@ const main = async () => {
     await check("fullscreen", client);
     await tap(page, page.getByRole("button", { name: /Go full screen/ }));
     await sleep(1500);
+    const haveCard = page.getByRole("button", { name: /I have a card/ });
+    if (await haveCard.isVisible().catch(() => false)) {
+      await check("prepare", client);
+      await tap(page, haveCard);
+      await sleep(1200);
+    }
     const done = page.getByRole("button", { name: /Done/ });
     if (await done.isVisible().catch(() => false)) {
       await check("calibrate", client);

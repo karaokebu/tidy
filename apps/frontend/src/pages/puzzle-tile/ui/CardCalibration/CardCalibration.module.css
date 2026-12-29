@@ -76,8 +76,24 @@
 }
 
 .model {
-  display: block;
-  width: 100%;
+  position: relative;
+  box-sizing: border-box;
+  aspect-ratio: 108 / 172;
+  padding: 3rem 1rem 0;
+  font-size: var(--font-size-l);
+  font-weight: 700;
+  color: var(--color-on-surface);
+  isolation: isolate;
+}
+
+.model::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  content: "";
+  background: var(--color-surface);
+  border-radius: 9.25% / 5.75%;
+  opacity: 0.6;
 }
 
 @media (forced-colors: active) {

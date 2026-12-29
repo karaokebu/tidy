@@ -8,7 +8,6 @@ import {
   cardWidthForKey,
   clampCardWidth,
 } from "#/pages/puzzle-tile/model/device-catalog.ts";
-import { BankCardIcon } from "#/pages/puzzle-tile/ui/BankCardIcon/index.ts";
 import styles from "#/pages/puzzle-tile/ui/CardCalibration/CardCalibration.module.css";
 import { holdToRepeat } from "#/shared/lib/interaction.ts";
 import { useLocale } from "#/shared/lib/locale.ts";
@@ -103,7 +102,9 @@ export const CardCalibration = ({ formId, initialWidthPx, onConfirm }: CardCalib
       </div>
       <div ref={stage} className={styles.stage}>
         <div className={styles.card} style={{ width: `${widthPx}px` }}>
-          <BankCardIcon className={styles.model} />
+          <p className={styles.model}>
+            {{ en: "Place your card here", ja: "ここにカードを重ねる" }[locale]}
+          </p>
         </div>
       </div>
     </form>

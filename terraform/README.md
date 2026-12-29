@@ -78,7 +78,7 @@ terraform output -raw newrelic_browser_config | gh variable set NEW_RELIC_BROWSE
 | `game_started`  | ホスト         | ロビーか完成の状態から遊び始めた (途中のシャッフルは含めない)                        |
 | `game_finished` | ホスト         | 完成した。`playSec` は画面に出る秒数で、途中のシャッフルや参加があると数え直しになる |
 
-`step` は `fullscreen` / `calibrate` / `guide` / `ready` で、端末に要らない画面は飛ばされる。どこで止まったかは `clientId` ごとの最後の `step` で見る。`daysSinceFirst` は、そのブラウザが最初にイベントを送った日からの日数 (初日は 0)。ブラウザを見分ける ID は送らない。
+`step` は `fullscreen` / `prepare` / `calibrate` / `guide` / `ready` で、端末に要らない画面は飛ばされる。どこで止まったかは `clientId` ごとの最後の `step` で見る。`daysSinceFirst` は、そのブラウザが最初にイベントを送った日からの日数 (初日は 0)。ブラウザを見分ける ID は送らない。
 
 `source` は流入元 (`invite` / `utm_source` / リファラーのホスト名 / `unknown`)、`deviceCount` はホストの画面も含めた台数。
 
