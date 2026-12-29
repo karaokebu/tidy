@@ -5,13 +5,9 @@ import styles from "#/pages/puzzle-tile/ui/CardPreparation/CardPreparation.modul
 import { StudentIdIcon } from "#/pages/puzzle-tile/ui/StudentIdIcon/index.ts";
 import { TransitCardIcon } from "#/pages/puzzle-tile/ui/TransitCardIcon/index.ts";
 import { useLocale } from "#/shared/lib/locale.ts";
-import { Button, Ink } from "#/shared/ui/index.ts";
+import { Ink } from "#/shared/ui/index.ts";
 
-type CardPreparationProps = {
-  onSkip: () => void;
-};
-
-export const CardPreparation = ({ onSkip }: CardPreparationProps) => {
+export const CardPreparation = () => {
   const locale = useLocale();
   return (
     <div className={styles.root}>
@@ -48,9 +44,6 @@ export const CardPreparation = ({ onSkip }: CardPreparationProps) => {
           }
         </Ink>
       </p>
-      <Button className={styles.skip} direction="forward" onClick={onSkip}>
-        {{ en: "I don't have a card", ja: "カードがない" }[locale]}
-      </Button>
     </div>
   );
 };

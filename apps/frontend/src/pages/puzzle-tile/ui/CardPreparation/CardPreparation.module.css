@@ -1,6 +1,5 @@
 .root {
   display: flex;
-  flex: 1;
   flex-direction: column;
   gap: 1.25rem;
   align-items: center;
@@ -11,7 +10,7 @@
   position: relative;
   width: 16rem;
   height: 11rem;
-  margin: auto 0 0.5rem;
+  margin-bottom: 0.5rem;
 }
 
 .card {
@@ -57,9 +56,4 @@
 
 .line {
   display: block;
-}
-
-.root .skip {
-  align-self: stretch;
-  margin-top: auto;
 }

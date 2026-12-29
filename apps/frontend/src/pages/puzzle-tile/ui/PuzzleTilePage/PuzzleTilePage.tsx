@@ -67,7 +67,7 @@ export const PuzzleTilePage = ({ roomId, client, debug }: PuzzleTilePageProps) =
             step === "calibrate" ? (
               <BackButton
                 onClick={() => {
-                  client.chooseSizing("intro");
+                  client.setCardReady(false);
                 }}
               />
             ) : (
@@ -150,7 +150,7 @@ export const PuzzleTilePage = ({ roomId, client, debug }: PuzzleTilePageProps) =
                 direction="forward"
                 icon={<CheckIcon weight="bold" aria-hidden="true" />}
                 onClick={() => {
-                  client.chooseSizing("card");
+                  client.setCardReady(true);
                 }}
               >
                 {{ en: "I have a card", ja: "用意できた" }[locale]}
@@ -241,13 +241,7 @@ export const PuzzleTilePage = ({ roomId, client, debug }: PuzzleTilePageProps) =
               <Ink>{{ en: "You were removed.", ja: "ルームから削除されました。" }[locale]}</Ink>
             </p>
           )}
-          {step === "prepare" && (
-            <CardPreparation
-              onSkip={() => {
-                client.chooseSizing("skipped");
-              }}
-            />
-          )}
+          {step === "prepare" && <CardPreparation />}
           {step === "calibrate" && (
             <CardCalibration
               formId={calibrationFormId}

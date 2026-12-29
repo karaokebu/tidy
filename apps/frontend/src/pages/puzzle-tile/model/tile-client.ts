@@ -63,7 +63,7 @@ export type TileSnapshot = {
   fullscreen: FullscreenState;
   screenAngle: number;
   guided: boolean;
-  sizing: "intro" | "card" | "skipped";
+  cardReady: boolean;
 };
 
 const modelHintSchema = z.object({ model: z.string().max(100).optional() });
@@ -120,6 +120,7 @@ export const createTileClient = (roomId: string) => {
 
   const initialDetection = resolveDetection();
   const store = createStore<TileSnapshot>({
+    cardReady: false,
     countdown: null,
     detection: initialDetection,
     device: deviceFor(initialDetection),
@@ -128,7 +129,6 @@ export const createTileClient = (roomId: string) => {
     lettersShown: false,
     mediaStatus: "none",
     screenAngle: currentScreen(initialDetection).angle,
-    sizing: "intro",
     state: null,
     status: "connecting",
     stream: null,
@@ -435,9 +435,6 @@ export const createTileClient = (roomId: string) => {
       writeDeviceCookie("card", { mmPerPx: CARD_SHORT_SIDE_MM / cardWidthPx });
       refreshDevice();
     },
-    chooseSizing: (sizing: TileSnapshot["sizing"]) => {
-      update({ sizing });
-    },
     deviceId: identity.id,
     enterFullscreen: () => {
       document.documentElement
@@ -472,6 +469,9 @@ export const createTileClient = (roomId: string) => {
               }
             : null,
       };
+    },
+    setCardReady: (cardReady: boolean) => {
+      update({ cardReady });
     },
     subscribe,
     trackPointer: (
