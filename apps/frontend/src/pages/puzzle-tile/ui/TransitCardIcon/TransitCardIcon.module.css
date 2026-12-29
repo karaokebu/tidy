@@ -1,0 +1,16 @@
+.icon {
+  display: block;
+}
+
+.card {
+  fill: var(--color-surface);
+}
+
+.train {
+  color: var(--color-on-surface);
+}
+
+.line {
+  fill: var(--color-on-surface);
+  fill-opacity: 0.18;
+}

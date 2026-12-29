@@ -1,8 +1,9 @@
 import { ViewTransition } from "react";
 
-import { TrainSimpleIcon, UserIcon } from "@phosphor-icons/react";
-
+import { BankCardIcon } from "#/pages/puzzle-tile/ui/BankCardIcon/index.ts";
 import styles from "#/pages/puzzle-tile/ui/CardPreparation/CardPreparation.module.css";
+import { StudentIdIcon } from "#/pages/puzzle-tile/ui/StudentIdIcon/index.ts";
+import { TransitCardIcon } from "#/pages/puzzle-tile/ui/TransitCardIcon/index.ts";
 import { useLocale } from "#/shared/lib/locale.ts";
 import { Button, Ink } from "#/shared/ui/index.ts";
 
@@ -16,19 +17,14 @@ export const CardPreparation = ({ onSkip }: CardPreparationProps) => {
     <div className={styles.root}>
       <div className={styles.picture} aria-hidden="true">
         <div className={styles.bank}>
-          <svg className={styles.chip} viewBox="0 0 26 40">
-            <rect width="26" height="22" rx="4" />
-            <path d="M7 28q6 4 12 0M3 34q10 6 20 0" />
-          </svg>
+          <BankCardIcon />
         </div>
         <div className={styles.transit}>
-          <TrainSimpleIcon className={styles.train} weight="fill" />
+          <TransitCardIcon />
         </div>
         <ViewTransition name="card" default="none" share="cardShare">
           <div className={styles.student}>
-            <UserIcon className={styles.photo} weight="fill" />
-            <span className={styles.name} />
-            <span className={styles.detail} />
+            <StudentIdIcon />
           </div>
         </ViewTransition>
       </div>

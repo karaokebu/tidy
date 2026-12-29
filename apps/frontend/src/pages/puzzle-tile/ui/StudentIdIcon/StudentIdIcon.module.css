@@ -1,0 +1,27 @@
+.icon {
+  display: block;
+}
+
+.card {
+  fill: var(--color-surface);
+}
+
+.band,
+.person {
+  fill: var(--color-on-surface);
+}
+
+.cap,
+.onBand {
+  fill: var(--color-accent);
+}
+
+.photo,
+.line {
+  fill: var(--color-on-surface);
+  fill-opacity: 0.18;
+}
+
+.person {
+  fill-opacity: 0.55;
+}
