@@ -35,7 +35,7 @@ export const loader = ({ params, request }: Route.LoaderArgs) => {
   const roomId = roomIdSchema.safeParse(params.roomId);
   if (
     !roomId.success ||
-    (params.mode !== undefined && !MEDIA_MODES.some((mode) => mode === params.mode)) ||
+    (params.mode !== undefined && MEDIA_MODES.every((mode) => mode !== params.mode)) ||
     (params.step !== undefined && params.step !== "gather")
   ) {
     throw data("Not found", { status: 404 });
