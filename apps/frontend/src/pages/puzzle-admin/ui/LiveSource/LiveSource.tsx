@@ -128,7 +128,11 @@ export const LiveSource = ({ publisher, publishing, source, crops }: LiveSourceP
       )}
       {!live && source === "file" && (
         <div className={styles.videos}>
-          <VideoChoices publishing={publishing} start={publisher.start} />
+          <VideoChoices
+            publishing={publishing}
+            prepare={publisher.prepareVideo}
+            start={publisher.start}
+          />
           <p className={styles.credit}>
             <Ink>
               © 2008{" "}

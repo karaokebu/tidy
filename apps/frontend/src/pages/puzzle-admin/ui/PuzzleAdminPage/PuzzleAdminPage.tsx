@@ -338,6 +338,7 @@ export const PuzzleAdminPage = ({
               <div className={styles.otherVideos}>
                 <VideoChoices
                   publishing={publishing}
+                  prepare={publisher.prepareVideo}
                   start={async (form) => {
                     const message = await client.startWithVideo(form);
                     if (message === "") {

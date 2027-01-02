@@ -3,8 +3,9 @@ import { useActionState, useOptimistic } from "react";
 import { UploadSimpleIcon } from "@phosphor-icons/react";
 
 import sampleThumb from "#/pages/puzzle-admin/assets/big-buck-bunny-thumb.webp";
-import { connectionFailed } from "#/pages/puzzle-admin/model/connection-failure.ts";
+import { connectionFailed, playBlocked } from "#/pages/puzzle-admin/model/connection-failure.ts";
 import { ConnectionErrorDialog } from "#/pages/puzzle-admin/ui/ConnectionErrorDialog/index.ts";
+import { PlayBlockedDialog } from "#/pages/puzzle-admin/ui/PlayBlockedDialog/index.ts";
 import { UploadErrorDialog } from "#/pages/puzzle-admin/ui/UploadErrorDialog/index.ts";
 import styles from "#/pages/puzzle-admin/ui/VideoChoices/VideoChoices.module.css";
 import { VideoProgress } from "#/pages/puzzle-admin/ui/VideoProgress/index.ts";
@@ -18,10 +19,11 @@ const NOT_STARTED: Started = { at: 0, message: "" };
 
 type VideoChoicesProps = {
   publishing: PublishSnapshot;
+  prepare: () => void;
   start: (form: FormData) => Promise<string>;
 };
 
-export const VideoChoices = ({ publishing, start }: VideoChoicesProps) => {
+export const VideoChoices = ({ publishing, prepare, start }: VideoChoicesProps) => {
   const locale = useLocale();
   const [picked, setPicked] = useOptimistic<"file" | "sample" | null>(null);
   const [started, startAction, starting] = useActionState(
@@ -49,6 +51,7 @@ export const VideoChoices = ({ publishing, start }: VideoChoicesProps) => {
             name="file"
             accept="video/*"
             disabled={busy}
+            onClick={prepare}
             onChange={(event) => {
               event.currentTarget.form?.requestSubmit();
             }}
@@ -64,6 +67,7 @@ export const VideoChoices = ({ publishing, start }: VideoChoicesProps) => {
           type="submit"
           className={styles.sample}
           disabled={busy}
+          onClick={prepare}
           data-busy={busy ? "" : undefined}
         >
           <img src={sampleThumb} alt="" className={styles.sampleThumb} />
@@ -74,8 +78,21 @@ export const VideoChoices = ({ publishing, start }: VideoChoicesProps) => {
       {started.message === connectionFailed() && (
         <ConnectionErrorDialog key={started.at} message={started.message} />
       )}
-      {started.message !== "" && started.message !== connectionFailed() && (
-        <UploadErrorDialog key={started.at} message={started.message} uploadAction={startAction} />
+      {started.message === playBlocked() && (
+        <PlayBlockedDialog
+          key={started.at}
+          message={started.message}
+          prepare={prepare}
+          playAction={startAction}
+        />
+      )}
+      {!["", connectionFailed(), playBlocked()].includes(started.message) && (
+        <UploadErrorDialog
+          key={started.at}
+          message={started.message}
+          prepare={prepare}
+          uploadAction={startAction}
+        />
       )}
     </>
   );
