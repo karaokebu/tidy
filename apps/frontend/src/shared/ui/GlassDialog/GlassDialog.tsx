@@ -15,6 +15,7 @@ type GlassDialogProps = {
   describedBy?: string;
   alert?: boolean;
   lightDismiss?: boolean;
+  onClose?: () => void;
 } & ({ ref: Ref<HTMLDialogElement>; openOnMount?: never } | { ref?: never; openOnMount: true });
 
 export const GlassDialog = ({
@@ -27,6 +28,7 @@ export const GlassDialog = ({
   describedBy,
   alert = false,
   lightDismiss = true,
+  onClose,
   openOnMount,
 }: GlassDialogProps) => {
   const locale = useLocale();
@@ -56,6 +58,7 @@ export const GlassDialog = ({
       aria-describedby={describedBy}
       closedby={lightDismiss ? undefined : "closerequest"}
       className={styles.dialog}
+      onClose={onClose}
     >
       {titleAction ? (
         <div className={styles.header}>
