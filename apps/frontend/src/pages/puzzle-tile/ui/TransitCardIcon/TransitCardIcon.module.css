@@ -1,0 +1,32 @@
+.icon {
+  display: block;
+}
+
+.card {
+  fill: var(--color-clay-shade);
+}
+
+.panel {
+  fill: var(--color-transit-card);
+  stroke: var(--color-transit-card);
+  stroke-width: 10;
+  stroke-linejoin: round;
+}
+
+.mark {
+  fill: var(--color-transit-card);
+}
+
+.name {
+  fill: var(--color-surface);
+}
+
+.ring {
+  fill: var(--color-on-surface);
+}
+
+.arrow {
+  fill: none;
+  stroke: var(--color-on-surface);
+  stroke-width: 2;
+}

@@ -1,0 +1,32 @@
+import { ViewTransition } from "react";
+
+import { BankCardIcon } from "#/pages/puzzle-tile/ui/BankCardIcon/index.ts";
+import styles from "#/pages/puzzle-tile/ui/CardPreparation/CardPreparation.module.css";
+import { StudentIdIcon } from "#/pages/puzzle-tile/ui/StudentIdIcon/index.ts";
+import { TransitCardIcon } from "#/pages/puzzle-tile/ui/TransitCardIcon/index.ts";
+import { useLocale } from "#/shared/lib/locale.ts";
+import { Ink } from "#/shared/ui/index.ts";
+
+export const CardPreparation = () => {
+  const locale = useLocale();
+  return (
+    <div className={styles.root}>
+      <div className={styles.picture} aria-hidden="true">
+        <div className={styles.student}>
+          <StudentIdIcon />
+        </div>
+        <div className={styles.transit}>
+          <TransitCardIcon />
+        </div>
+        <ViewTransition name="card" default="none" share="cardShare">
+          <div className={styles.bank}>
+            <BankCardIcon />
+          </div>
+        </ViewTransition>
+      </div>
+      <p className={styles.lead}>
+        <Ink>{{ en: "We'll measure your screen", ja: "画面のサイズをはかります" }[locale]}</Ink>
+      </p>
+    </div>
+  );
+};

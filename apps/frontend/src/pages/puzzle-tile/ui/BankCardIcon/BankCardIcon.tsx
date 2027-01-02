@@ -1,15 +1,7 @@
 import styles from "#/pages/puzzle-tile/ui/BankCardIcon/BankCardIcon.module.css";
 
-type BankCardIconProps = {
-  className?: string;
-};
-
-export const BankCardIcon = ({ className }: BankCardIconProps) => (
-  <svg
-    className={className ? `${styles.icon} ${className}` : styles.icon}
-    viewBox="0 0 108 172"
-    aria-hidden="true"
-  >
+export const BankCardIcon = () => (
+  <svg className={styles.icon} viewBox="0 0 108 172" aria-hidden="true">
     <rect className={styles.card} width="108" height="172" rx="10" />
     <g transform="rotate(90) translate(0 -108)">
       <rect className={styles.chip} x="16" y="36" width="26" height="20" rx="4" />

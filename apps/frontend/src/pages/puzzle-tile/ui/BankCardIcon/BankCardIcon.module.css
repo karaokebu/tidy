@@ -4,7 +4,7 @@
 
 .card {
   fill: var(--color-surface);
-  fill-opacity: 0.5;
+  fill-opacity: var(--card-opacity, 1);
 }
 
 .chip {

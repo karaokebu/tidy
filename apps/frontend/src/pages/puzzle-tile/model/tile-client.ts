@@ -63,6 +63,7 @@ export type TileSnapshot = {
   fullscreen: FullscreenState;
   screenAngle: number;
   guided: boolean;
+  cardReady: boolean;
 };
 
 const modelHintSchema = z.object({ model: z.string().max(100).optional() });
@@ -119,6 +120,7 @@ export const createTileClient = (roomId: string) => {
 
   const initialDetection = resolveDetection();
   const store = createStore<TileSnapshot>({
+    cardReady: false,
     countdown: null,
     detection: initialDetection,
     device: deviceFor(initialDetection),
@@ -150,10 +152,7 @@ export const createTileClient = (roomId: string) => {
   };
 
   const canEnter = (snapshot: TileSnapshot) =>
-    snapshot.status === "open" &&
-    snapshot.fullscreen !== "off" &&
-    snapshot.detection.size.sizeSource !== "estimate" &&
-    snapshot.guided &&
+    setupStepOf(snapshot) === "ready" &&
     snapshot.state !== null &&
     snapshot.state.puzzle !== null &&
     !snapshot.state.puzzle.placements.some((p) => p.id === identity.id);
@@ -470,6 +469,9 @@ export const createTileClient = (roomId: string) => {
               }
             : null,
       };
+    },
+    setCardReady: (cardReady: boolean) => {
+      update({ cardReady });
     },
     subscribe,
     trackPointer: (

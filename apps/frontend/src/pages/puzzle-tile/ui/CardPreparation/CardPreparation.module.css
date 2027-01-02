@@ -1,0 +1,47 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  align-items: center;
+  align-self: stretch;
+}
+
+.picture {
+  position: relative;
+  width: 16rem;
+  height: 11rem;
+  margin-bottom: 0.5rem;
+}
+
+.card {
+  position: absolute;
+  width: 6rem;
+  filter: drop-shadow(0 6px 6px var(--color-well));
+}
+
+.student {
+  composes: card;
+  top: 0.5rem;
+  left: 0.75rem;
+  rotate: -14deg;
+}
+
+.transit {
+  composes: card;
+  top: 0.5rem;
+  right: 0.75rem;
+  rotate: 14deg;
+}
+
+.bank {
+  composes: card;
+  top: 1.5rem;
+  left: 5rem;
+  rotate: 4deg;
+}
+
+.lead {
+  composes: ink from "#/shared/ui/FluidBackdrop/FluidBackdrop.module.css";
+  font-size: var(--font-size-l);
+  font-weight: 700;
+}

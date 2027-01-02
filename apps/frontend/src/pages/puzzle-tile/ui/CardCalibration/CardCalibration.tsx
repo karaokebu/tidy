@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useRef, useState, ViewTransition } from "react";
 
 import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
 
@@ -102,9 +102,13 @@ export const CardCalibration = ({ formId, initialWidthPx, onConfirm }: CardCalib
         </Button>
       </div>
       <div ref={stage} className={styles.stage}>
-        <div className={styles.card} style={{ width: `${widthPx}px` }}>
-          <BankCardIcon className={styles.model} />
-        </div>
+        <ViewTransition name="card" default="none" share="cardShare">
+          <div className={styles.card} style={{ width: `${widthPx}px` }}>
+            <div className={styles.model}>
+              <BankCardIcon />
+            </div>
+          </div>
+        </ViewTransition>
       </div>
     </form>
   );

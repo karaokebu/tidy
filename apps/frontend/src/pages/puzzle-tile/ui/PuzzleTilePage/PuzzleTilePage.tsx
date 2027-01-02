@@ -8,6 +8,7 @@ import { CARD_SHORT_SIDE_MM } from "#/pages/puzzle-tile/model/device-catalog.ts"
 import { setupStepOf } from "#/pages/puzzle-tile/model/setup-step.ts";
 import { AddToHomeScreen } from "#/pages/puzzle-tile/ui/AddToHomeScreen/index.ts";
 import { CardCalibration } from "#/pages/puzzle-tile/ui/CardCalibration/index.ts";
+import { CardPreparation } from "#/pages/puzzle-tile/ui/CardPreparation/index.ts";
 import styles from "#/pages/puzzle-tile/ui/PuzzleTilePage/PuzzleTilePage.module.css";
 import { ReloadPrompt } from "#/pages/puzzle-tile/ui/ReloadPrompt/index.ts";
 import { APP_NAME } from "#/shared/config/index.ts";
@@ -62,7 +63,17 @@ export const PuzzleTilePage = ({ roomId, client, debug }: PuzzleTilePageProps) =
       {phase === "lobby" || !self ? (
         <Screen
           step={step}
-          back={<BackButton to="/puzzles/join" />}
+          back={
+            step === "calibrate" ? (
+              <BackButton
+                onClick={() => {
+                  client.setCardReady(false);
+                }}
+              />
+            ) : (
+              <BackButton to="/puzzles/join" />
+            )
+          }
           status={!refused && <FeedbackButton />}
           heading={
             <>
@@ -74,7 +85,7 @@ export const PuzzleTilePage = ({ roomId, client, debug }: PuzzleTilePageProps) =
                 {
                   {
                     en: {
-                      calibrate: "Adjust to a bank card",
+                      calibrate: "Adjust to your card",
                       connecting: {
                         closed: "This room was closed",
                         connecting: "Joining the room…",
@@ -87,6 +98,7 @@ export const PuzzleTilePage = ({ roomId, client, debug }: PuzzleTilePageProps) =
                       }[tile.status],
                       fullscreen: "Go full screen to start",
                       guide: "Match up, then pinch",
+                      prepare: "Get a card ready",
                       ready:
                         phase === "lobby"
                           ? "You're ready!"
@@ -108,6 +120,7 @@ export const PuzzleTilePage = ({ roomId, client, debug }: PuzzleTilePageProps) =
                       }[tile.status],
                       fullscreen: "全画面表示にして開始",
                       guide: "映像を合わせてピンチ",
+                      prepare: "カードを準備してください",
                       ready:
                         phase === "lobby"
                           ? "準備完了！"
@@ -130,6 +143,17 @@ export const PuzzleTilePage = ({ roomId, client, debug }: PuzzleTilePageProps) =
                 }}
               >
                 {{ en: "Go full screen", ja: "全画面表示" }[locale]}
+              </Button>
+            ) : step === "prepare" ? (
+              <Button
+                variant="primary"
+                direction="forward"
+                icon={<CheckIcon weight="bold" aria-hidden="true" />}
+                onClick={() => {
+                  client.setCardReady(true);
+                }}
+              >
+                {{ en: "Ready", ja: "準備できた" }[locale]}
               </Button>
             ) : step === "calibrate" ? (
               <Button
@@ -217,6 +241,7 @@ export const PuzzleTilePage = ({ roomId, client, debug }: PuzzleTilePageProps) =
               <Ink>{{ en: "You were removed.", ja: "ルームから削除されました。" }[locale]}</Ink>
             </p>
           )}
+          {step === "prepare" && <CardPreparation />}
           {step === "calibrate" && (
             <CardCalibration
               formId={calibrationFormId}

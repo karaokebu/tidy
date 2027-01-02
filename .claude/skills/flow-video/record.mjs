@@ -139,6 +139,12 @@ const joinRoom = async ({ page }) => {
   await tap(page, page.getByRole("button", { name: "Join" }));
   await tap(page, page.getByRole("button", { name: "Go full screen" }));
   await sleep(1200);
+  const cardReady = page.getByRole("button", { name: "Ready" });
+  if (await cardReady.isVisible().catch(() => false)) {
+    await sleep(1500);
+    await tap(page, cardReady);
+    await sleep(1200);
+  }
   const done = page.getByRole("button", { name: "Done" });
   if (await done.isVisible().catch(() => false)) {
     await sleep(1500);
