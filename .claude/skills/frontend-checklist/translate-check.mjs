@@ -219,10 +219,10 @@ const main = async () => {
     await check("fullscreen", client);
     await tap(page, page.getByRole("button", { name: /Go full screen/ }));
     await sleep(1500);
-    const startAdjusting = page.getByRole("button", { name: /Start adjusting/ });
-    if (await startAdjusting.isVisible().catch(() => false)) {
+    const measure = page.getByRole("button", { name: /Measure/ });
+    if (await measure.isVisible().catch(() => false)) {
       await check("prepare", client);
-      await tap(page, startAdjusting);
+      await tap(page, measure);
       await sleep(1200);
     }
     const done = page.getByRole("button", { name: /Done/ });

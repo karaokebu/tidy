@@ -153,7 +153,7 @@ export const PuzzleTilePage = ({ roomId, client, debug }: PuzzleTilePageProps) =
                   client.setCardReady(true);
                 }}
               >
-                {{ en: "Start adjusting", ja: "調整を開始" }[locale]}
+                {{ en: "Measure", ja: "サイズを測定" }[locale]}
               </Button>
             ) : step === "calibrate" ? (
               <Button
@@ -178,7 +178,7 @@ export const PuzzleTilePage = ({ roomId, client, debug }: PuzzleTilePageProps) =
                       client.finishGuide();
                     }}
                   >
-                    {{ en: "I'm ready", ja: "準備を完了" }[locale]}
+                    {{ en: "I'm ready", ja: "準備OK" }[locale]}
                   </Button>
                   <DrawnArrow
                     className={styles.nudge}

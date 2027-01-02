@@ -139,10 +139,10 @@ const joinRoom = async ({ page }) => {
   await tap(page, page.getByRole("button", { name: "Join" }));
   await tap(page, page.getByRole("button", { name: "Go full screen" }));
   await sleep(1200);
-  const startAdjusting = page.getByRole("button", { name: "Start adjusting" });
-  if (await startAdjusting.isVisible().catch(() => false)) {
+  const measure = page.getByRole("button", { name: "Measure" });
+  if (await measure.isVisible().catch(() => false)) {
     await sleep(1500);
-    await tap(page, startAdjusting);
+    await tap(page, measure);
     await sleep(1200);
   }
   const done = page.getByRole("button", { name: "Done" });

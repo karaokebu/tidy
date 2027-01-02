@@ -54,4 +54,4 @@ description: パズルの一連の流れ (部屋を作る → コードで参加
 
 ## 画面を変えたとき
 
-スクリプトはボタンや見出しの文言 (`Create a room`、`Join`、`Enter Room Code`、`Go full screen`、`Start adjusting`、`Done`、`I'm ready`、`Choose what to show`、`Picture`、`Choose a picture`、`Start with`、`Solved!` など) で要素を探す。文言や流れを変えたら `record.mjs` も合わせて直す。
+スクリプトはボタンや見出しの文言 (`Create a room`、`Join`、`Enter Room Code`、`Go full screen`、`Measure`、`Done`、`I'm ready`、`Choose what to show`、`Picture`、`Choose a picture`、`Start with`、`Solved!` など) で要素を探す。文言や流れを変えたら `record.mjs` も合わせて直す。
