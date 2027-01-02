@@ -106,9 +106,6 @@ export const CardCalibration = ({ formId, initialWidthPx, onConfirm }: CardCalib
           <div className={styles.card} style={{ width: `${widthPx}px` }}>
             <div className={styles.model}>
               <BankCardIcon />
-              <p className={styles.hint}>
-                {{ en: "Place your card here", ja: "ここにカードを重ねる" }[locale]}
-              </p>
             </div>
           </div>
         </ViewTransition>

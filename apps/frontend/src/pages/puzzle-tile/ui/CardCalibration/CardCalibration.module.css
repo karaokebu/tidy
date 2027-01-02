@@ -77,19 +77,6 @@
 
 .model {
   --card-opacity: 0.6;
-
-  position: relative;
-}
-
-.hint {
-  position: absolute;
-  inset: 0 0 auto;
-  display: grid;
-  place-items: center;
-  height: 9.25%;
-  font-weight: 700;
-  line-height: 1;
-  color: var(--color-on-surface);
 }
 
 @media (forced-colors: active) {
