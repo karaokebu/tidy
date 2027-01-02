@@ -462,6 +462,7 @@ export const PuzzleTilePage = ({ roomId, client, menu, debug }: PuzzleTilePagePr
       )}
       <PlayMenu
         view={phase === "playing" && self ? menuView : "closed"}
+        playing={phase === "playing" && self !== undefined}
         onView={(view) => {
           menu.show(view);
         }}

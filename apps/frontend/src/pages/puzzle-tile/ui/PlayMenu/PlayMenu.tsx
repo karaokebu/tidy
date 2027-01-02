@@ -1,5 +1,5 @@
 import { HandTapIcon, SignOutIcon } from "@phosphor-icons/react";
-import { useNavigate } from "react-router";
+import { NavigationType, useBlocker, useNavigate } from "react-router";
 
 import { leaveRoom } from "#/pages/puzzle-tile/model/play-menu.ts";
 import styles from "#/pages/puzzle-tile/ui/PlayMenu/PlayMenu.module.css";
@@ -11,12 +11,20 @@ type PlayMenuView = "closed" | "menu" | "guide";
 
 type PlayMenuProps = {
   view: PlayMenuView;
+  playing: boolean;
   onView: (view: PlayMenuView) => void;
 };
 
-export const PlayMenu = ({ view, onView }: PlayMenuProps) => {
+export const PlayMenu = ({ view, playing, onView }: PlayMenuProps) => {
   const locale = useLocale();
   const navigate = useNavigate();
+  useBlocker(({ historyAction }) => {
+    if (!playing || historyAction !== NavigationType.Pop) {
+      return false;
+    }
+    onView("menu");
+    return true;
+  });
   return (
     <div className={styles.menu}>
       {view === "menu" && (
