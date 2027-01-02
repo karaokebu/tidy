@@ -50,6 +50,13 @@ describe("プレイ中のメニュー", () => {
     expect(menu.getSnapshot().view).toBe("closed");
   });
 
+  it("プレイ中でなければタップしても開かない", () => {
+    const menu = createPlayMenu();
+    menu.trackPointer("down", { pointerId: 1, ...at(100, 100) }, false);
+    menu.trackPointer("up", { pointerId: 1, ...at(100, 100) }, false);
+    expect(menu.getSnapshot().view).toBe("closed");
+  });
+
   it("中断されたタッチでは開かない", () => {
     const menu = createPlayMenu();
     menu.trackPointer("down", { pointerId: 1, ...at(100, 100) });

@@ -281,34 +281,36 @@ export const PuzzleTilePage = ({ roomId, client, menu, debug }: PuzzleTilePagePr
             }
             onPointerDown={(event) => {
               client.trackPointer("down", event);
-              menu.trackPointer("down", event);
+              menu.trackPointer("down", event, phase === "playing");
             }}
             onPointerMove={(event) => {
               client.trackPointer("move", event);
             }}
             onPointerUp={(event) => {
               client.trackPointer("up", event);
-              menu.trackPointer("up", event);
+              menu.trackPointer("up", event, phase === "playing");
             }}
             onPointerCancel={(event) => {
               client.trackPointer("cancel", event);
-              menu.trackPointer("cancel", event);
+              menu.trackPointer("cancel", event, phase === "playing");
             }}
             onPointerLeave={(event) => {
               client.trackPointer("up", event);
-              menu.trackPointer("cancel", event);
+              menu.trackPointer("cancel", event, phase === "playing");
             }}
           />
 
-          <Button
-            className={styles.menuOpener}
-            aria-expanded={menuView === "menu"}
-            onClick={() => {
-              menu.show(menuView === "menu" ? "closed" : "menu");
-            }}
-          >
-            {{ en: "Menu", ja: "メニュー" }[locale]}
-          </Button>
+          {phase === "playing" && (
+            <Button
+              className={styles.menuOpener}
+              aria-expanded={menuView === "menu"}
+              onClick={() => {
+                menu.show(menuView === "menu" ? "closed" : "menu");
+              }}
+            >
+              {{ en: "Menu", ja: "メニュー" }[locale]}
+            </Button>
+          )}
 
           <div
             role="dialog"
@@ -459,7 +461,7 @@ export const PuzzleTilePage = ({ roomId, client, menu, debug }: PuzzleTilePagePr
         </div>
       )}
       <PlayMenu
-        view={phase !== "lobby" && self ? menuView : "closed"}
+        view={phase === "playing" && self ? menuView : "closed"}
         onView={(view) => {
           menu.show(view);
         }}

@@ -33,7 +33,13 @@ export const createPlayMenu = () => {
     trackPointer: (
       phase: "down" | "up" | "cancel",
       { pointerId, clientX, clientY }: { pointerId: number; clientX: number; clientY: number },
+      playing = true,
     ) => {
+      if (!playing) {
+        touches.clear();
+        store.update({ view: "closed" });
+        return;
+      }
       const end = { at: performance.now(), x: clientX, y: clientY };
       const start = touches.get(pointerId);
       touches.delete(pointerId);
