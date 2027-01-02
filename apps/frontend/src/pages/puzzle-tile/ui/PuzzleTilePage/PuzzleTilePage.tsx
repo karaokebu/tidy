@@ -1,6 +1,6 @@
 import { useDeferredValue, useId, useSyncExternalStore } from "react";
 
-import { ArrowsOutIcon, CheckIcon } from "@phosphor-icons/react";
+import { ArrowsOutIcon, CaretRightIcon, CheckIcon } from "@phosphor-icons/react";
 import { ownPinches } from "tiling-puzzle";
 import { PUZZLE_LIMITS } from "websocket-contract";
 
@@ -148,12 +148,12 @@ export const PuzzleTilePage = ({ roomId, client, debug }: PuzzleTilePageProps) =
               <Button
                 variant="primary"
                 direction="forward"
-                icon={<CheckIcon weight="bold" aria-hidden="true" />}
+                icon={<CaretRightIcon weight="bold" aria-hidden="true" />}
                 onClick={() => {
                   client.setCardReady(true);
                 }}
               >
-                {{ en: "I have a card", ja: "用意できた" }[locale]}
+                {{ en: "Start adjusting", ja: "調整を開始" }[locale]}
               </Button>
             ) : step === "calibrate" ? (
               <Button
@@ -178,7 +178,7 @@ export const PuzzleTilePage = ({ roomId, client, debug }: PuzzleTilePageProps) =
                       client.finishGuide();
                     }}
                   >
-                    {{ en: "Got it!", ja: "OK" }[locale]}
+                    {{ en: "I'm ready", ja: "準備を完了" }[locale]}
                   </Button>
                   <DrawnArrow
                     className={styles.nudge}
