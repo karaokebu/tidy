@@ -1,0 +1,46 @@
+.menu {
+  --dialog-tint: var(--color-scrim);
+
+  display: contents;
+}
+
+.bar {
+  position: fixed;
+  right: 0;
+  bottom: calc(1.5rem + env(safe-area-inset-bottom));
+  left: 0;
+  z-index: 2;
+  box-sizing: border-box;
+  display: flex;
+  gap: 0.75rem;
+  width: 100%;
+  max-width: 27.5rem;
+  padding: 0 calc(1.25rem + env(safe-area-inset-right)) 0 calc(1.25rem + env(safe-area-inset-left));
+  margin: 0 auto;
+  pointer-events: none;
+  transition:
+    opacity 0.2s,
+    translate 0.2s;
+}
+
+.bar > * {
+  flex: 1 1 auto;
+  pointer-events: auto;
+}
+
+@starting-style {
+  .bar {
+    opacity: 0;
+    translate: 0 1.5rem;
+  }
+}
+
+.guide {
+  width: min(100vw - 3rem, 24rem);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar {
+    transition: none;
+  }
+}

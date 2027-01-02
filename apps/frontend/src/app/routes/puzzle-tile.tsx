@@ -1,7 +1,12 @@
 import { data } from "react-router";
 import { roomIdSchema } from "websocket-contract";
 
-import { createDebugMonitor, createTileClient, PuzzleTilePage } from "#/pages/puzzle-tile/index.ts";
+import {
+  createDebugMonitor,
+  createPlayMenu,
+  createTileClient,
+  PuzzleTilePage,
+} from "#/pages/puzzle-tile/index.ts";
 import { apiContext } from "#/shared/api/index.ts";
 import { APP_NAME } from "#/shared/config/index.ts";
 import { localeOfPathname, useLocale } from "#/shared/lib/locale.ts";
@@ -65,6 +70,7 @@ export const clientLoader = async ({ serverLoader }: Route.ClientLoaderArgs) => 
     ...loaded,
     client,
     debug: import.meta.env.KARAOKEBU_DEBUG === true ? createDebugMonitor(client) : null,
+    menu: createPlayMenu(),
     outdated,
   };
 };
@@ -82,6 +88,7 @@ const PuzzleTile = ({ loaderData }: Route.ComponentProps) =>
     <PuzzleTilePage
       roomId={loaderData.roomId}
       client={loaderData.client}
+      menu={loaderData.menu}
       debug={loaderData.debug}
     />
   );

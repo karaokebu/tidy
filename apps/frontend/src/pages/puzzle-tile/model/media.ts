@@ -25,6 +25,7 @@ export type MediaFrame = {
 export type PuzzleMedia = {
   frame: (elapsedMs: number) => MediaFrame | null;
   stats: () => FrameDecoderStats | null;
+  restart: () => void;
   dispose: () => void;
 };
 
@@ -60,6 +61,7 @@ export const openLiveMedia = (
   let nextHandoverAt = 0;
   let retry: ReturnType<typeof setTimeout> | null = null;
   let failures = 0;
+  let generation = 0;
   const sound = openAudioPlayout(now);
   const threshold = handoverBytes(navigator.userAgent, Math.random());
   let reported: LiveMediaStatus = "loading";
@@ -88,11 +90,12 @@ export const openLiveMedia = (
   };
 
   const connect = () => {
+    const current = ++generation;
     let failed = false;
     const seenFrames = new Set<number>();
     const seenAudio = new Set<number>();
     const scheduleRetry = (stage: "decode" | "relay", error: unknown) => {
-      if (disposed || failed) {
+      if (disposed || failed || current !== generation) {
         return;
       }
       failed = true;
@@ -118,10 +121,10 @@ export const openLiveMedia = (
       );
     };
 
-    const current = openFrameDecoder(now, (error) => {
+    const frames = openFrameDecoder(now, (error) => {
       scheduleRetry("decode", error);
     });
-    decoder = current;
+    decoder = frames;
 
     const dropLink = (link: RelayLink, error: unknown) => {
       if (link.closed) {
@@ -175,7 +178,7 @@ export const openLiveMedia = (
           link.lastArrival = performance.now();
           link.latest = Math.max(link.latest, frame.capturedAt);
           if (firstArrival(seenFrames, frame.capturedAt)) {
-            current.decode(frame);
+            frames.decode(frame);
           } else if (candidate) {
             candidate.overlapped = true;
           }
@@ -235,6 +238,18 @@ export const openLiveMedia = (
         source: latest.frame,
         width: latest.frame.displayWidth,
       };
+    },
+    restart: () => {
+      if (disposed) {
+        return;
+      }
+      if (retry !== null) {
+        clearTimeout(retry);
+        retry = null;
+      }
+      teardown();
+      report("loading");
+      connect();
     },
     stats: () => decoder?.stats() ?? null,
   };

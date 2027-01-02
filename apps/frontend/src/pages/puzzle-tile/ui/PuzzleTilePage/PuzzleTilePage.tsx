@@ -9,6 +9,7 @@ import { setupStepOf } from "#/pages/puzzle-tile/model/setup-step.ts";
 import { AddToHomeScreen } from "#/pages/puzzle-tile/ui/AddToHomeScreen/index.ts";
 import { CardCalibration } from "#/pages/puzzle-tile/ui/CardCalibration/index.ts";
 import { CardPreparation } from "#/pages/puzzle-tile/ui/CardPreparation/index.ts";
+import { PlayMenu } from "#/pages/puzzle-tile/ui/PlayMenu/index.ts";
 import styles from "#/pages/puzzle-tile/ui/PuzzleTilePage/PuzzleTilePage.module.css";
 import { ReloadPrompt } from "#/pages/puzzle-tile/ui/ReloadPrompt/index.ts";
 import { APP_NAME } from "#/shared/config/index.ts";
@@ -30,17 +31,20 @@ import { FeedbackButton } from "#/widgets/feedback/index.ts";
 import { HowToPlay } from "#/widgets/how-to-play/index.ts";
 
 import type { DebugMonitor } from "#/pages/puzzle-tile/model/debug-stats.ts";
+import type { PlayMenu as PlayMenuStore } from "#/pages/puzzle-tile/model/play-menu.ts";
 import type { TileClient } from "#/pages/puzzle-tile/model/tile-client.ts";
 
 type PuzzleTilePageProps = {
   roomId: string;
   client: TileClient;
+  menu: PlayMenuStore;
   debug: DebugMonitor | null;
 };
 
-export const PuzzleTilePage = ({ roomId, client, debug }: PuzzleTilePageProps) => {
+export const PuzzleTilePage = ({ roomId, client, menu, debug }: PuzzleTilePageProps) => {
   const locale = useLocale();
   const tile = useDeferredValue(useSyncExternalStore(client.subscribe, client.getSnapshot));
+  const menuView = useSyncExternalStore(menu.subscribe, menu.getSnapshot).view;
   const calibrationFormId = useId();
   const fullscreenTitleId = useId();
   const phase = tile.state?.phase ?? "lobby";
@@ -277,20 +281,36 @@ export const PuzzleTilePage = ({ roomId, client, debug }: PuzzleTilePageProps) =
             }
             onPointerDown={(event) => {
               client.trackPointer("down", event);
+              menu.trackPointer("down", event, phase === "playing");
             }}
             onPointerMove={(event) => {
               client.trackPointer("move", event);
             }}
             onPointerUp={(event) => {
               client.trackPointer("up", event);
+              menu.trackPointer("up", event, phase === "playing");
             }}
             onPointerCancel={(event) => {
               client.trackPointer("cancel", event);
+              menu.trackPointer("cancel", event, phase === "playing");
             }}
             onPointerLeave={(event) => {
               client.trackPointer("up", event);
+              menu.trackPointer("cancel", event, phase === "playing");
             }}
           />
+
+          {phase === "playing" && (
+            <Button
+              className={styles.menuOpener}
+              aria-expanded={menuView === "menu"}
+              onClick={() => {
+                menu.show(menuView === "menu" ? "closed" : "menu");
+              }}
+            >
+              {{ en: "Menu", ja: "メニュー" }[locale]}
+            </Button>
+          )}
 
           <div
             role="dialog"
@@ -440,6 +460,13 @@ export const PuzzleTilePage = ({ roomId, client, debug }: PuzzleTilePageProps) =
           </span>
         </div>
       )}
+      <PlayMenu
+        view={phase === "playing" && self ? menuView : "closed"}
+        playing={phase === "playing" && self !== undefined}
+        onView={(view) => {
+          menu.show(view);
+        }}
+      />
       {phase === "playing" && self && <ReloadPrompt />}
       {debug && <DebugOverlay monitor={debug} />}
       <LiveStatus className={styles.announcer}>

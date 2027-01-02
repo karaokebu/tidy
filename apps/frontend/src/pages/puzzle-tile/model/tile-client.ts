@@ -7,6 +7,7 @@ import {
   openPuzzleSocket,
   reportSetupStep,
 } from "#/entities/puzzle/index.ts";
+import { createBlankMonitor } from "#/pages/puzzle-tile/model/blank-watch.ts";
 import { createCountdown } from "#/pages/puzzle-tile/model/countdown.ts";
 import {
   CARD_SHORT_SIDE_MM,
@@ -377,9 +378,11 @@ export const createTileClient = (roomId: string) => {
       const ctx = canvas.getContext("2d");
       const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
       let frame = 0;
+      let pictureShown = false;
+      const checkBlank = createBlankMonitor();
       const loop = () => {
         frame = requestAnimationFrame(loop);
-        const { detection, state } = store.getSnapshot();
+        const { detection, fullscreen, state, status } = store.getSnapshot();
         const self = state?.puzzle?.placements.find((p) => p.id === identity.id);
         if (!ctx || !state?.puzzle || !self) {
           return;
@@ -391,6 +394,13 @@ export const createTileClient = (roomId: string) => {
           canvas.width = width;
           canvas.height = height;
         }
+        const idle =
+          status !== "open" ||
+          fullscreen === "off" ||
+          state.streamStopped ||
+          clock.now() < state.puzzle.startedAt;
+        checkBlank(idle ? null : (media?.current ?? null), pictureShown);
+        pictureShown = false;
         const mediaFrame = media?.current?.frame(clock.now() - state.puzzle.startedAt) ?? null;
         if (clock.now() < state.puzzle.startedAt) {
           ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -425,6 +435,7 @@ export const createTileClient = (roomId: string) => {
               .map(({ x, y, at }) => ({ ageMs: now - at, x, y })),
           ),
         });
+        pictureShown = mediaFrame !== null && region !== null;
       };
       frame = requestAnimationFrame(loop);
       return () => {
