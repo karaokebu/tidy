@@ -139,10 +139,10 @@ const joinRoom = async ({ page }) => {
   await tap(page, page.getByRole("button", { name: "Join" }));
   await tap(page, page.getByRole("button", { name: "Go full screen" }));
   await sleep(1200);
-  const measure = page.getByRole("button", { name: "Measure" });
-  if (await measure.isVisible().catch(() => false)) {
+  const cardReady = page.getByRole("button", { name: "Ready" });
+  if (await cardReady.isVisible().catch(() => false)) {
     await sleep(1500);
-    await tap(page, measure);
+    await tap(page, cardReady);
     await sleep(1200);
   }
   const done = page.getByRole("button", { name: "Done" });
@@ -150,10 +150,10 @@ const joinRoom = async ({ page }) => {
     await sleep(1500);
     await tap(page, done);
   }
-  const imReady = page.getByRole("button", { name: "I'm ready" });
-  await imReady.waitFor({ timeout: 20_000 });
+  const gotIt = page.getByRole("button", { name: "Got it!" });
+  await gotIt.waitFor({ timeout: 20_000 });
   await sleep(4000);
-  await tap(page, imReady);
+  await tap(page, gotIt);
   await page.getByText("You're ready").waitFor({ timeout: 20_000 });
   await sleep(1200);
 };

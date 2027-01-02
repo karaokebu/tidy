@@ -49,9 +49,9 @@ description: パズルの一連の流れ (部屋を作る → コードで参加
 - 参加者 2 は機種を特定できない Android として開き、カードでのサイズ合わせの画面を通す。参加者 1 は iPhone XR / 11 (414×896 @2x) として開き、カタログで寸法が決まる
 - ピンチでつなぐ辺は、管理画面の WebSocket で受け取った配置から `tiling-puzzle` の `neighborsOf` で求める。配置の座標から自前で向きを推測すると外れる
 - カメラがないので QR の読み取りは映らない。参加は数字 4 桁のコード入力で行う。`pointer: coarse` と判定された画面では numpad のダイアログが開くので、そのキーを押す。開かなければキーボードで打つ
-- 参加者は遊び方の画面で `I'm ready` を押すまで準備完了にならず、全員が押すまで管理者は開始できない
+- 参加者は遊び方の画面で `Got it!` を押すまで準備完了にならず、全員が押すまで管理者は開始できない
 - ffmpeg に `drawtext` が入っていないことがあるので、見出しは Chrome で描いた背景画像 (`out/frame.png`) に載せている
 
 ## 画面を変えたとき
 
-スクリプトはボタンや見出しの文言 (`Create a room`、`Join`、`Enter Room Code`、`Go full screen`、`Measure`、`Done`、`I'm ready`、`Choose what to show`、`Picture`、`Choose a picture`、`Start with`、`Solved!` など) で要素を探す。文言や流れを変えたら `record.mjs` も合わせて直す。
+スクリプトはボタンや見出しの文言 (`Create a room`、`Join`、`Enter Room Code`、`Go full screen`、`Ready`、`Done`、`Got it!`、`Choose what to show`、`Picture`、`Choose a picture`、`Start with`、`Solved!` など) で要素を探す。文言や流れを変えたら `record.mjs` も合わせて直す。
