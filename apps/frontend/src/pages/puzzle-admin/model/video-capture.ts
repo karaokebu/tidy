@@ -121,11 +121,15 @@ export const openDevice = async (
   };
 };
 
-export const openFile = async (file: File): Promise<VideoCapture> => {
+export const createFileVideo = () => {
   const video = document.createElement("video");
   video.muted = true;
   video.loop = true;
   video.playsInline = true;
+  return video;
+};
+
+export const openFile = async (file: File, video: HTMLVideoElement): Promise<VideoCapture> => {
   video.src = URL.createObjectURL(file);
   try {
     await video.play();

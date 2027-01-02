@@ -10,10 +10,15 @@ import { z } from "zod";
 import { openPuzzleSocket } from "#/entities/puzzle/index.ts";
 import { readHostSecret } from "#/pages/puzzle-admin/model/admin-client.ts";
 import { openAudioCapture } from "#/pages/puzzle-admin/model/audio-capture.ts";
-import { publishFailure, startFailure } from "#/pages/puzzle-admin/model/connection-failure.ts";
+import {
+  playBlocked,
+  publishFailure,
+  startFailure,
+} from "#/pages/puzzle-admin/model/connection-failure.ts";
 import { paintPreview } from "#/pages/puzzle-admin/model/preview.ts";
 import { openSteadyPublisher } from "#/pages/puzzle-admin/model/stream-publisher.ts";
 import {
+  createFileVideo,
   loadSampleVideo,
   openDevice,
   openFile,
@@ -57,7 +62,9 @@ const TIMING = { bitsPerPixel: 0.045, frameRate: 60 } as const;
 
 type Source = { kind: "camera" | "screen" } | { kind: "file"; file: File };
 
-const startFormSchema = z.object({ source: z.enum(["camera", "file", "sample", "screen"]) });
+const startFormSchema = z.object({
+  source: z.enum(["blocked", "camera", "file", "sample", "screen"]),
+});
 
 type Session = {
   capture: VideoCapture;
@@ -71,6 +78,8 @@ export const createPublishController = (roomId: string) => {
   const clock = createServerClock();
   let session: Session | null = null;
   let sampleLoad: AbortController | null = null;
+  let tappedVideo: HTMLVideoElement | null = null;
+  let blockedFile: File | null = null;
   let announce: ((live: boolean) => void) | null = null;
   let startAt = 0;
   const store = createStore<PublishSnapshot>({
@@ -133,6 +142,9 @@ export const createPublishController = (roomId: string) => {
       return publishFailure("relay");
     }
     stop();
+    const fileVideo = tappedVideo ?? createFileVideo();
+    tappedVideo = null;
+    blockedFile = null;
     update({ message: "", progress: null, status: "starting" });
     const cleanup = createCleanup("the publisher");
     const isCurrent = () => session?.stop === cleanup.run;
@@ -145,7 +157,7 @@ export const createPublishController = (roomId: string) => {
     };
     try {
       const capture = await (source.kind === "file"
-        ? openFile(source.file)
+        ? openFile(source.file, fileVideo)
         : openDevice(source.kind, TIMING.frameRate, {
             now: clock.now,
             onEnded: () => {
@@ -305,7 +317,11 @@ export const createPublishController = (roomId: string) => {
       }
       reportError("Failed to start publishing", error);
       update({ status: "failed" });
-      return startFailure(error, { connecting, fromFile: source.kind === "file" });
+      const failure = startFailure(error, { connecting, fromFile: source.kind === "file" });
+      if (source.kind === "file" && failure === playBlocked()) {
+        blockedFile = source.file;
+      }
+      return failure;
     }
   };
 
@@ -369,9 +385,9 @@ export const createPublishController = (roomId: string) => {
     if (input.data.source === "sample") {
       return startSample();
     }
-    const file = form.get("file");
+    const file = input.data.source === "blocked" ? blockedFile : form.get("file");
     const source =
-      input.data.source === "file"
+      input.data.source === "file" || input.data.source === "blocked"
         ? file instanceof File && file.type.startsWith("video/")
           ? { file, kind: "file" as const }
           : null
@@ -397,6 +413,10 @@ export const createPublishController = (roomId: string) => {
       if (store.getSnapshot().qualityFrom === "default") {
         setQuality(VIDEO_QUALITIES[0], "speed test");
       }
+    },
+    prepareVideo: () => {
+      tappedVideo = createFileVideo();
+      tappedVideo.load();
     },
     start,
     subscribe: store.subscribeWith(() => {

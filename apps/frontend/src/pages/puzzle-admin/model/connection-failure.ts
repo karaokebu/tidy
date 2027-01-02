@@ -3,11 +3,17 @@ import { documentLocale } from "#/shared/lib/locale.ts";
 export const connectionFailed = () =>
   ({ en: "Couldn't connect", ja: "接続できませんでした" })[documentLocale()];
 
+export const playBlocked = () =>
+  ({ en: "Your browser stopped the video", ja: "ブラウザが再生を止めました" })[documentLocale()];
+
 type StartAttempt = { connecting: boolean; fromFile: boolean };
 
 export const startFailure = (error: unknown, { connecting, fromFile }: StartAttempt) => {
   if (connecting) {
     return connectionFailed();
+  }
+  if (fromFile && error instanceof DOMException && error.name === "NotAllowedError") {
+    return playBlocked();
   }
   return fromFile && error instanceof DOMException && error.name === "NotSupportedError"
     ? {

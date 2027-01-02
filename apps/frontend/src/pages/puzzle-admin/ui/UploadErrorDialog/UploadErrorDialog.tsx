@@ -8,10 +8,11 @@ import { GlassDialog } from "#/shared/ui/index.ts";
 
 type UploadErrorDialogProps = {
   message: string;
+  prepare: () => void;
   uploadAction: (form: FormData) => void;
 };
 
-export const UploadErrorDialog = ({ message, uploadAction }: UploadErrorDialogProps) => {
+export const UploadErrorDialog = ({ message, prepare, uploadAction }: UploadErrorDialogProps) => {
   const locale = useLocale();
   const messageId = useId();
 
@@ -33,6 +34,7 @@ export const UploadErrorDialog = ({ message, uploadAction }: UploadErrorDialogPr
             type="file"
             name="file"
             accept="video/*"
+            onClick={prepare}
             onChange={(event) => {
               event.currentTarget.form?.requestSubmit();
               event.currentTarget.closest("dialog")?.close();
