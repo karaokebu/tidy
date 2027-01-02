@@ -33,7 +33,7 @@ export const PlayMenu = ({ view, onView }: PlayMenuProps) => {
               onView("guide");
             }}
           >
-            {{ en: "How to play", ja: "操作説明" }[locale]}
+            {{ en: "How to play", ja: "遊び方" }[locale]}
           </Button>
           <Button
             variant="primary"
@@ -45,7 +45,7 @@ export const PlayMenu = ({ view, onView }: PlayMenuProps) => {
               });
             }}
           >
-            {{ en: "Leave", ja: "退出" }[locale]}
+            {{ en: "Leave room", ja: "ルームから出る" }[locale]}
           </Button>
         </div>
       )}
