@@ -1,0 +1,8 @@
+.sun {
+  fill: var(--color-ink);
+}
+
+.hill {
+  opacity: 0.55;
+  fill: var(--color-ink);
+}

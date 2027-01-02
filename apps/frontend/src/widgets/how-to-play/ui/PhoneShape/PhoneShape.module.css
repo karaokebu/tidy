@@ -1,0 +1,12 @@
+.key {
+  fill: var(--color-clay-shade);
+}
+
+.cutout {
+  fill: var(--color-on-surface);
+}
+
+.bar {
+  opacity: 0.85;
+  fill: var(--color-ink);
+}

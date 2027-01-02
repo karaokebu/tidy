@@ -1,15 +1,11 @@
 type Piece = {
   size: { width: number; height: number };
-  facing: 0 | 90 | -90 | 180;
+  turn: 0 | 90 | -90;
+  tilt: 0 | -90;
   shift: number;
 };
 
 type Scene = { mark: "cross" | "check"; axis: "x" | "y"; pieces: [Piece, Piece] };
-
-const SMALL_PHONE = { height: 44, width: 80 };
-const PHONE = { height: 48, width: 86 };
-const LARGE_PHONE = { height: 62, width: 108 };
-const TABLET = { height: 122, width: 92 };
 
 const CYCLE_SECONDS = 10.8;
 const APPROACH = 14;
@@ -19,24 +15,24 @@ const scenes: Scene[] = [
     axis: "x",
     mark: "cross",
     pieces: [
-      { facing: -90, shift: 0, size: PHONE },
-      { facing: 0, shift: 0, size: TABLET },
+      { shift: 0, size: { height: 96, width: 48 }, tilt: 0, turn: 0 },
+      { shift: 0, size: { height: 96, width: 48 }, tilt: -90, turn: 0 },
     ],
   },
   {
     axis: "x",
     mark: "check",
     pieces: [
-      { facing: -90, shift: 0, size: SMALL_PHONE },
-      { facing: 90, shift: 0, size: LARGE_PHONE },
+      { shift: 0, size: { height: 96, width: 48 }, tilt: 0, turn: 0 },
+      { shift: 0, size: { height: 48, width: 96 }, tilt: 0, turn: 90 },
     ],
   },
   {
     axis: "y",
     mark: "cross",
     pieces: [
-      { facing: 0, shift: -10, size: PHONE },
-      { facing: 180, shift: 14, size: LARGE_PHONE },
+      { shift: -10, size: { height: 48, width: 86 }, tilt: 0, turn: -90 },
+      { shift: 14, size: { height: 62, width: 108 }, tilt: 0, turn: 90 },
     ],
   },
 ];
@@ -48,15 +44,18 @@ export const SCENES = scenes.map(({ axis, mark, pieces }, index) => ({
   axis,
   delay: `${(index * CYCLE_SECONDS) / scenes.length}s`,
   mark,
-  pieces: pieces.map(({ size, facing, shift }, slot) => {
+  pieces: pieces.map(({ size, turn, tilt, shift }, slot) => {
     const side = slot === 0 ? -1 : 1;
     const near = (side * (axis === "x" ? size.width : size.height)) / 2;
+    const reach = (side * ((axis === "x") === (tilt === 0) ? size.width : size.height)) / 2;
     return {
-      facing,
+      crop: axis === "x" ? `${-reach} 0` : `0 ${-reach}`,
       far: offset(axis, near + side * APPROACH, shift),
       key: `${index} ${side}`,
       near: offset(axis, near, shift),
       size,
+      tilt,
+      turn,
     };
   }),
 }));

@@ -4,6 +4,8 @@ import { useLocale } from "#/shared/lib/locale.ts";
 import { ClayBadge } from "#/shared/ui/index.ts";
 import { SCENES } from "#/widgets/how-to-play/model/scenes.ts";
 import styles from "#/widgets/how-to-play/ui/HowToPlay/HowToPlay.module.css";
+import { PhoneShape } from "#/widgets/how-to-play/ui/PhoneShape/index.ts";
+import { VideoPicture } from "#/widgets/how-to-play/ui/VideoPicture/index.ts";
 
 export const HowToPlay = () => {
   const locale = useLocale();
@@ -31,8 +33,8 @@ export const HowToPlay = () => {
         role="img"
         aria-label={
           {
-            en: "Two devices of different sizes slide together, two pairs from the left and the right and then one pair from above and below, and a hand pinches its thumb and forefinger together across the two screens. A cross appears when one is turned the wrong way or when they are slid apart along the edge, and a check mark appears when the picture lines up.",
-            ja: "大きさの違う2台の端末が、左右から2組、続いて上下から1組、近づいて並び、手が2つの画面にまたがって親指と人差し指でつまみます。片方の向きが違うときと、辺に沿ってずれているときはバツ印が、映像がつながったときはチェック印が出ます。",
+            en: "Two phones slide together, two pairs from the left and the right and then one pair from above and below, and a hand pinches its thumb and forefinger together across the two screens. A cross appears when the video is turned the wrong way or when the phones are slid apart along the edge, and a check mark appears when the video lines up, even with one phone upright and the other on its side.",
+            ja: "2台のスマホが、左右から2組、続いて上下から1組、近づいて並び、手が2つの画面にまたがって親指と人差し指でつまみます。映像の向きが合っていないときと、辺に沿ってずれているときはバツ印が、片方が縦向きでもう片方が横向きでも映像がつながったときはチェック印が出ます。",
           }[locale]
         }
       >
@@ -54,7 +56,7 @@ export const HowToPlay = () => {
           </mask>
         </defs>
         {SCENES.flatMap((scene) =>
-          scene.pieces.map(({ size, facing, far, near, key }) => (
+          scene.pieces.map(({ size, turn, tilt, crop, far, near, key }, slot) => (
             <g
               key={key}
               className={scene.mark === "check" ? styles.matched : styles.visitor}
@@ -66,27 +68,19 @@ export const HowToPlay = () => {
                 } as CSSProperties
               }
             >
-              <rect
-                x={-size.width / 2}
-                y={-size.height / 2}
-                width={size.width}
-                height={size.height}
-                rx={11}
-                fill={`url(#${bodyId})`}
-              />
-              <rect
-                x={-size.width / 2 + 4}
-                y={-size.height / 2 + 4}
-                width={size.width - 8}
-                height={size.height - 8}
-                rx={7}
-                fill={`url(#${screenId})`}
-              />
-              <path
-                className={styles.picture}
-                transform={`rotate(${facing})`}
-                d={`M-18 ${(facing % 180 === 0 ? size.height : size.width) / 2 - 4}a18 18 0 0 1 36 0z`}
-              />
+              <g transform={`rotate(${turn})`}>
+                <PhoneShape
+                  kind={slot === 0 ? "iphone" : "android"}
+                  width={Math.min(size.width, size.height)}
+                  height={Math.max(size.width, size.height)}
+                  body={`url(#${bodyId})`}
+                  screen={`url(#${screenId})`}
+                >
+                  <g transform={`rotate(${tilt - turn}) translate(${crop})`}>
+                    <VideoPicture />
+                  </g>
+                </PhoneShape>
+              </g>
             </g>
           )),
         )}
