@@ -12,15 +12,15 @@ export const CardPreparation = () => {
   return (
     <div className={styles.root}>
       <div className={styles.picture} aria-hidden="true">
-        <div className={styles.bank}>
-          <BankCardIcon />
+        <div className={styles.student}>
+          <StudentIdIcon />
         </div>
         <div className={styles.transit}>
           <TransitCardIcon />
         </div>
         <ViewTransition name="card" default="none" share="cardShare">
-          <div className={styles.student}>
-            <StudentIdIcon />
+          <div className={styles.bank}>
+            <BankCardIcon />
           </div>
         </ViewTransition>
       </div>

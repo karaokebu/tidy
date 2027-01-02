@@ -76,24 +76,20 @@
 }
 
 .model {
+  --card-opacity: 0.6;
+
   position: relative;
-  box-sizing: border-box;
-  aspect-ratio: 108 / 172;
-  padding: 3rem 1rem 0;
-  font-size: var(--font-size-l);
-  font-weight: 700;
-  color: var(--color-on-surface);
-  isolation: isolate;
 }
 
-.model::before {
+.hint {
   position: absolute;
-  inset: 0;
-  z-index: -1;
-  content: "";
-  background: var(--color-surface);
-  border-radius: 9.25% / 5.75%;
-  opacity: 0.6;
+  inset: 0 0 auto;
+  display: grid;
+  place-items: center;
+  height: 9.25%;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--color-on-surface);
 }
 
 @media (forced-colors: active) {
